@@ -44,7 +44,7 @@ public class EmpfehlungService {
             buchInfos.add(zuBuchInfo(buch));
             buecherNachId.put(buch.getId(), buch);
         }
-        List<VerlaufEintrag> verlauf = empfehlungRepository.findAllByBenutzer(benutzer).stream().map(this::zuVerlaufEintrag).toList();
+        Verlauf verlauf = new Verlauf(empfehlungRepository.findAllByBenutzer(benutzer).stream().map(this::zuVerlaufEintrag).toList());
         int naechstePosition = empfehlungRepository.findTopByBenutzerOrderByPositionDesc(benutzer)
                 .map(letzteEmpfehlung -> letzteEmpfehlung.getPosition() + 1).orElse(1); //Liefert die naechste Position, oder 1 bei keiner Empfehlung
         AlgorithmusInput input = new AlgorithmusInput(buchInfos, verlauf, Set.of(), Set.of(), Set.of(), naechstePosition);
@@ -57,7 +57,8 @@ public class EmpfehlungService {
         //Speichern der Empfehlungen
         List<Empfehlung> empfehlungen = new ArrayList<>();
         for(Vorschlag vorschlag : empfehlungsvorschlaege) {
-            empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), vorschlag.grund(), vorschlag.score(), vorschlag.position(), vorschlag.istExploration()));
+            empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), vorschlag.grund(), verlauf.aktuellesFeedback(vorschlag.buchId()), vorschlag.score(),
+                    vorschlag.position(), vorschlag.istExploration()));
         }
         empfehlungRepository.saveAll(empfehlungen);
         return empfehlungen.stream().map(this::zuEmpfehlungsdaten).toList();
@@ -99,6 +100,6 @@ public class EmpfehlungService {
         }
         return new Empfehlungsdaten(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getTitel(),
                 autorenNamen, genreBezeichnungen, "",
-                empfehlung.getGrund(), empfehlung.istExploration());
+                empfehlung.getGrund(), empfehlung.getFeedback(), empfehlung.istExploration());
     }
 }

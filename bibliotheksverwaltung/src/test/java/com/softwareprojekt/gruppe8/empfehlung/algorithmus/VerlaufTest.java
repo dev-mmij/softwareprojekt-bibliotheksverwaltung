@@ -59,4 +59,32 @@ class VerlaufTest {
         assertFalse(verlauf.wurdeKuerzlichEmpfohlen(HOBBIT, 25, 20));
         assertFalse(verlauf.wurdeKuerzlichEmpfohlen(HOBBIT, 26, 20));
     }
+
+    @Test
+    void zurueckgenommeneBewertungGilt() {
+        Verlauf verlauf = new Verlauf(List.of(
+                new VerlaufEintrag(HOBBIT, 5, Feedback.LIKE),
+                new VerlaufEintrag(HOBBIT, 30, Feedback.NICHT_BEWERTET)
+        ));
+        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.LIKE));
+        assertTrue(verlauf.hatFeedback(HOBBIT, Feedback.NICHT_BEWERTET));
+        assertEquals(Feedback.NICHT_BEWERTET, verlauf.aktuellesFeedback(HOBBIT));
+    }
+
+    @Test
+    void aktuellesFeedbackLiefertNeuestenEintrag() {
+        Verlauf verlauf = new Verlauf(List.of(
+                new VerlaufEintrag(HOBBIT, 80, Feedback.DISLIKE),
+                new VerlaufEintrag(HOBBIT, 30, Feedback.NICHT_BEWERTET),
+                new VerlaufEintrag(HOBBIT, 5, Feedback.LIKE)
+        ));
+        assertEquals(Feedback.DISLIKE, verlauf.aktuellesFeedback(HOBBIT));
+    }
+
+    @Test
+    void aktuellesFeedbackOhneEintragIstNichtBewertet() {
+        Verlauf verlauf = new Verlauf(List.of());
+        assertEquals(Feedback.NICHT_BEWERTET,  verlauf.aktuellesFeedback(HOBBIT));
+    }
+
 }

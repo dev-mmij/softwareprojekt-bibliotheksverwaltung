@@ -6,22 +6,33 @@ import java.util.*;
 
 public class Verlauf {
     private final Map<Long, VerlaufEintrag> verlaufEintraege;
+
     public Verlauf(List<VerlaufEintrag> verlauf) {
         verlaufEintraege = new HashMap<>();
-        for(VerlaufEintrag eintrag : verlauf) {
-            verlaufEintraege.merge(eintrag.buchId(), eintrag, (aktuellerEintrag, neuerEintrag)
-                    -> neuerEintrag.istNeuerAls(aktuellerEintrag) ? neuerEintrag : aktuellerEintrag);
+        for (VerlaufEintrag eintrag : verlauf) {
+            verlaufEintraege.merge(eintrag.buchId(), eintrag, VerlaufEintrag::neuererVon);
         }
     }
-    public boolean hatFeedback(Long buchId, Feedback feedback){
-        VerlaufEintrag eintrag = verlaufEintraege.get(buchId);
-        return eintrag != null && eintrag.feedback() == feedback;
+
+    public Feedback aktuellesFeedback(Long buchId){
+       VerlaufEintrag eintrag = verlaufEintraege.get(buchId);
+       if (eintrag == null) {
+           return Feedback.NICHT_BEWERTET;
+       }
+       return eintrag.feedback();
     }
-    public boolean wurdeKuerzlichEmpfohlen(Long buchId, int naechstePosition, int mindestAbstand){
-        VerlaufEintrag eintrag =  verlaufEintraege.get(buchId);
+
+    public boolean hatFeedback(Long buchId, Feedback feedback) {
+        return wurdeEmpfohlen(buchId) && aktuellesFeedback(buchId) == feedback;
+    }
+
+    public boolean wurdeKuerzlichEmpfohlen(Long buchId, int naechstePosition, int mindestAbstand) {
+        VerlaufEintrag eintrag = verlaufEintraege.get(buchId);
         return eintrag != null && naechstePosition - eintrag.position() < mindestAbstand;
     }
-    public boolean wurdeEmpfohlen(Long buchId){
+
+    public boolean wurdeEmpfohlen(Long buchId) {
         return verlaufEintraege.containsKey(buchId);
     }
+
 }

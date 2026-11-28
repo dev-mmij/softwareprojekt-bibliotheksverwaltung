@@ -16,8 +16,8 @@ public class Empfehlungsalgorithmus {
     }
 
     public List<Vorschlag> generiereNaechsteEmpfehlungsrunde(AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameter) {
-        Verlauf verlauf = new Verlauf(input.verlauf());
-        Interessenprofil profil = new Interessenprofil(input, verlauf, parameter);
+        Verlauf verlauf = input.verlauf();
+        Interessenprofil profil = new Interessenprofil(input, parameter);
         List<Kandidat> kandidaten = bestimmeKandidaten(input, verlauf, parameter, profil);
         return generiereVorschlaege(kandidaten, profil, parameter, input.naechstePosition());
     }

@@ -1,5 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
+import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+
 import java.util.List;
 
 
@@ -16,16 +18,18 @@ public final class Empfehlungsdaten {
     private final List<String> buchGenres;
     private final String buchCoverUrl;
     private final String empfehlungsgrund;
+    private final Feedback feedback;
     private final boolean istExploration;
 
     public Empfehlungsdaten(Long empfehlungId, String buchTitel, List<String> autoren, List<String> buchGenres, String buchCoverUrl,
-                            String empfehlungsgrund, boolean istExploration) {
+                            String empfehlungsgrund, Feedback feedback, boolean istExploration) {
         this.empfehlungId = empfehlungId;
         this.buchTitel = buchTitel;
         this.autoren = List.copyOf(autoren);
         this.buchGenres = List.copyOf(buchGenres);
         this.buchCoverUrl = buchCoverUrl;
         this.empfehlungsgrund = empfehlungsgrund;
+        this.feedback = feedback;
         this.istExploration = istExploration;
     }
 
@@ -51,6 +55,10 @@ public final class Empfehlungsdaten {
 
     public String getBuchCoverUrl() {
         return buchCoverUrl;
+    }
+
+    public Feedback getFeedback() {
+        return feedback;
     }
 
     public boolean istExploration() {

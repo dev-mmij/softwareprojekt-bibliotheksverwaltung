@@ -19,13 +19,14 @@ import java.util.function.Consumer;
 
 public class Empfehlungskarte extends Div {
     private final Consumer<Feedback> beiFeedback;
-    private Feedback aktuellesFeedback = Feedback.NICHT_BEWERTET;
+    private Feedback aktuellesFeedback;
     private final Button daumenHoch;
     private final Button daumenRunter;
 
     public Empfehlungskarte(Empfehlungsdaten empfehlungsdaten, Consumer<Feedback> beiFeedback) {
         addClassName("empfehlungskarte");
         this.beiFeedback = beiFeedback;
+        aktuellesFeedback = empfehlungsdaten.getFeedback();
 
         Span explorationTag = new Span(new Icon(VaadinIcon.COMPASS), new Span("Mal was Neues"));
         explorationTag.addClassName("exploration-tag");
@@ -69,6 +70,8 @@ public class Empfehlungskarte extends Div {
         daumenRunter.addClassName("daumen-runter");
         daumenRunter.setAriaLabel("Passt nicht zu mir");
 
+        aktualisiereButtons();
+
         daumenHoch.addClickListener(e -> feedbackKlick(Feedback.LIKE));
         daumenRunter.addClickListener(e -> feedbackKlick(Feedback.DISLIKE));
 
@@ -89,9 +92,13 @@ public class Empfehlungskarte extends Div {
 
     private void feedbackKlick(Feedback geklickt) {
         aktuellesFeedback = naechstesFeedback(aktuellesFeedback, geklickt);
+        aktualisiereButtons();
+        beiFeedback.accept(aktuellesFeedback);
+    }
+
+    private void aktualisiereButtons() {
         daumenHoch.setClassName("ausgewaehlt", aktuellesFeedback == Feedback.LIKE);
         daumenRunter.setClassName("ausgewaehlt", aktuellesFeedback == Feedback.DISLIKE);
-        beiFeedback.accept(aktuellesFeedback);
     }
 
     //package-private fuer Unit-Tests

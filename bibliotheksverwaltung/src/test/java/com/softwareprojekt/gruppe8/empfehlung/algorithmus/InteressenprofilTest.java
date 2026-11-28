@@ -56,9 +56,10 @@ class InteressenprofilTest {
         List<VerlaufEintrag> verlaufEintraege = List.of(
                 new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE),
                 new VerlaufEintrag(ES_ID, 2, Feedback.DISLIKE));
+        Verlauf verlauf = new Verlauf(verlaufEintraege);
 
         AlgorithmusInput input = new AlgorithmusInput(
-                List.of(hobbit, es, hungerGames, harryPotter), verlaufEintraege, Set.of(FANTASY, DYSTOPIE),
+                List.of(hobbit, es, hungerGames, harryPotter), verlauf, Set.of(FANTASY, DYSTOPIE),
                 Set.of(COLLINS, TOLKIEN), Set.of(), 3);
 
         Map<EmpfehlungsparameterDefinition, Double> parameterWerte = new HashMap<>(Map.of(
@@ -72,11 +73,11 @@ class InteressenprofilTest {
                 EmpfehlungsparameterDefinition.GEWICHT_MIN, -1.0));
 
         //Interessenprofil bilden
-        profil = new Interessenprofil(input, new Verlauf(verlaufEintraege), parameterWerte);
+        profil = new Interessenprofil(input, parameterWerte);
 
         //Begrenztes Interessenprofil bilden
         parameterWerte.put(EmpfehlungsparameterDefinition.GEWICHT_MAX, 0.5);
-        begrenztesProfil = new Interessenprofil(input, new Verlauf(verlaufEintraege), parameterWerte);
+        begrenztesProfil = new Interessenprofil(input, parameterWerte);
     }
     @Test
     void berechnetGewichteAusLieblingsgenresFeedbackUndGefolgtenAutoren() {

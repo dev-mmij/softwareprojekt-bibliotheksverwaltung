@@ -18,7 +18,7 @@ public class Interessenprofil {
     private final Map<Long, Double> autorGewichte = new HashMap<>();
 
     //Berechnung der Gewichte
-    public Interessenprofil(AlgorithmusInput input, Verlauf verlauf, Map<EmpfehlungsparameterDefinition, Double> parameterWerte) {
+    public Interessenprofil(AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameterWerte) {
         //Einbeziehen der Lieblingsgenres
         for (Long genreId : input.lieblingsgenreIds()) {
             summiereGewichte(genreGewichte, genreId, parameterWerte.get(EmpfehlungsparameterDefinition.STARTWERT_LIEBLINGSGENRE));
@@ -28,10 +28,10 @@ public class Interessenprofil {
         for (BuchInfo buch : input.alleBuecher()) {
             double genreWert;
             double autorWert;
-            if (verlauf.hatFeedback(buch.buchId(), Feedback.LIKE)) {
+            if (input.verlauf().hatFeedback(buch.buchId(), Feedback.LIKE)) {
                 genreWert = parameterWerte.get(EmpfehlungsparameterDefinition.DAUMEN_HOCH_GENRE);
                 autorWert = parameterWerte.get(EmpfehlungsparameterDefinition.DAUMEN_HOCH_AUTOR);
-            } else if (verlauf.hatFeedback(buch.buchId(), Feedback.DISLIKE)) {
+            } else if (input.verlauf().hatFeedback(buch.buchId(), Feedback.DISLIKE)) {
                 genreWert = -(parameterWerte.get(EmpfehlungsparameterDefinition.DAUMEN_RUNTER_GENRE));
                 autorWert = -(parameterWerte.get(EmpfehlungsparameterDefinition.DAUMEN_RUNTER_AUTOR));
             } else {

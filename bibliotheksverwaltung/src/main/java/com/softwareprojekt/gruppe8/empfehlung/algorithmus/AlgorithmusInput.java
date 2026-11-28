@@ -14,6 +14,6 @@ import java.util.Set;
  * @author Niklas Prell
  */
 
-public record AlgorithmusInput(List<BuchInfo> alleBuecher, List<VerlaufEintrag> verlauf, Set<Long> lieblingsgenreIds,
+public record AlgorithmusInput(List<BuchInfo> alleBuecher, Verlauf verlauf, Set<Long> lieblingsgenreIds,
                                Set<Long> gefolgteAutorIds, Set<Long> ausgeschlosseneBuchIds, int naechstePosition) {
 }

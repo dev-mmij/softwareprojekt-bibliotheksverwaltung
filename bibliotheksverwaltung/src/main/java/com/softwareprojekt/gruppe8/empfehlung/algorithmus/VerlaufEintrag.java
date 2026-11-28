@@ -13,4 +13,7 @@ public record VerlaufEintrag(Long buchId, int position, Feedback feedback) {
     public boolean istNeuerAls(VerlaufEintrag andererEintrag){
         return position > andererEintrag.position;
     }
+    public VerlaufEintrag neuererVon(VerlaufEintrag andererEintrag){
+        return andererEintrag.istNeuerAls(this) ? andererEintrag : this;
+    }
 }
