@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 @Service
 public class EmpfehlungsparameterService {
@@ -24,7 +25,7 @@ public class EmpfehlungsparameterService {
     @Transactional
     public void speichern(Map<EmpfehlungsparameterDefinition, Double> parameterWerte){
         parameterWerte.forEach((definition, wert) -> empfehlungsparameterRepository.findByDefinition(definition)
-                .orElseThrow().setWert(wert));
+                .orElseThrow(() -> new NoSuchElementException("Parameter " + definition + " fehlt in der Datenbank.")).setWert(wert));
     }
 
     @Transactional
