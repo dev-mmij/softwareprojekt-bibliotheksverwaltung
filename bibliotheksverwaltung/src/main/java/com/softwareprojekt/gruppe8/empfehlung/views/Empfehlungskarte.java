@@ -18,10 +18,14 @@ import java.util.function.Consumer;
  */
 
 public class Empfehlungskarte extends Div {
-    private boolean daumenHochGedrueckt = false;
-    private boolean daumenRunterGedrueckt = false;
+    private final Consumer<Feedback> beiFeedback;
+    private Feedback aktuellesFeedback = Feedback.NICHT_BEWERTET;
+    private final Button daumenHoch;
+    private final Button daumenRunter;
+
     public Empfehlungskarte(Empfehlungsdaten empfehlungsdaten, Consumer<Feedback> beiFeedback) {
         addClassName("empfehlungskarte");
+        this.beiFeedback = beiFeedback;
 
         Span explorationTag = new Span(new Icon(VaadinIcon.COMPASS), new Span("Mal was Neues"));
         explorationTag.addClassName("exploration-tag");
@@ -34,7 +38,7 @@ public class Empfehlungskarte extends Div {
         buchTitel.addClassName("buch-titel");
 
         HorizontalLayout autorLeiste = new HorizontalLayout();
-        for(String autor: empfehlungsdaten.getAutoren()){
+        for (String autor : empfehlungsdaten.getAutoren()) {
             Span autorSpan = new Span(autor);
             autorSpan.addClassName("buch-autor");
             autorLeiste.add(autorSpan);
@@ -43,8 +47,8 @@ public class Empfehlungskarte extends Div {
 
         HorizontalLayout genreLeiste = new HorizontalLayout();
         genreLeiste.addClassName("genre-leiste");
-        for(String buchGenre : empfehlungsdaten.getBuchGenres()){
-            Span genreSpan = new  Span(buchGenre);
+        for (String buchGenre : empfehlungsdaten.getBuchGenres()) {
+            Span genreSpan = new Span(buchGenre);
             genreLeiste.add(genreSpan);
             genreSpan.addClassName("buch-genre");
         }
@@ -55,37 +59,18 @@ public class Empfehlungskarte extends Div {
         Span passungsAbfrage = new Span("Passt das zu dir?");
         passungsAbfrage.addClassName("passung-frage");
 
-        Button daumenHoch = new Button(new Icon(VaadinIcon.THUMBS_UP));
+        daumenHoch = new Button(new Icon(VaadinIcon.THUMBS_UP));
         daumenHoch.addClassName("bewerte-button");
         daumenHoch.addClassName("daumen-hoch");
+        daumenHoch.setAriaLabel("Passt zu mir");
 
-        Button daumenRunter = new Button(new Icon(VaadinIcon.THUMBS_DOWN));
+        daumenRunter = new Button(new Icon(VaadinIcon.THUMBS_DOWN));
         daumenRunter.addClassName("bewerte-button");
         daumenRunter.addClassName("daumen-runter");
+        daumenRunter.setAriaLabel("Passt nicht zu mir");
 
-        daumenHoch.addClickListener(e -> {
-            if(daumenHochGedrueckt){
-                daumenHoch.setClassName("ausgewaehlt", false);
-                beiFeedback.accept(Feedback.NICHT_BEWERTET);
-            } else {
-                daumenHoch.setClassName("ausgewaehlt", true);
-                daumenRunter.setClassName("ausgewaehlt", false);
-                beiFeedback.accept(Feedback.LIKE);
-            }
-            daumenHochGedrueckt = !daumenHochGedrueckt;
-
-        });
-        daumenRunter.addClickListener(e -> {
-            if(daumenRunterGedrueckt){
-                daumenRunter.setClassName("ausgewaehlt", false);
-                beiFeedback.accept(Feedback.NICHT_BEWERTET);
-            } else {
-                daumenRunter.setClassName("ausgewaehlt", true);
-                daumenHoch.setClassName("ausgewaehlt", false);
-                beiFeedback.accept(Feedback.DISLIKE);
-            }
-            daumenRunterGedrueckt = !daumenRunterGedrueckt;
-        });
+        daumenHoch.addClickListener(e -> feedbackKlick(Feedback.LIKE));
+        daumenRunter.addClickListener(e -> feedbackKlick(Feedback.DISLIKE));
 
         HorizontalLayout buttonLeiste = new HorizontalLayout(daumenHoch, daumenRunter);
         buttonLeiste.addClassName("button-leiste");
@@ -100,5 +85,17 @@ public class Empfehlungskarte extends Div {
         inhalt.addClassName("karten-inhalt");
 
         add(inhalt);
+    }
+
+    private void feedbackKlick(Feedback geklickt) {
+        aktuellesFeedback = naechstesFeedback(aktuellesFeedback, geklickt);
+        daumenHoch.setClassName("ausgewaehlt", aktuellesFeedback == Feedback.LIKE);
+        daumenRunter.setClassName("ausgewaehlt", aktuellesFeedback == Feedback.DISLIKE);
+        beiFeedback.accept(aktuellesFeedback);
+    }
+
+    //package-private fuer Unit-Tests
+    static Feedback naechstesFeedback(Feedback aktuell, Feedback geklickt) {
+        return aktuell == geklickt ? Feedback.NICHT_BEWERTET : geklickt;
     }
 }
