@@ -17,7 +17,7 @@ import jakarta.annotation.security.PermitAll;
 
 // Nur für angemeldete Benutzer und Administratoren
 @Route(value = "meine-erfolge", layout = MainLayout.class)
-@Menu(title = "Meine Erfolge", order = 230)
+//@Menu(title = "Meine Erfolge", order = 230)
 @PermitAll
 public class MeineErfolgeView extends VerticalLayout {
 

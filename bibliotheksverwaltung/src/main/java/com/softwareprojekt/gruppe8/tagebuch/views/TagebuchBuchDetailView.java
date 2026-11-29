@@ -1,18 +1,16 @@
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
-import com.softwareprojekt.gruppe8.common.views.MainLayout;
-import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
-
-import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.softwareprojekt.gruppe8.katalog.entity.Buch;
-
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
-import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
-
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
+import com.softwareprojekt.gruppe8.common.views.MainLayout;
+import com.softwareprojekt.gruppe8.katalog.entity.Buch;
+import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Tagebucheintrag;
 import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService;
-
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
@@ -24,614 +22,334 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
-
 import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
 import com.vaadin.flow.router.Route;
-
 import jakarta.annotation.security.PermitAll;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
-@Route(
-        value = "tagebuch/buch",
-        layout = MainLayout.class
-)
+@Route(value = "tagebuch/buch", layout = MainLayout.class)
 @PermitAll
-public class TagebuchBuchDetailView
-        extends VerticalLayout
-        implements HasUrlParameter<Long> {
-
-// =====================================================
-// SERVICES UND REPOSITORIES
-// =====================================================
-
-    private final TagebuchService tagebuchService;
-
-    private final BibliothekseintragRepository bibliothekRepository;
+public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlParameter<Long> {
 
     private final AuthenticatedUser authenticatedUser;
+    private final BibliothekService bibliothekService;
+    private final TagebuchService tagebuchService;
+
+    private final H1 buchTitel = new H1();
+    private final Span gesamt = new Span();
+    private final Span heute = new Span();
+    private final Span verbleibend = new Span();
+    private final Div fortschrittsBalken = new Div();
+    private final VerticalLayout eintragsListe = new VerticalLayout();
+
+    private final DatePicker datum = new DatePicker("Datum");
+    private final IntegerField seiten = new IntegerField("Gelesene Seiten");
+    private final TextArea notiz = new TextArea("Notiz (optional)");
+    private final Button speichernButton = new Button("Eintrag speichern");
+    private final Button abbrechenButton = new Button("Abbrechen");
 
     private Long buchId;
+    private Tagebucheintrag eintragInBearbeitung;
 
-    private static final DateTimeFormatter DATUM_FORMAT =
-            DateTimeFormatter.ofPattern("dd.MM.yyyy");
-
-// =====================================================
-// OBERFLÄCHE
-// =====================================================
-
-    private final H1 buchTitel = new H1("Buchdetails");
-
-    private final Span buchInformation =
-            new Span("Buchinformationen werden geladen.");
-
-    private final Span fortschrittText = new Span("—");
-
-    private final Span fortschrittProzent = new Span("—");
-
-    private final Div fortschrittBalken = new Div();
-
-    private final Span heuteGelesen = new Span("—");
-
-    private final Span restlicheSeiten = new Span("—");
-
-    private final DatePicker datum =
-            new DatePicker("Datum");
-
-    private final IntegerField geleseneSeiten =
-            new IntegerField("Zusätzlich gelesene Seiten");
-
-    private final TextArea notiz =
-            new TextArea("Meine Notiz");
-
-    private final Button speichern =
-            new Button("Eintrag hinzufügen");
-
-    private final VerticalLayout eintragsListe =
-            new VerticalLayout();
-
-// =====================================================
-// KONSTRUKTOR
-// =====================================================
+    // KONSTRUKTOR
 
     public TagebuchBuchDetailView(
-            TagebuchService tagebuchService,
-            BibliothekseintragRepository bibliothekRepository,
-            AuthenticatedUser authenticatedUser) {
+            AuthenticatedUser authenticatedUser,
+            BibliothekService bibliothekService,
+            TagebuchService tagebuchService) {
 
-        this.tagebuchService = tagebuchService;
-        this.bibliothekRepository = bibliothekRepository;
         this.authenticatedUser = authenticatedUser;
+        this.bibliothekService = bibliothekService;
+        this.tagebuchService = tagebuchService;
 
         setWidthFull();
         setMaxWidth("1000px");
         setPadding(true);
         setSpacing(true);
-
         getStyle().set("margin", "0 auto");
 
-// Zurück zur Übersicht
-        Button zurueck = new Button(
-                "← Zurück zum Lesetagebuch",
-                event -> getUI().ifPresent(ui ->
-                        ui.navigate(TagebuchView.class)
-                )
-        );
-
-        zurueck.getStyle()
-                .set("color", "var(--readly-primaer)");
-
         buchTitel.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)")
-                .set("color", "var(--readly-text)")
-                .set("margin-bottom", "0");
+                .set("font-family", "var(--readly-schrift-ueberschrift)")
+                .set("color", "var(--readly-text)");
 
-        buchInformation.getStyle()
-                .set("color", "var(--readly-text-sekundaer)");
-
-// =================================================
-// 1. BUCHINFORMATIONEN
-// =================================================
-
-        Div buchKarte = erstelleKarte();
-
-        Span buchSymbol = new Span("📖");
-
-        buchSymbol.getStyle()
-                .set("font-size", "40px")
-                .set("display", "block")
-                .set("margin-bottom", "12px");
+        Button zurueck = new Button("← Mein Lesetagebuch",
+                event -> getUI().ifPresent(ui -> ui.navigate(TagebuchView.class)));
 
         H2 fortschrittTitel = new H2("Mein Lesefortschritt");
+        HorizontalLayout statistik = new HorizontalLayout(
+                erstelleStatistikKarte("Insgesamt", gesamt),
+                erstelleStatistikKarte("Heute", heute),
+                erstelleStatistikKarte("Noch offen", verbleibend));
+        statistik.setWidthFull();
+        statistik.getChildren().forEach(komponente -> statistik.setFlexGrow(1, komponente));
 
-        fortschrittTitel.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)");
-
-        fortschrittText.getStyle()
-                .set("font-size", "18px")
-                .set("font-weight", "600");
-
-        fortschrittProzent.getStyle()
-                .set("color", "var(--readly-text-sekundaer)");
-
-        Div balkenHintergrund = new Div();
-
+        Div balkenHintergrund = new Div(fortschrittsBalken);
+        balkenHintergrund.setWidthFull();
         balkenHintergrund.getStyle()
-                .set("width", "100%")
-                .set("height", "9px")
+                .set("height", "8px")
                 .set("background", "var(--readly-rahmen)")
                 .set("border-radius", "8px")
-                .set("overflow", "hidden")
-                .set("margin-top", "12px")
-                .set("margin-bottom", "8px");
-
-        fortschrittBalken.getStyle()
+                .set("overflow", "hidden");
+        fortschrittsBalken.getStyle()
                 .set("height", "100%")
-                .set("width", "0%")
-                .set("background", "var(--readly-primaer)")
-                .set("border-radius", "8px");
+                .set("background", "var(--readly-primaer)");
 
-        balkenHintergrund.add(fortschrittBalken);
-
-        buchKarte.add(
-                buchSymbol,
-                fortschrittTitel,
-                fortschrittText,
-                balkenHintergrund,
-                fortschrittProzent
-        );
-
-// =================================================
-// 2. STATISTIK
-// =================================================
-
-        HorizontalLayout statistik = new HorizontalLayout();
-        statistik.setWidthFull();
-
-        Div heuteKarte = erstelleStatistikKarte(
-                "Heute gelesen",
-                heuteGelesen,
-                "Seiten"
-        );
-
-        Div restKarte = erstelleStatistikKarte(
-                "Noch zu lesen",
-                restlicheSeiten,
-                "Seiten"
-        );
-
-        statistik.add(heuteKarte, restKarte);
-        statistik.setFlexGrow(1, heuteKarte, restKarte);
-
-// =================================================
-// 3. LESEFORTSCHRITT EINTRAGEN
-// =================================================
-
-        Div formularKarte = erstelleKarte();
-
-        H2 formularTitel = new H2(
-                "Lesefortschritt eintragen"
-        );
-
-        formularTitel.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)");
-
-        Paragraph formularBeschreibung = new Paragraph(
-                "Du kannst mehrmals am Tag Seiten eintragen. " +
-                        "Alle Einträge werden später automatisch addiert."
-        );
-
-        formularBeschreibung.getStyle()
-                .set("color", "var(--readly-text-sekundaer)");
-
+        H2 formularTitel = new H2("Leseeintrag hinzufügen");
         datum.setValue(LocalDate.now());
         datum.setMax(LocalDate.now());
-        datum.setWidthFull();
+        datum.setLocale(Locale.GERMAN);
         datum.setRequiredIndicatorVisible(true);
 
-        geleseneSeiten.setMin(1);
-        geleseneSeiten.setStepButtonsVisible(true);
-        geleseneSeiten.setWidthFull();
-        geleseneSeiten.setRequiredIndicatorVisible(true);
-
-        notiz.setWidthFull();
+        seiten.setMin(1);
+        seiten.setStepButtonsVisible(true);
+        seiten.setRequiredIndicatorVisible(true);
         notiz.setMaxLength(2000);
-        notiz.setPlaceholder(
-                "Was hat dir heute besonders gefallen?"
-        );
+        notiz.setWidthFull();
 
-        speichern.getStyle()
-                .set("background", "var(--readly-primaer)")
-                .set("color", "white")
-                .set("border-radius", "8px");
+        speichernButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        speichernButton.addClickListener(event -> speichereEintrag());
+        abbrechenButton.setVisible(false);
+        abbrechenButton.addClickListener(event -> formularZuruecksetzen());
 
-// Noch keine Schreibzugriffe auf die gemeinsame DB.
-        speichern.setEnabled(false);
+        HorizontalLayout formularAktionen = new HorizontalLayout(
+                speichernButton, abbrechenButton);
+        VerticalLayout formular = new VerticalLayout(
+                formularTitel, datum, seiten, notiz, formularAktionen);
+        formular.setPadding(false);
+        formular.setWidthFull();
 
-        Paragraph hinweis = new Paragraph(
-                "Das Speichern wird nach der Prüfung " +
-                        "der Benutzerzuordnung und Datenbank aktiviert."
-        );
-
-        hinweis.getStyle()
-                .set("font-size", "0.875rem")
-                .set("color", "var(--readly-text-sekundaer)");
-
-        formularKarte.add(
-                formularTitel,
-                formularBeschreibung,
-                datum,
-                geleseneSeiten,
-                notiz,
-                speichern,
-                hinweis
-        );
-
-// =================================================
-// 4. LESEEINTRÄGE
-// =================================================
-
-        Div verlaufKarte = erstelleKarte();
-
-        H2 verlaufTitel = new H2("Meine Leseeinträge");
-
-        verlaufTitel.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)");
-
-        eintragsListe.setWidthFull();
         eintragsListe.setPadding(false);
-        eintragsListe.setSpacing(true);
+        eintragsListe.setWidthFull();
 
-        verlaufKarte.add(
-                verlaufTitel,
-                eintragsListe
-        );
-
-// =================================================
-// ALLE BEREICHE HINZUFÜGEN
-// =================================================
-
-        add(
-                zurueck,
-                buchTitel,
-                buchInformation,
-                buchKarte,
-                statistik,
-                formularKarte,
-                verlaufKarte
-        );
+        add(zurueck, buchTitel, fortschrittTitel,
+                statistik, balkenHintergrund, formular,
+                new H2("Meine Einträge"), eintragsListe);
     }
 
-// =====================================================
-// 5. BUCH-ID AUS URL
-// =====================================================
+    // BUCH AUS DER URL LADEN
 
     @Override
-    public void setParameter(
-            BeforeEvent event,
-            Long parameter) {
-
+    public void setParameter(BeforeEvent event, Long parameter) {
         if (parameter == null || parameter <= 0) {
             event.rerouteTo(TagebuchView.class);
             return;
         }
 
-        this.buchId = parameter;
-
-        ladeBuchdetails();
+        buchId = parameter;
+        ladeInhalt();
     }
 
-// =====================================================
-// 6. ANGEMELDETEN BENUTZER ERMITTELN
-// =====================================================
+    // ANGEMELDETEN BENUTZER ERMITTELN
 
     private User ermittleBenutzer() {
-
-        Object angemeldeterBenutzer =
-                authenticatedUser.get().orElse(null);
-
-        if (angemeldeterBenutzer instanceof User user) {
-            return user;
-        }
-
-        return null;
+        return authenticatedUser.get()
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Bitte melde dich zuerst an."));
     }
 
-// =====================================================
-// 7. BUCHDETAILS LADEN
-// =====================================================
+    // ZUGRIFF NUR AUF BÜCHER DER EIGENEN BIBLIOTHEK
 
-    private void ladeBuchdetails() {
-
-        User benutzer = ermittleBenutzer();
-
-        if (benutzer == null || benutzer.getId() == null) {
-            zeigeFehler(
-                    "Der angemeldete Benutzer konnte " +
-                            "nicht zugeordnet werden."
-            );
-            return;
-        }
-
-// Nur Bücher aus der eigenen Bibliothek prüfen.
-        List<Bibliothekseintrag> bibliothek =
-                bibliothekRepository.findByBenutzer(benutzer);
-
-        Buch buch = bibliothek.stream()
+    private Buch ermittleEigenesBuch(User benutzer) {
+        return bibliothekService.getBibliothek(benutzer).stream()
                 .map(Bibliothekseintrag::getBuch)
                 .filter(Objects::nonNull)
-                .filter(b ->
-                        buchId.equals(b.getId())
-                )
+                .filter(buch -> buchId.equals(buch.getId()))
                 .findFirst()
-                .orElse(null);
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Dieses Buch gehört nicht zu deiner Bibliothek."));
+    }
 
-// Kein Zugriff auf Bücher anderer Benutzer.
-        if (buch == null) {
-            zeigeFehler(
-                    "Dieses Buch befindet sich nicht " +
-                            "in deiner Bibliothek."
-            );
-            return;
-        }
+    // LESESTATISTIK UND EINTRÄGE AKTUALISIEREN
 
-        buchTitel.setText(
-                buch.getTitel() == null
-                        ? "Ohne Titel"
-                        : buch.getTitel()
-        );
-
-        Integer gesamtseiten = buch.getSeitenzahl();
-
-        buchInformation.setText(
-                gesamtseiten == null
-                        ? "Gesamtseitenzahl nicht verfügbar"
-                        : "Buch mit " + gesamtseiten + " Seiten"
-        );
-
+    private void ladeInhalt() {
+        User benutzer = ermittleBenutzer();
+        Buch buch = ermittleEigenesBuch(benutzer);
         Long benutzerId = benutzer.getId();
 
-// Dokumentierte Seiten für dieses Buch
-        int dokumentierteSeiten =
-                tagebuchService.berechneGesamtseitenFuerBuch(
-                        benutzerId,
-                        buchId
-                );
-
-// Heute gelesene Seiten für dieses Buch
-        int seitenHeute =
-                tagebuchService.berechneTagesseitenFuerBuch(
-                        benutzerId,
-                        buchId
-                );
-
-        heuteGelesen.setText(
-                String.valueOf(seitenHeute)
-        );
-
-        aktualisiereFortschritt(
-                dokumentierteSeiten,
-                gesamtseiten
-        );
-
-// Nur die Einträge dieses Benutzers und Buches.
-        List<Tagebucheintrag> eintraege =
-                tagebuchService.findeEintraegeFuerBuch(
-                        benutzerId,
-                        buchId
-                );
-
-        zeigeEintraege(eintraege);
-    }
-
-// =====================================================
-// 8. FORTSCHRITT AKTUALISIEREN
-// =====================================================
-
-    private void aktualisiereFortschritt(
-            int dokumentierteSeiten,
-            Integer gesamtseiten) {
-
-        if (gesamtseiten == null || gesamtseiten <= 0) {
-
-            fortschrittText.setText(
-                    dokumentierteSeiten +
-                            " Seiten dokumentiert"
-            );
-
-            fortschrittProzent.setText(
-                    "Gesamtseitenzahl unbekannt"
-            );
-
-            fortschrittBalken.getStyle()
-                    .set("width", "0%");
-
-            restlicheSeiten.setText("—");
-
-            return;
+        if (benutzerId == null) {
+            throw new AccessDeniedException("Ungültiger Benutzer.");
         }
 
-        double prozent = Math.min(
-                100,
-                100.0 * dokumentierteSeiten / gesamtseiten
-        );
+        buchTitel.setText(buch.getTitel() == null ? "Ohne Titel" : buch.getTitel());
 
-        fortschrittText.setText(
-                dokumentierteSeiten +
-                        " / " + gesamtseiten + " Seiten"
-        );
+        int geleseneSeiten = tagebuchService
+                .berechneGesamtseitenFuerBuch(benutzerId, buchId);
+        int heuteGelesen = tagebuchService
+                .berechneTagesseitenFuerBuch(benutzerId, buchId);
 
-        fortschrittProzent.setText(
-                Math.round(prozent) + " % dokumentiert"
-        );
+        gesamt.setText(geleseneSeiten + " Seiten");
+        heute.setText(heuteGelesen + " Seiten");
 
-        fortschrittBalken.getStyle()
-                .set("width", prozent + "%");
-
-        int rest = Math.max(
-                0,
-                gesamtseiten - dokumentierteSeiten
-        );
-
-        restlicheSeiten.setText(
-                String.valueOf(rest)
-        );
-    }
-
-// =====================================================
-// 9. LESEEINTRÄGE ANZEIGEN
-// =====================================================
-
-    private void zeigeEintraege(
-            List<Tagebucheintrag> eintraege) {
+        Integer seitenzahl = buch.getSeitenzahl();
+        if (seitenzahl != null && seitenzahl > 0) {
+            verbleibend.setText(Math.max(0, seitenzahl - geleseneSeiten) + " Seiten");
+            double prozent = Math.min(100.0, 100.0 * geleseneSeiten / seitenzahl);
+            fortschrittsBalken.getStyle().set("width", prozent + "%");
+        } else {
+            verbleibend.setText("Unbekannt");
+            fortschrittsBalken.getStyle().set("width", "0%");
+        }
 
         eintragsListe.removeAll();
+        List<Tagebucheintrag> eintraege =
+                tagebuchService.findeEintraegeFuerBuch(benutzerId, buchId);
 
         if (eintraege.isEmpty()) {
-
-            eintragsListe.add(new Paragraph(
-                    "Für dieses Buch gibt es noch keine Einträge."
-            ));
-
+            eintragsListe.add(new Paragraph("Für dieses Buch gibt es noch keine Einträge."));
             return;
         }
 
         for (Tagebucheintrag eintrag : eintraege) {
-
-            Div karte = erstelleKarte();
-
-            String datumText =
-                    eintrag.getDatum() == null
-                            ? "Ohne Datum"
-                            : eintrag.getDatum()
-                            .format(DATUM_FORMAT);
-
-            int seiten =
-                    eintrag.getGeleseneSeiten() == null
-                            ? 0
-                            : eintrag.getGeleseneSeiten();
-
-            Span datumAnzeige = new Span(datumText);
-
-            datumAnzeige.getStyle()
-                    .set("color",
-                            "var(--readly-text-sekundaer)");
-
-            Span seitenAnzeige = new Span(
-                    "+" + seiten + " Seiten"
-            );
-
-            seitenAnzeige.getStyle()
-                    .set("font-weight", "600")
-                    .set("color", "var(--readly-primaer)");
-
-            karte.add(
-                    datumAnzeige,
-                    new Div(),
-                    seitenAnzeige
-            );
-
-            String eintragNotiz = eintrag.getNotiz();
-
-            if (eintragNotiz != null
-                    && !eintragNotiz.isBlank()) {
-
-                Paragraph notizAnzeige =
-                        new Paragraph(eintragNotiz);
-
-                karte.add(notizAnzeige);
-            }
-
-            eintragsListe.add(karte);
+            eintragsListe.add(erstelleEintragsKarte(eintrag));
         }
     }
 
-// =====================================================
-// 10. FEHLERMELDUNG
-// =====================================================
+    // EINTRAG HINZUFÜGEN ODER BEARBEITEN
 
-    private void zeigeFehler(String meldung) {
+    private void speichereEintrag() {
+        LocalDate ausgewaehltesDatum = datum.getValue();
+        Integer neueSeiten = seiten.getValue();
 
-        buchTitel.setText("Buch nicht verfügbar");
-        buchInformation.setText(meldung);
+        if (ausgewaehltesDatum == null || ausgewaehltesDatum.isAfter(LocalDate.now())
+                || neueSeiten == null || neueSeiten <= 0) {
+            Notification.show("Bitte ein gültiges Datum und eine positive Seitenzahl eingeben.");
+            return;
+        }
 
-        fortschrittText.setText("—");
-        fortschrittProzent.setText("—");
+        User benutzer = ermittleBenutzer();
+        Buch buch = ermittleEigenesBuch(benutzer);
+        Long benutzerId = benutzer.getId();
 
-        fortschrittBalken.getStyle()
-                .set("width", "0%");
+        // Bereits gespeicherte Seiten beim Bearbeiten nicht doppelt zählen
+        int bisher = tagebuchService.berechneGesamtseitenFuerBuch(benutzerId, buchId);
+        int alterWert = eintragInBearbeitung == null ? 0
+                : Objects.requireNonNullElse(eintragInBearbeitung.getGeleseneSeiten(), 0);
+        long neuerGesamtstand = (long) bisher - alterWert + neueSeiten;
+        Integer seitenzahl = buch.getSeitenzahl();
 
-        heuteGelesen.setText("—");
-        restlicheSeiten.setText("—");
+        if (seitenzahl != null && seitenzahl > 0 && neuerGesamtstand > seitenzahl) {
+            Notification.show("Die Summe der gelesenen Seiten überschreitet die Buchlänge.");
+            return;
+        }
 
-        eintragsListe.removeAll();
+        try {
+            String text = notiz.getValue() == null ? "" : notiz.getValue().trim();
 
-        eintragsListe.add(new Paragraph(meldung));
+            if (eintragInBearbeitung == null) {
+                tagebuchService.erstelleEintrag(
+                        benutzerId, buch, ausgewaehltesDatum, text, neueSeiten);
+            } else {
+                tagebuchService.aktualisiereEintrag(
+                        eintragInBearbeitung.getId(), benutzerId,
+                        buch, ausgewaehltesDatum, text, neueSeiten);
+            }
 
-        speichern.setEnabled(false);
+            formularZuruecksetzen();
+            ladeInhalt();
+            Notification.show("Leseeintrag gespeichert.");
 
-        Notification.show(meldung);
+        } catch (IllegalArgumentException exception) {
+            Notification.show(exception.getMessage());
+        }
     }
 
-// =====================================================
-// 11. STATISTIKKARTE
-// =====================================================
+    // EINTRÄGE MIT BEARBEITEN UND LÖSCHEN ANZEIGEN
 
-    private Div erstelleStatistikKarte(
-            String bezeichnung,
-            Span wert,
-            String einheit) {
-
+    private Div erstelleEintragsKarte(Tagebucheintrag eintrag) {
         Div karte = erstelleKarte();
+        String datumText = eintrag.getDatum().format(
+                DateTimeFormatter.ofPattern("dd.MM.yyyy"));
 
-        karte.getStyle().set("flex", "1");
+        Span titel = new Span(datumText + " · " + eintrag.getGeleseneSeiten() + " Seiten");
+        titel.getStyle().set("font-weight", "600");
+        karte.add(titel);
 
-        Span label = new Span(bezeichnung);
+        if (eintrag.getNotiz() != null && !eintrag.getNotiz().isBlank()) {
+            karte.add(new Paragraph(eintrag.getNotiz()));
+        }
 
-        label.getStyle()
-                .set("display", "block")
-                .set("color",
-                        "var(--readly-text-sekundaer)");
+        Button bearbeiten = new Button("Bearbeiten", event -> {
+            eintragInBearbeitung = eintrag;
+            datum.setValue(eintrag.getDatum());
+            seiten.setValue(eintrag.getGeleseneSeiten());
+            notiz.setValue(eintrag.getNotiz() == null ? "" : eintrag.getNotiz());
+            speichernButton.setText("Änderungen speichern");
+            abbrechenButton.setVisible(true);
+            datum.focus();
+        });
 
-        wert.getStyle()
-                .set("font-size", "28px")
-                .set("font-weight", "600")
-                .set("color", "var(--readly-text)");
-
-        karte.add(
-                label,
-                wert,
-                new Span(" " + einheit)
-        );
+        Button loeschen = new Button("Löschen", event -> bestaetigeLoeschen(eintrag));
+        loeschen.addThemeVariants(ButtonVariant.LUMO_ERROR);
+        karte.add(new HorizontalLayout(bearbeiten, loeschen));
 
         return karte;
     }
 
-// =====================================================
-// 12. READLY-DESIGN
-// =====================================================
+    // LÖSCHEN ERST NACH BESTÄTIGUNG
+
+    private void bestaetigeLoeschen(Tagebucheintrag eintrag) {
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Leseeintrag löschen?");
+        dialog.setText("Der Eintrag wird dauerhaft gelöscht.");
+        dialog.setCancelable(true);
+        dialog.setConfirmText("Löschen");
+        dialog.setConfirmButtonTheme("error primary");
+        dialog.addConfirmListener(event -> {
+            User benutzer = ermittleBenutzer();
+            ermittleEigenesBuch(benutzer);
+
+            try {
+                tagebuchService.loescheEintrag(eintrag.getId(), benutzer.getId());
+                formularZuruecksetzen();
+                ladeInhalt();
+                Notification.show("Leseeintrag gelöscht.");
+            } catch (IllegalArgumentException exception) {
+                Notification.show(exception.getMessage());
+            }
+        });
+        dialog.open();
+    }
+
+    // FORMULAR ZURÜCKSETZEN
+
+    private void formularZuruecksetzen() {
+        eintragInBearbeitung = null;
+        datum.setValue(LocalDate.now());
+        seiten.clear();
+        notiz.clear();
+        speichernButton.setText("Eintrag speichern");
+        abbrechenButton.setVisible(false);
+    }
+
+    // READLY-DESIGN
+
+    private Div erstelleStatistikKarte(String bezeichnung, Span wert) {
+        Div karte = erstelleKarte();
+        Span label = new Span(bezeichnung);
+        label.getStyle()
+                .set("display", "block")
+                .set("color", "var(--readly-text-sekundaer)");
+        wert.getStyle().set("font-size", "1.25rem").set("font-weight", "600");
+        karte.add(label, wert);
+        return karte;
+    }
 
     private Div erstelleKarte() {
-
         Div karte = new Div();
         karte.setWidthFull();
-
         karte.getStyle()
                 .set("background", "var(--readly-flaeche)")
-                .set("border",
-                        "1px solid var(--readly-rahmen)")
+                .set("border", "1px solid var(--readly-rahmen)")
                 .set("border-radius", "16px")
-                .set("padding", "22px")
+                .set("padding", "20px")
                 .set("box-sizing", "border-box");
-
         return karte;
     }
 }

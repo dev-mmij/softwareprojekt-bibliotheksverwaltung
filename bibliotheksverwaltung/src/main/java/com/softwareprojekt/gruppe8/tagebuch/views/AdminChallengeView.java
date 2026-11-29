@@ -36,11 +36,11 @@ public class AdminChallengeView extends VerticalLayout {
 
     private final ChallengeService challengeService;
 
-    // Bis zur Freigabe der Datenbankmigration deaktiviert.
-    private static final boolean SPEICHERN_AKTIVIERT = false;
+    // Erstellung von Challenges aktivieren
+    private static final boolean SPEICHERN_AKTIVIERT = true;
 
-    // Deaktivieren ebenfalls erst nach Datenbankfreigabe.
-    private static final boolean DEAKTIVIEREN_AKTIVIERT = false;
+    // Deaktivierung aktivieren
+    private static final boolean DEAKTIVIEREN_AKTIVIERT = true;
 
     private static final DateTimeFormatter DATUM_FORMAT =
             DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -231,8 +231,8 @@ public class AdminChallengeView extends VerticalLayout {
         speichern.setEnabled(SPEICHERN_AKTIVIERT);
 
         Paragraph hinweis = new Paragraph(
-                "Das Erstellen und Deaktivieren von Challenges " +
-                        "wird nach der Datenbankfreigabe aktiviert."
+                "Challenges werden gespeichert. Bereits genutzte Challenges können " +
+                        "deaktiviert, ungenutzte auch gelöscht werden."
         );
 
         hinweis.getStyle()
@@ -261,8 +261,8 @@ public class AdminChallengeView extends VerticalLayout {
                 .set("color", "var(--readly-text)");
 
         Paragraph beschreibung = new Paragraph(
-                "Hier kannst du aktive Challenges ansehen " +
-                        "und bei Bedarf deaktivieren."
+                "Hier kannst du Challenges ansehen, deaktivieren " +
+                        "oder ungenutzte Challenges endgültig löschen."
         );
 
         beschreibung.getStyle()
@@ -270,6 +270,8 @@ public class AdminChallengeView extends VerticalLayout {
 
         challengeGrid.setWidthFull();
         challengeGrid.setAllRowsVisible(true);
+        challengeGrid.addColumn(challenge -> challenge.isAktiv()
+                ? "Aktiv" : "Deaktiviert").setHeader("Status");
 
 // Titel
         challengeGrid
@@ -359,18 +361,30 @@ public class AdminChallengeView extends VerticalLayout {
                     .set("background", "transparent");
 
             deaktivieren.setEnabled(
-                    DEAKTIVIEREN_AKTIVIERT
+                    DEAKTIVIEREN_AKTIVIERT && challenge.isAktiv()
             );
 
             deaktivieren.addClickListener(event ->
                     zeigeDeaktivierenDialog(challenge)
             );
 
-            return deaktivieren;
+            Button loeschen = new Button("Löschen", event ->
+                    zeigeLoeschenDialog(challenge));
+            loeschen.getStyle()
+                    .set("color", "#B42318")
+                    .set("border", "1px solid #B42318")
+                    .set("border-radius", "8px")
+                    .set("background", "transparent");
+
+            com.vaadin.flow.component.orderedlayout.HorizontalLayout aktionen =
+                    new com.vaadin.flow.component.orderedlayout.HorizontalLayout(
+                            deaktivieren, loeschen);
+            aktionen.setSpacing(true);
+            return aktionen;
 
         }).setHeader("Aktionen").setAutoWidth(true);
 
-// Aktive Challenges laden
+// Alle Challenges laden
         ladeAktiveChallenges();
 
         Button aktualisieren = new Button(
@@ -398,13 +412,7 @@ public class AdminChallengeView extends VerticalLayout {
 
     private void ladeAktiveChallenges() {
 
-        List<Lesechallenge> aktiveChallenges =
-                challengeService.findeAlleChallenges()
-                        .stream()
-                        .filter(Lesechallenge::isAktiv)
-                        .toList();
-
-        challengeGrid.setItems(aktiveChallenges);
+        challengeGrid.setItems(challengeService.findeAlleChallenges());
     }
 
 
@@ -466,6 +474,33 @@ public class AdminChallengeView extends VerticalLayout {
         dialog.open();
     }
 
+
+// =====================================================
+// CHALLENGE LÖSCHEN
+// =====================================================
+
+    private void zeigeLoeschenDialog(Lesechallenge challenge) {
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Challenge endgültig löschen?");
+        dialog.setText("Die Challenge \"" + challenge.getTitel() +
+                "\" wird unwiderruflich gelöscht. " +
+                "Das ist nur möglich, solange keine Teilnahmen oder Belohnungen existieren.");
+        dialog.setCancelable(true);
+        dialog.setCancelText("Abbrechen");
+        dialog.setConfirmText("Endgültig löschen");
+        dialog.setConfirmButtonTheme("error primary");
+
+        dialog.addConfirmListener(event -> {
+            try {
+                challengeService.loescheChallenge(challenge.getId());
+                Notification.show("Challenge wurde gelöscht.");
+                ladeAktiveChallenges();
+            } catch (RuntimeException exception) {
+                Notification.show("Löschen fehlgeschlagen: " + exception.getMessage());
+            }
+        });
+        dialog.open();
+    }
 
 // =====================================================
 // 5. NEUE CHALLENGE SPEICHERN
