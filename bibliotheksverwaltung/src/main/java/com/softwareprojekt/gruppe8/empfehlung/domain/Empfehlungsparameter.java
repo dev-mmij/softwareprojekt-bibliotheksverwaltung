@@ -24,11 +24,6 @@ public class Empfehlungsparameter {
     @Column(nullable = false)
     private double wert;
 
-    @Column(nullable = false)
-    private double standardwert;
-
-    private String beschreibung;
-
     //Parameterloser Konstruktor fuer JPA
     protected Empfehlungsparameter() {
         super();
@@ -37,10 +32,6 @@ public class Empfehlungsparameter {
     public Empfehlungsparameter(EmpfehlungsparameterDefinition definition) {
         this.definition = definition;
         setWert(this.definition.getStandardwert());
-
-        //TODO: Vor mergen rausnehmen
-        this.standardwert = definition.getStandardwert();
-        this.beschreibung = definition.getBeschreibung();
     }
 
     public Long getParameterId() {
