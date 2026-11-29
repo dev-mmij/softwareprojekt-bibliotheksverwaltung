@@ -32,4 +32,13 @@ public class EmpfehlungsparameterService {
     public void zuruecksetzen(){
         empfehlungsparameterRepository.findAll().forEach(Empfehlungsparameter::aufStandardZuruecksetzen);
     }
+
+    @Transactional
+    public void fehlendeParameterAnlegen() {
+        for (EmpfehlungsparameterDefinition definition : EmpfehlungsparameterDefinition.values()) {
+            if (empfehlungsparameterRepository.findByDefinition(definition).isEmpty()) {
+                empfehlungsparameterRepository.save(new Empfehlungsparameter(definition));
+            }
+        }
+    }
 }

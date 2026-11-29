@@ -33,12 +33,13 @@ public class Empfehlungsparameter {
         super();
     }
 
-    public Empfehlungsparameter(EmpfehlungsparameterDefinition definition, double standardwert, String beschreibung){
-        definition.pruefe(standardwert);
+    public Empfehlungsparameter(EmpfehlungsparameterDefinition definition){
         this.definition = definition;
-        this.wert = standardwert; //neuer Empfehlungsparameter startet mit Standardwert
-        this.standardwert = standardwert;
-        this.beschreibung = beschreibung;
+        setWert(this.definition.getStandardwert());
+
+        //TODO: Vor mergen rausnehmen
+        this.standardwert = definition.getStandardwert();
+        this.beschreibung = definition.getBeschreibung();
     }
 
     public Long getParameterId(){
@@ -55,15 +56,12 @@ public class Empfehlungsparameter {
         this.wert = wert;
     }
     public double getStandardwert(){
-        return standardwert;
+        return definition.getStandardwert();
     }
     public String getBeschreibung(){
-        return beschreibung;
-    }
-    public void setBeschreibung(String beschreibung){
-        this.beschreibung = beschreibung;
+        return definition.getBeschreibung();
     }
     public void aufStandardZuruecksetzen(){
-        setWert(standardwert);
+        setWert(definition.getStandardwert());
     }
 }
