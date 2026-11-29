@@ -29,7 +29,7 @@ public class Empfehlungsalgorithmus {
      * @param input     alle Buecher und ausgeschlossenen Buch-IDs
      * @param verlauf   bisherige Empfehlungen mit Feedback
      * @param parameter aktuelle Werte der Empfehlungsparameter
-     * @return Kandidaten mit ihrer Klasse, leer wenn keine Buecher mehr infrage kommen
+     * @return Kandidaten mit ihrer Klasse, leer, wenn keine Buecher mehr infrage kommen
      */
     private List<Kandidat> bestimmeKandidaten(AlgorithmusInput input, Verlauf verlauf, Map<EmpfehlungsparameterDefinition, Double> parameter, Interessenprofil profil) {
         List<Kandidat> kandidaten = new ArrayList<>();
@@ -38,7 +38,7 @@ public class Empfehlungsalgorithmus {
         for (BuchInfo buch : input.alleBuecher()) {
             if (!input.ausgeschlosseneBuchIds().contains(buch.buchId()) && !verlauf.hatFeedback(buch.buchId(), Feedback.DISLIKE)) {
                 Kandidatenklasse klasse = bestimmeKlasse(buch, verlauf);
-                Kandidat kandidat = new Kandidat(buch, klasse, berechneEmpfehlungScore(buch, profil, parameter));
+                Kandidat kandidat = new Kandidat(buch, klasse, berechneEmpfehlungScore(buch, klasse, profil, parameter));
                 if (!verlauf.wurdeKuerzlichEmpfohlen(buch.buchId(), input.naechstePosition(), mindestabstand)) {
                     kandidaten.add(kandidat);
                 } else {
@@ -47,7 +47,15 @@ public class Empfehlungsalgorithmus {
             }
         }
         if (kandidaten.size() < KARTEN_PRO_RUNDE) {
-            kandidaten.addAll(eventuelleKandidaten);
+            int fehlendeAnzahlAnBuechern = KARTEN_PRO_RUNDE - kandidaten.size();
+            eventuelleKandidaten.sort(Comparator.comparingInt(kandidat -> verlauf.letztePosition(kandidat.buch().buchId())));
+            for (Kandidat fallbackKandidat : eventuelleKandidaten) {
+                if(fehlendeAnzahlAnBuechern <= 0){
+                    break;
+                }
+                kandidaten.add(fallbackKandidat);
+                fehlendeAnzahlAnBuechern--;
+            }
         }
         return kandidaten;
     }
@@ -68,11 +76,16 @@ public class Empfehlungsalgorithmus {
     /**
      * Berechnung eines Zahlenwerts wie gut ein Buch zum erstellten Interessensprofil passt
      */
-    private double berechneEmpfehlungScore(BuchInfo buch, Interessenprofil profil, Map<EmpfehlungsparameterDefinition, Double> parameter) {
+    private double berechneEmpfehlungScore(BuchInfo buch, Kandidatenklasse klasse, Interessenprofil profil, Map<EmpfehlungsparameterDefinition, Double> parameter) {
+        double klassenAnteil = switch(klasse){
+            case NEU -> parameter.get(EmpfehlungsparameterDefinition.BONUS_NEU);
+            case UEBERSPRUNGEN -> -parameter.get(EmpfehlungsparameterDefinition.ABZUG_UEBERSPRUNGENE);
+            case GELIKED -> -parameter.get(EmpfehlungsparameterDefinition.ABZUG_GELIKED);
+        };
         double anteilAutor = parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR);
         double maximalerZufall = parameter.get(EmpfehlungsparameterDefinition.ZUFALL_MAX);
         double zufallsWert = zufall.nextDouble() * maximalerZufall; // Verhindert Exception, wenn der Wert fuer den maximalen Zufall 0 ist
-        return profil.getGenreDurchschnitt(buch) + anteilAutor * profil.getAutorDurchschnitt(buch) + zufallsWert;
+        return profil.getGenreDurchschnitt(buch) + anteilAutor * profil.getAutorDurchschnitt(buch) + klassenAnteil + zufallsWert;
     }
 
     /**
@@ -88,8 +101,8 @@ public class Empfehlungsalgorithmus {
      */
     private List<Vorschlag> generiereVorschlaege(List<Kandidat> kandidaten, Interessenprofil profil, Map<EmpfehlungsparameterDefinition, Double> parameter, int naechstePosition) {
         List<Vorschlag> vorschlaege = new ArrayList<>();
-        List<Kandidat> sortierteKandidaten = kandidaten.stream().sorted(Comparator.comparing(Kandidat::klasse)
-                .thenComparing(Kandidat::empfehlungScore, Comparator.reverseOrder())).collect(Collectors.toCollection(ArrayList::new));
+        List<Kandidat> sortierteKandidaten = kandidaten.stream().sorted(Comparator.comparing(Kandidat::empfehlungScore, Comparator.reverseOrder()))
+                .collect(Collectors.toCollection(ArrayList::new));
         List<Integer> explorationspositionen = berechneExplorationspositionen(parameter.get(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE).intValue());
 
         for (int empfehlung = 1; empfehlung <= KARTEN_PRO_RUNDE && !sortierteKandidaten.isEmpty(); empfehlung++) {
@@ -119,7 +132,7 @@ public class Empfehlungsalgorithmus {
 
     private Kandidat liefereErstenUnbekanntenKandidat(List<Kandidat> kandidaten, Interessenprofil profil) {
         for (Kandidat kandidat : kandidaten) {
-            if (profil.istUnbekannt(kandidat.buch())) {
+            if (profil.istUnbekannt(kandidat.buch()) && kandidat.klasse() == Kandidatenklasse.NEU) {
                 kandidaten.remove(kandidat);
                 return kandidat;
             }

@@ -22,4 +22,6 @@ public interface EmpfehlungRepository extends ListCrudRepository<Empfehlung, Lon
 
     List<Empfehlung> findAllByBenutzerAndBuch(User benutzer, Buch buch);
 
+    List<Empfehlung> findTop10ByBenutzerOrderByPositionDesc(User benutzer);
+
 }
