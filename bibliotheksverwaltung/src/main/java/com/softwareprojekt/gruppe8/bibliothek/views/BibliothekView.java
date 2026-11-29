@@ -26,7 +26,12 @@ import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
-
+import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
+import com.softwareprojekt.gruppe8.bibliothek.service.RegalService;
+import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.vaadin.flow.component.checkbox.CheckboxGroup;
+import com.vaadin.flow.component.html.Paragraph;
+import java.util.Set;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -43,13 +48,18 @@ public class BibliothekView extends VerticalLayout {
     private final BibliothekService bibliothekService;
     private final BuchService buchService;
     private final AuthenticatedUser authenticatedUser;
+    private final RegalService regalService;
 
     private final Grid<Bibliothekseintrag> grid = new Grid<>(Bibliothekseintrag.class, false);
     private final Span anzahl = new Span();
 
-    public BibliothekView(BibliothekService bibliothekService, BuchService buchService, AuthenticatedUser authenticatedUser) {
+    public BibliothekView(BibliothekService bibliothekService,
+                          BuchService buchService,
+                          RegalService regalService,
+                          AuthenticatedUser authenticatedUser) {
         this.bibliothekService = bibliothekService;
         this.buchService = buchService;
+        this.regalService = regalService;
         this.authenticatedUser = authenticatedUser;
         setSizeFull();
         configureGrid();
@@ -74,15 +84,20 @@ public class BibliothekView extends VerticalLayout {
 
     private void configureGrid() {
         grid.setSizeFull();
-
         grid.addColumn(eintrag -> eintrag.getBuch().getTitel()).setHeader("Titel").setSortable(true);
-
-        grid.addColumn(eintrag -> eintrag.getBuch().getAutoren().stream().map(Autor::getName).collect(Collectors.joining(", "))).setHeader("Autoren");
-
-        grid.addColumn(eintrag -> eintrag.getLesestatus() != null ? eintrag.getLesestatus().getAnzeigename() : "-").setHeader("Lesestatus").setSortable(true);
-
-        grid.addColumn(eintrag -> eintrag.getHinzugefuegtAm().format(DATUM)).setHeader("Hinzugefügt am").setComparator(Bibliothekseintrag::getHinzugefuegtAm);
-
+        grid.addColumn(eintrag -> eintrag.getBuch().getAutoren().stream().map(Autor::getName)
+                .collect(Collectors.joining(", "))).setHeader("Autoren");
+        grid.addColumn(eintrag -> eintrag.getLesestatus() != null ? eintrag.getLesestatus()
+                .getAnzeigename() : "-").setHeader("Lesestatus").setSortable(true);
+        grid.addColumn(eintrag -> eintrag.getHinzugefuegtAm().format(DATUM)).setHeader("Hinzugefügt am")
+                .setComparator(Bibliothekseintrag::getHinzugefuegtAm);
+        grid.addComponentColumn(eintrag -> {
+            Button verwalten = new Button(VaadinIcon.EDIT.create(), event -> oeffneVerwaltenDialog(eintrag));
+            verwalten.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+            verwalten.setAriaLabel("Buch verwalten");
+            verwalten.setTooltipText("Buch verwalten");
+            return verwalten;
+        }).setHeader("").setFlexGrow(0);
         grid.getColumns().forEach(spalte -> spalte.setAutoWidth(true));
     }
 
@@ -143,5 +158,93 @@ public class BibliothekView extends VerticalLayout {
         speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         dialog.getFooter().add(abbrechen, speichern);
         dialog.open();
+    }
+    private void oeffneVerwaltenDialog(Bibliothekseintrag eintrag) {
+        User user = authenticatedUser.get().orElse(null);
+        if (user == null) {
+            return;
+        }
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Buch verwalten");
+        Paragraph buchTitel = new Paragraph(eintrag.getBuch().getTitel());
+        buchTitel.getStyle().set("font-weight", "600");
+
+        //Lesestatus
+        Select<Lesestatus> statusAuswahl = new Select<>();
+        statusAuswahl.setLabel("Lesestatus");
+        statusAuswahl.setItems(Lesestatus.values());
+        statusAuswahl.setItemLabelGenerator(status -> status != null ? status.getAnzeigename() : "Ohne Status");
+        statusAuswahl.setEmptySelectionAllowed(true);
+        statusAuswahl.setEmptySelectionCaption("Ohne Status");
+        statusAuswahl.setValue(eintrag.getLesestatus());
+        statusAuswahl.setWidthFull();
+
+        //Regale
+        List<Regal> alleRegale = regalService.getRegale(user);
+        CheckboxGroup<Regal> regalAuswahl = new CheckboxGroup<>("In Regalen");
+        regalAuswahl.setItems(alleRegale);
+        regalAuswahl.setItemLabelGenerator(Regal::getName);
+        regalAuswahl.setValue(alleRegale.stream().filter(regal -> regal.getEintraege().stream()
+                .anyMatch(e -> e.getId().equals(eintrag.getId()))).collect(Collectors.toSet()));
+        VerticalLayout inhalt = new VerticalLayout(buchTitel, statusAuswahl);
+        inhalt.setPadding(false);
+        if (alleRegale.isEmpty()) {
+            inhalt.add(new Paragraph("Du hast noch keine Regale angelegt."));
+        } else {
+            inhalt.add(regalAuswahl);
+        }
+        dialog.add(inhalt);
+
+        //Buttons
+        Button entfernen = new Button("Aus Bibliothek entfernen", VaadinIcon.TRASH.create(),
+                event -> oeffneEntfernenAbfrage(eintrag,dialog));
+        entfernen.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+        entfernen.getStyle().set("margin-right", "auto");
+
+        Button abbrechen = new Button("Abbrechen", event -> dialog.close());
+        Button speichern = new Button("Speichern", event -> {
+            try {
+                bibliothekService.lesestatusAendern(user, eintrag.getId(), statusAuswahl.getValue());
+                Set<Long> regalIDs = regalAuswahl.getValue().stream().map(Regal::getId).collect(Collectors.toSet());
+                regalService.regalZuordnungSetzen(user, eintrag.getId(), regalIDs);
+
+                Notification erfolg = Notification.show("Änderungen gespeichert.", 3000, Notification.Position.MIDDLE);
+                erfolg.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                dialog.close();
+                updateList();
+            } catch (IllegalStateException | IllegalArgumentException fehler) {
+                Notification hinweis = Notification.show (fehler.getMessage(), 4000, Notification.Position.MIDDLE);
+                hinweis.addThemeVariants(NotificationVariant.LUMO_ERROR);
+            }
+        });
+        speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        dialog.getFooter().add(entfernen, abbrechen, speichern);
+        dialog.open();
+    }
+
+    private void oeffneEntfernenAbfrage(Bibliothekseintrag eintrag, Dialog verwaltenDialog) {
+        Dialog abfrage = new Dialog();
+        abfrage.setHeaderTitle("Buch entfernen?");
+        abfrage.add(new Paragraph("„" + eintrag.getBuch().getTitel()
+                + "“ wird aus deiner Bibliothek und aus allen Regalen entfernt."));
+
+        Button abbrechen = new Button("Abbrechen", event -> abfrage.close());
+        Button bestaetigen = new Button("Entfernen", event -> {
+            authenticatedUser.get().ifPresent(user -> {
+                try {
+                    bibliothekService.buchEntfernen(user, eintrag.getId());
+                    Notification.show("Buch entfernt.", 3000, Notification.Position.BOTTOM_START);
+                    abfrage.close();
+                    verwaltenDialog.close();
+                    updateList();
+                } catch (IllegalStateException | IllegalArgumentException fehler) {
+                    Notification hinweis = Notification.show(fehler.getMessage(), 4000, Notification.Position.MIDDLE);
+                    hinweis.addThemeVariants(NotificationVariant.LUMO_ERROR);
+                }
+            });
+        });
+        bestaetigen.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_ERROR);
+        abfrage.getFooter().add(abbrechen, bestaetigen);
+        abfrage.open();
     }
 }
