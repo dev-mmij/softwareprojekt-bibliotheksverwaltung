@@ -5,6 +5,7 @@ import java.util.Map;
 /**
  * Kapselung der Daten eines Buches, die der Empfehlungsalgorithmus braucht. Damit wird der Algorithmus zeitgleich von
  * der Datenbank geloest.
+ *
  * @author Niklas Prell
  */
 

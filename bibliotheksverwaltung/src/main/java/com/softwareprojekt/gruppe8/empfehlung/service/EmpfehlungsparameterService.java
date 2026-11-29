@@ -5,6 +5,7 @@ import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinit
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsparameterRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -18,18 +19,18 @@ public class EmpfehlungsparameterService {
         this.empfehlungsparameterRepository = empfehlungsparameterRepository;
     }
 
-    public List<Empfehlungsparameter> getEmpfehlungsparameter(){
+    public List<Empfehlungsparameter> getEmpfehlungsparameter() {
         return empfehlungsparameterRepository.findAllByOrderByDefinitionAsc();
     }
 
     @Transactional
-    public void speichern(Map<EmpfehlungsparameterDefinition, Double> parameterWerte){
+    public void speichern(Map<EmpfehlungsparameterDefinition, Double> parameterWerte) {
         parameterWerte.forEach((definition, wert) -> empfehlungsparameterRepository.findByDefinition(definition)
                 .orElseThrow(() -> new NoSuchElementException("Parameter " + definition + " fehlt in der Datenbank.")).setWert(wert));
     }
 
     @Transactional
-    public void zuruecksetzen(){
+    public void zuruecksetzen() {
         empfehlungsparameterRepository.findAll().forEach(Empfehlungsparameter::aufStandardZuruecksetzen);
     }
 

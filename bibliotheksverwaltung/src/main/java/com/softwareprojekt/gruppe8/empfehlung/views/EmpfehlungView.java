@@ -43,7 +43,7 @@ public class EmpfehlungView extends VerticalLayout {
         setSizeFull();
         addClassName("empfehlung-view");
 
-        if(benutzer.isPresent()) {
+        if (benutzer.isPresent()) {
             //Ueberschrift
             H2 ueberschrift = new H2("Für dich");
             ueberschrift.addClassName("seiten-titel");
@@ -66,11 +66,11 @@ public class EmpfehlungView extends VerticalLayout {
     @ClientCallable
     private void ladeNaechsteRunde() {
         List<Empfehlungsdaten> empfehlungen = empfehlungService.ladeNeueEmpfehlungen(benutzer.get());
-        if(!empfehlungen.isEmpty()) {
-            for(int i = 0; i< empfehlungen.size(); i++){
-                Empfehlungsdaten aktuelleEmpfehlung =  empfehlungen.get(i);
-                Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback ->  feedbackErhalten(aktuelleEmpfehlung, feedback));
-                if(i == Math.max(0, empfehlungen.size()-3)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
+        if (!empfehlungen.isEmpty()) {
+            for (int i = 0; i < empfehlungen.size(); i++) {
+                Empfehlungsdaten aktuelleEmpfehlung = empfehlungen.get(i);
+                Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback));
+                if (i == Math.max(0, empfehlungen.size() - 3)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
                     beobachte(karte);
                 }
                 kartenbereich.add(karte);
@@ -81,20 +81,20 @@ public class EmpfehlungView extends VerticalLayout {
         }
     }
 
-    private void beobachte(Empfehlungskarte karte){
+    private void beobachte(Empfehlungskarte karte) {
         String javaScriptMethode = "const view = $0;" //Speichern der als Parameter uebergebenen EmpfehlungView (festgelegeter Name)
-                                    + "new IntersectionObserver((eintraege, beobachter) => {"
-                                    + "if (eintraege[0].isIntersecting) {"
-                                    + "beobachter.disconnect();"    //Deaktivieren des Observers, damit nicht jede Karte eine neue Empfehlungsrunde generiert
-                                    + "view.$server.ladeNaechsteRunde();"
-                                    + "}"
-                                    + "}).observe(this);";
+                + "new IntersectionObserver((eintraege, beobachter) => {"
+                + "if (eintraege[0].isIntersecting) {"
+                + "beobachter.disconnect();"    //Deaktivieren des Observers, damit nicht jede Karte eine neue Empfehlungsrunde generiert
+                + "view.$server.ladeNaechsteRunde();"
+                + "}"
+                + "}).observe(this);";
         karte.getElement().executeJs(javaScriptMethode, getElement());
     }
 
     private void feedbackErhalten(Empfehlungsdaten empfehlungsdaten, Feedback feedback) {
         empfehlungService.speichereFeedback(empfehlungsdaten.getEmpfehlungId(), feedback, benutzer.get());
-        for (Empfehlungskarte karte :  kartenZuBuch.get(empfehlungsdaten.getBuchId())) {
+        for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.getBuchId())) {
             karte.setzeFeedback(feedback);
         }
     }

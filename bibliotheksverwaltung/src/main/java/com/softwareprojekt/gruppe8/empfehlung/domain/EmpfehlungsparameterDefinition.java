@@ -20,7 +20,7 @@ public enum EmpfehlungsparameterDefinition {
     private final double standardwert;
     private final String beschreibung;
 
-    EmpfehlungsparameterDefinition(double minimum, double maximum, double schrittweite, double standardwert, String beschreibung){
+    EmpfehlungsparameterDefinition(double minimum, double maximum, double schrittweite, double standardwert, String beschreibung) {
         this.minimum = minimum;
         this.maximum = maximum;
         this.schrittweite = schrittweite;
@@ -31,27 +31,34 @@ public enum EmpfehlungsparameterDefinition {
     public double getMinimum() {
         return minimum;
     }
+
     public double getMaximum() {
         return maximum;
     }
+
     public double getSchrittweite() {
         return schrittweite;
     }
+
     public double getStandardwert() {
         return standardwert;
     }
+
     public String getBeschreibung() {
         return beschreibung;
     }
-    public double naechsterGueltigerWert(double wert){
-        double gerundet = Math.round(wert/schrittweite) / (1/schrittweite);
+
+    public double naechsterGueltigerWert(double wert) {
+        double gerundet = Math.round(wert / schrittweite) / (1 / schrittweite);
         return Math.max(minimum, Math.min(maximum, gerundet));
     }
-    public boolean istGueltig(double wert){
+
+    public boolean istGueltig(double wert) {
         return naechsterGueltigerWert(wert) == wert;
     }
-    public void pruefe(double wert){
-        if (!istGueltig(wert)){
+
+    public void pruefe(double wert) {
+        if (!istGueltig(wert)) {
             throw new IllegalArgumentException("Ungültiger Wert " + wert + " für " + name());
         }
     }

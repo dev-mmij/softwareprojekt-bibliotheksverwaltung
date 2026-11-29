@@ -1,6 +1,5 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlungsparameter;
 import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 
@@ -90,7 +89,7 @@ public class Empfehlungsalgorithmus {
     private List<Vorschlag> generiereVorschlaege(List<Kandidat> kandidaten, Interessenprofil profil, Map<EmpfehlungsparameterDefinition, Double> parameter, int naechstePosition) {
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Kandidat> sortierteKandidaten = kandidaten.stream().sorted(Comparator.comparing(Kandidat::klasse)
-                .thenComparing(Kandidat::empfehlungScore, Comparator.reverseOrder())).collect(Collectors.toList());
+                .thenComparing(Kandidat::empfehlungScore, Comparator.reverseOrder())).collect(Collectors.toCollection(ArrayList::new));
         List<Integer> explorationspositionen = berechneExplorationspositionen(parameter.get(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE).intValue());
 
         for (int empfehlung = 1; empfehlung <= KARTEN_PRO_RUNDE && !sortierteKandidaten.isEmpty(); empfehlung++) {

@@ -5,6 +5,7 @@ import java.util.Set;
 
 /**
  * Kapselung aller Werte die der Algorithmus zur Berechnung einer neuen Empfehlung benoetigt.
+ *
  * @param alleBuecher
  * @param verlauf
  * @param lieblingsgenreIds

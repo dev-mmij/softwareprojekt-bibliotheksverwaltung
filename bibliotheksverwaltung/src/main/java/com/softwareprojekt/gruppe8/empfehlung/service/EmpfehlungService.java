@@ -1,7 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
 
-
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.*;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlung;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlungsparameter;
@@ -41,7 +40,7 @@ public class EmpfehlungService {
         List<Buch> alleBuecher = buchRepository.findAll();
         List<BuchInfo> buchInfos = new ArrayList<>(); //Fuer den Algorithmus benoetigte Informationen
         Map<Long, Buch> buecherNachId = new HashMap<>(); //Zum Zurueckuebersetzen in Buecher
-        for(Buch buch : alleBuecher) {
+        for (Buch buch : alleBuecher) {
             buchInfos.add(zuBuchInfo(buch));
             buecherNachId.put(buch.getId(), buch);
         }
@@ -50,14 +49,14 @@ public class EmpfehlungService {
                 .map(letzteEmpfehlung -> letzteEmpfehlung.getPosition() + 1).orElse(1); //Liefert die naechste Position, oder 1 bei keiner Empfehlung
         AlgorithmusInput input = new AlgorithmusInput(buchInfos, verlauf, Set.of(), Set.of(), Set.of(), naechstePosition);
         Map<EmpfehlungsparameterDefinition, Double> parameter = new HashMap<>();
-        for(Empfehlungsparameter empfehlungsparameter : empfehlungsparameterRepository.findAll()) {
+        for (Empfehlungsparameter empfehlungsparameter : empfehlungsparameterRepository.findAll()) {
             parameter.put(empfehlungsparameter.getDefinition(), empfehlungsparameter.getWert());
         }
         List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter);
 
         //Speichern der Empfehlungen
         List<Empfehlung> empfehlungen = new ArrayList<>();
-        for(Vorschlag vorschlag : empfehlungsvorschlaege) {
+        for (Vorschlag vorschlag : empfehlungsvorschlaege) {
             empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), vorschlag.grund(), verlauf.aktuellesFeedback(vorschlag.buchId()), vorschlag.score(),
                     vorschlag.position(), vorschlag.istExploration()));
         }
@@ -68,13 +67,12 @@ public class EmpfehlungService {
     @Transactional
     public void speichereFeedback(Long empfehlungId, Feedback feedback, User benutzer) {
         Empfehlung empfehlung = empfehlungRepository.findById(empfehlungId).orElseThrow(() -> new NoSuchElementException("Empfehlung mit der ID " + empfehlungId + " wurde nicht gefunden."));
-        if(empfehlung.getBenutzer().getId().equals(benutzer.getId())) {
+        if (empfehlung.getBenutzer().getId().equals(benutzer.getId())) {
             List<Empfehlung> alleEmpfehlungen = empfehlungRepository.findAllByBenutzerAndBuch(empfehlung.getBenutzer(), empfehlung.getBuch());
             for (Empfehlung andereEmpfehlung : alleEmpfehlungen) {
                 andereEmpfehlung.setFeedback(feedback);
             }
-        }
-        else {
+        } else {
             throw new AccessDeniedException("Empfehlung gehört nicht zum angemeldeten Benutzer.");
         }
     }
@@ -82,26 +80,26 @@ public class EmpfehlungService {
     private BuchInfo zuBuchInfo(Buch buch) {
         Map<Long, String> genres = new HashMap<>();
         Map<Long, String> autoren = new HashMap<>();
-        for(Genre genre : buch.getGenres()) {
+        for (Genre genre : buch.getGenres()) {
             genres.put(genre.getId(), genre.getBezeichnung());
         }
-        for(Autor autor: buch.getAutoren()) {
+        for (Autor autor : buch.getAutoren()) {
             autoren.put(autor.getId(), autor.getName());
         }
         return new BuchInfo(buch.getId(), buch.getTitel(), genres, autoren);
     }
 
-    private VerlaufEintrag zuVerlaufEintrag(Empfehlung empfehlung){
+    private VerlaufEintrag zuVerlaufEintrag(Empfehlung empfehlung) {
         return new VerlaufEintrag(empfehlung.getBuch().getId(), empfehlung.getPosition(), empfehlung.getFeedback());
     }
 
     private Empfehlungsdaten zuEmpfehlungsdaten(Empfehlung empfehlung) {
         List<String> autorenNamen = new ArrayList<>();
         List<String> genreBezeichnungen = new ArrayList<>();
-        for(Autor autor : empfehlung.getBuch().getAutoren()){
+        for (Autor autor : empfehlung.getBuch().getAutoren()) {
             autorenNamen.add(autor.getName());
         }
-        for(Genre genre : empfehlung.getBuch().getGenres()){
+        for (Genre genre : empfehlung.getBuch().getGenres()) {
             genreBezeichnungen.add(genre.getBezeichnung());
         }
         return new Empfehlungsdaten(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getId(), empfehlung.getBuch().getTitel(),

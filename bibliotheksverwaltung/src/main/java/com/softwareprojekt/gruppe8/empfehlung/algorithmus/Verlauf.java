@@ -14,12 +14,12 @@ public class Verlauf {
         }
     }
 
-    public Feedback aktuellesFeedback(Long buchId){
-       VerlaufEintrag eintrag = verlaufEintraege.get(buchId);
-       if (eintrag == null) {
-           return Feedback.NICHT_BEWERTET;
-       }
-       return eintrag.feedback();
+    public Feedback aktuellesFeedback(Long buchId) {
+        VerlaufEintrag eintrag = verlaufEintraege.get(buchId);
+        if (eintrag == null) {
+            return Feedback.NICHT_BEWERTET;
+        }
+        return eintrag.feedback();
     }
 
     public boolean hatFeedback(Long buchId, Feedback feedback) {

@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 /**
  * Einstellbarer Wert des Empfehlungsalgorithmus, der von Admins geaendert werden kann, um das Verhalten
  * der Empfehlungsauswahl zu beeinflussen.
+ *
  * @author Niklas Prell
  */
 
@@ -33,7 +34,7 @@ public class Empfehlungsparameter {
         super();
     }
 
-    public Empfehlungsparameter(EmpfehlungsparameterDefinition definition){
+    public Empfehlungsparameter(EmpfehlungsparameterDefinition definition) {
         this.definition = definition;
         setWert(this.definition.getStandardwert());
 
@@ -42,26 +43,32 @@ public class Empfehlungsparameter {
         this.beschreibung = definition.getBeschreibung();
     }
 
-    public Long getParameterId(){
+    public Long getParameterId() {
         return parameterId;
     }
-    public EmpfehlungsparameterDefinition getDefinition(){
+
+    public EmpfehlungsparameterDefinition getDefinition() {
         return definition;
     }
-    public double getWert(){
+
+    public double getWert() {
         return wert;
     }
-    public void setWert(double wert){
+
+    public void setWert(double wert) {
         definition.pruefe(wert);
         this.wert = wert;
     }
-    public double getStandardwert(){
+
+    public double getStandardwert() {
         return definition.getStandardwert();
     }
-    public String getBeschreibung(){
+
+    public String getBeschreibung() {
         return definition.getBeschreibung();
     }
-    public void aufStandardZuruecksetzen(){
+
+    public void aufStandardZuruecksetzen() {
         setWert(definition.getStandardwert());
     }
 }
