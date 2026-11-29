@@ -4,7 +4,7 @@ package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
-import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -30,7 +30,7 @@ import java.util.List;
 public class TagebuchView extends VerticalLayout {
 
     private final AuthenticatedUser authenticatedUser;
-    private final BibliothekseintragRepository bibliothekRepository;
+    private final BibliothekService bibliothekService;
     private final TagebuchService tagebuchService;
 
     private final VerticalLayout buchListe = new VerticalLayout();
@@ -41,11 +41,11 @@ public class TagebuchView extends VerticalLayout {
 
     public TagebuchView(
             AuthenticatedUser authenticatedUser,
-            BibliothekseintragRepository bibliothekRepository,
+            BibliothekService bibliothekService,
             TagebuchService tagebuchService) {
 
         this.authenticatedUser = authenticatedUser;
-        this.bibliothekRepository = bibliothekRepository;
+        this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
 
         setWidthFull();
@@ -104,9 +104,10 @@ public class TagebuchView extends VerticalLayout {
         buchListe.removeAll();
 
         // Nur Bücher mit dem Status LESE_ICH_GERADE anzeigen
-        List<Bibliothekseintrag> aktuelleBuecher = bibliothekRepository
-                .findByBenutzerAndLesestatusOrderByReadlistPositionAsc(
-                        benutzer, Lesestatus.LESE_ICH_GERADE);
+        List<Bibliothekseintrag> aktuelleBuecher = bibliothekService.getBibliothek(benutzer)
+                .stream()
+                .filter(eintrag -> eintrag.getLesestatus() == Lesestatus.LESE_ICH_GERADE)
+                .toList();
 
         int anzahl = 0;
         for (Bibliothekseintrag eintrag : aktuelleBuecher) {
@@ -162,7 +163,7 @@ public class TagebuchView extends VerticalLayout {
                 .set("font-size", "1.25rem")
                 .set("font-family", "var(--readly-schrift-ueberschrift)");
 
-        Span status = new Span("Lese ich gerade");
+        Span status = new Span(Lesestatus.LESE_ICH_GERADE.getAnzeigename());
         status.getStyle()
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("font-size", "14px");

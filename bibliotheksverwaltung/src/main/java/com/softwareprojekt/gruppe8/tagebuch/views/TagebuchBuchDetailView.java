@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
-import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -39,7 +39,7 @@ import java.util.Objects;
 public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlParameter<Long> {
 
     private final AuthenticatedUser authenticatedUser;
-    private final BibliothekseintragRepository bibliothekRepository;
+    private final BibliothekService bibliothekService;
     private final TagebuchService tagebuchService;
 
     private final H1 buchTitel = new H1();
@@ -62,11 +62,11 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
 
     public TagebuchBuchDetailView(
             AuthenticatedUser authenticatedUser,
-            BibliothekseintragRepository bibliothekRepository,
+            BibliothekService bibliothekService,
             TagebuchService tagebuchService) {
 
         this.authenticatedUser = authenticatedUser;
-        this.bibliothekRepository = bibliothekRepository;
+        this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
 
         setWidthFull();
@@ -157,7 +157,7 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
     // ZUGRIFF NUR AUF BÜCHER DER EIGENEN BIBLIOTHEK
 
     private Buch ermittleEigenesBuch(User benutzer) {
-        return bibliothekRepository.findByBenutzer(benutzer).stream()
+        return bibliothekService.getBibliothek(benutzer).stream()
                 .map(Bibliothekseintrag::getBuch)
                 .filter(Objects::nonNull)
                 .filter(buch -> buchId.equals(buch.getId()))

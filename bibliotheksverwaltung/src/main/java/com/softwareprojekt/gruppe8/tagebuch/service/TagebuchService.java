@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.tagebuch.service;
 
-import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
@@ -19,18 +19,18 @@ public class TagebuchService {
 
     private final TagebucheintragRepository repository;
     private final AuthenticatedUser authenticatedUser;
-    private final BibliothekseintragRepository bibliothekRepository;
+    private final BibliothekService bibliothekService;
 
     // KONSTRUKTOR
 
     public TagebuchService(
             TagebucheintragRepository repository,
             AuthenticatedUser authenticatedUser,
-            BibliothekseintragRepository bibliothekRepository) {
+            BibliothekService bibliothekService) {
 
         this.repository = repository;
         this.authenticatedUser = authenticatedUser;
-        this.bibliothekRepository = bibliothekRepository;
+        this.bibliothekService = bibliothekService;
     }
 
     // NEUEN TAGEBUCHEINTRAG ERSTELLEN
@@ -174,7 +174,7 @@ public class TagebuchService {
     // BUCH MUSS ZUR BIBLIOTHEK DES BENUTZERS GEHÖREN
 
     private void pruefeBuchzugriff(User benutzer, Buch buch) {
-        if (!bibliothekRepository.existsByBenutzerAndBuch(benutzer, buch)) {
+        if (!bibliothekService.istInBibliothek(benutzer, buch)) {
             throw new AccessDeniedException("Dieses Buch gehört nicht zu deiner Bibliothek.");
         }
     }
