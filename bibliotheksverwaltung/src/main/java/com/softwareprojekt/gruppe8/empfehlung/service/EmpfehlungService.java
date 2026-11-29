@@ -10,7 +10,6 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,15 +23,16 @@ public class EmpfehlungService {
     private final BuchRepository buchRepository;
     private final EmpfehlungRepository empfehlungRepository;
     private final EmpfehlungsparameterService empfehlungsparameterService;
-    private final UserRepository userRepository;
+    private final LieblingsgenreService lieblingsgenreService;
+
 
     private final Empfehlungsalgorithmus algorithmus;
 
-    public EmpfehlungService(BuchRepository buchRepository, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService, UserRepository userRepository) {
+    public EmpfehlungService(BuchRepository buchRepository, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService, LieblingsgenreService lieblingsgenreService) {
         this.buchRepository = buchRepository;
         this.empfehlungRepository = empfehlungRepository;
         this.empfehlungsparameterService= empfehlungsparameterService;
-        this.userRepository = userRepository;
+        this.lieblingsgenreService = lieblingsgenreService;
         algorithmus = new Empfehlungsalgorithmus(new Random());
     }
 
@@ -40,7 +40,7 @@ public class EmpfehlungService {
     public List<Empfehlungsdaten> erzeugeNaechsteEmpfehlungsrunde(User benutzer) {
         Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurueckuebersetzen in Buecher
         Verlauf verlauf = ladeVerlauf(benutzer);
-        Set<Long> lieblingsgenres = ladeLieblingsgenreIds(benutzer);
+        Set<Long> lieblingsgenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer);
         int naechstePosition = ermittleNaechstePosition(benutzer);
 
         AlgorithmusInput input = new AlgorithmusInput(
@@ -116,11 +116,6 @@ public class EmpfehlungService {
 
     private Verlauf ladeVerlauf(User benutzer) {
         return new Verlauf(empfehlungRepository.findAllByBenutzer(benutzer).stream().map(this::zuVerlaufEintrag).toList());
-    }
-
-    private Set<Long> ladeLieblingsgenreIds(User benutzer) {
-        User neuGeladenerBenutzer = userRepository.findById(benutzer.getId()).orElseThrow(() -> new NoSuchElementException("Benutzer " + benutzer.getId() + " existiert nicht."));
-        return neuGeladenerBenutzer.getLieblingsgenres().stream().map(Genre::getId).collect(Collectors.toSet());
     }
 
     private int ermittleNaechstePosition(User benutzer) {
