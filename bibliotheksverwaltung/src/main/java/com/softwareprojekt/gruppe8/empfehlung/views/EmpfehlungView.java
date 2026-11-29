@@ -72,7 +72,7 @@ public class EmpfehlungView extends VerticalLayout {
 
     @ClientCallable
     private void ladeNaechsteRunde() {
-        List<Empfehlungsdaten> empfehlungen = empfehlungService.ladeNeueEmpfehlungen(benutzer.get());
+        List<Empfehlungsdaten> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
         if (!empfehlungen.isEmpty()) {
            zeigeKarten(empfehlungen);
         } else {

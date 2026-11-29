@@ -3,64 +3,56 @@ package com.softwareprojekt.gruppe8.empfehlung.service;
 
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.*;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlung;
-import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlungsparameter;
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
-import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsparameterRepository;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class EmpfehlungService {
 
     private final BuchRepository buchRepository;
     private final EmpfehlungRepository empfehlungRepository;
-    private final EmpfehlungsparameterRepository empfehlungsparameterRepository;
+    private final EmpfehlungsparameterService empfehlungsparameterService;
+    private final UserRepository userRepository;
 
     private final Empfehlungsalgorithmus algorithmus;
 
-    public EmpfehlungService(BuchRepository buchRepository, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterRepository empfehlungsparameterRepository) {
+    public EmpfehlungService(BuchRepository buchRepository, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService, UserRepository userRepository) {
         this.buchRepository = buchRepository;
         this.empfehlungRepository = empfehlungRepository;
-        this.empfehlungsparameterRepository = empfehlungsparameterRepository;
+        this.empfehlungsparameterService= empfehlungsparameterService;
+        this.userRepository = userRepository;
         algorithmus = new Empfehlungsalgorithmus(new Random());
     }
 
     @Transactional
-    public List<Empfehlungsdaten> ladeNeueEmpfehlungen(User benutzer) {
-        List<Buch> alleBuecher = buchRepository.findAll();
-        List<BuchInfo> buchInfos = new ArrayList<>(); //Fuer den Algorithmus benoetigte Informationen
-        Map<Long, Buch> buecherNachId = new HashMap<>(); //Zum Zurueckuebersetzen in Buecher
-        for (Buch buch : alleBuecher) {
-            buchInfos.add(zuBuchInfo(buch));
-            buecherNachId.put(buch.getId(), buch);
-        }
-        Verlauf verlauf = new Verlauf(empfehlungRepository.findAllByBenutzer(benutzer).stream().map(this::zuVerlaufEintrag).toList());
-        int naechstePosition = empfehlungRepository.findTopByBenutzerOrderByPositionDesc(benutzer)
-                .map(letzteEmpfehlung -> letzteEmpfehlung.getPosition() + 1).orElse(1); //Liefert die naechste Position, oder 1 bei keiner Empfehlung
-        AlgorithmusInput input = new AlgorithmusInput(buchInfos, verlauf, Set.of(), Set.of(), Set.of(), naechstePosition);
-        Map<EmpfehlungsparameterDefinition, Double> parameter = new HashMap<>();
-        for (Empfehlungsparameter empfehlungsparameter : empfehlungsparameterRepository.findAll()) {
-            parameter.put(empfehlungsparameter.getDefinition(), empfehlungsparameter.getWert());
-        }
-        List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter);
+    public List<Empfehlungsdaten> erzeugeNaechsteEmpfehlungsrunde(User benutzer) {
+        Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurueckuebersetzen in Buecher
+        Verlauf verlauf = ladeVerlauf(benutzer);
+        Set<Long> lieblingsgenres = ladeLieblingsgenreIds(benutzer);
+        int naechstePosition = ermittleNaechstePosition(benutzer);
 
-        //Speichern der Empfehlungen
-        List<Empfehlung> empfehlungen = new ArrayList<>();
-        for (Vorschlag vorschlag : empfehlungsvorschlaege) {
-            empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), vorschlag.grund(), verlauf.aktuellesFeedback(vorschlag.buchId()), vorschlag.score(),
-                    vorschlag.position(), vorschlag.istExploration()));
-        }
-        empfehlungRepository.saveAll(empfehlungen);
+        AlgorithmusInput input = new AlgorithmusInput(
+                buecherNachId.values().stream().map(this::zuBuchInfo).toList(),
+                verlauf,
+                lieblingsgenres,
+                Set.of(),
+                Set.of(),
+                naechstePosition);
+
+        List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, empfehlungsparameterService.getAktuelleWerte());
+        List<Empfehlung> empfehlungen = speichereVorschlaege(benutzer, verlauf, buecherNachId,  empfehlungsvorschlaege);
         return empfehlungen.stream().map(this::zuEmpfehlungsdaten).toList();
     }
 
@@ -111,5 +103,38 @@ public class EmpfehlungService {
         return new Empfehlungsdaten(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getId(), empfehlung.getBuch().getTitel(),
                 autorenNamen, genreBezeichnungen, "",
                 empfehlung.getGrund(), empfehlung.getFeedback(), empfehlung.istExploration());
+    }
+
+    private Map<Long, Buch> ladeBuecherNachId() {
+        List<Buch> alleBuecher = buchRepository.findAll();
+        Map<Long, Buch> buecherNachId = new HashMap<>();
+        for (Buch buch : alleBuecher) {
+            buecherNachId.put(buch.getId(), buch);
+        }
+        return buecherNachId;
+    }
+
+    private Verlauf ladeVerlauf(User benutzer) {
+        return new Verlauf(empfehlungRepository.findAllByBenutzer(benutzer).stream().map(this::zuVerlaufEintrag).toList());
+    }
+
+    private Set<Long> ladeLieblingsgenreIds(User benutzer) {
+        User neuGeladenerBenutzer = userRepository.findById(benutzer.getId()).orElseThrow(() -> new NoSuchElementException("Benutzer " + benutzer.getId() + " existiert nicht."));
+        return neuGeladenerBenutzer.getLieblingsgenres().stream().map(Genre::getId).collect(Collectors.toSet());
+    }
+
+    private int ermittleNaechstePosition(User benutzer) {
+        return empfehlungRepository.findTopByBenutzerOrderByPositionDesc(benutzer)
+                .map(letzteEmpfehlung -> letzteEmpfehlung.getPosition() + 1).orElse(1); //Liefert die naechste Position, oder 1 bei keiner Empfehlung
+    }
+
+    private List<Empfehlung> speichereVorschlaege(User benutzer, Verlauf verlauf, Map<Long, Buch> buecherNachId, List<Vorschlag> vorschlaege) {
+        List<Empfehlung> empfehlungen = new ArrayList<>();
+        for (Vorschlag vorschlag : vorschlaege) {
+            empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), vorschlag.grund(), verlauf.aktuellesFeedback(vorschlag.buchId()), vorschlag.score(),
+                    vorschlag.position(), vorschlag.istExploration()));
+        }
+        empfehlungRepository.saveAll(empfehlungen);
+        return empfehlungen;
     }
 }
