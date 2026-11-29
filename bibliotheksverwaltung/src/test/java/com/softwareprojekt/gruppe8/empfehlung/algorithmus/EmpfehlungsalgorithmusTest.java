@@ -62,6 +62,9 @@ class EmpfehlungsalgorithmusTest {
         parameter.put(EmpfehlungsparameterDefinition.ZUFALL_MAX, 0.0);
         parameter.put(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE, 0.0);
         parameter.put(EmpfehlungsparameterDefinition.MINDESTABSTAND_WIEDERHOLUNG, 20.0);
+        parameter.put(EmpfehlungsparameterDefinition.BONUS_NEU, 0.3);
+        parameter.put(EmpfehlungsparameterDefinition.ABZUG_UEBERSPRUNGENE, 0.2);
+        parameter.put(EmpfehlungsparameterDefinition.ABZUG_GELIKED, 0.5);
 
         hobbit = new BuchInfo(HOBBIT_ID, "Der Hobbit", Map.of(FANTASY, "Fantasy", ABENTEUER, "Abenteuer"),
                 Map.of(TOLKIEN, "Tolkien"));
@@ -98,7 +101,7 @@ class EmpfehlungsalgorithmusTest {
     }
 
     @Test
-    void sortiertNachKlasseVorScore() {
+    void klasseEntscheidetBeiAehnlicherPassung() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(harryPotter, es, wennSieWuesste),
                 new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1, Feedback.LIKE),
@@ -108,9 +111,9 @@ class EmpfehlungsalgorithmusTest {
                 Set.of(),
                 11);
 
-        List<Long> vorgeschlaegeIds = getVorschlaegeIds(algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter));
+        List<Long> vorschlaegeIds = getVorschlaegeIds(algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter));
 
-        assertEquals(List.of(WENN_SIE_WUESSTE_ID, ES_ID, HARRY_POTTER_ID), vorgeschlaegeIds);
+        assertEquals(List.of(WENN_SIE_WUESSTE_ID, ES_ID, HARRY_POTTER_ID), vorschlaegeIds);
     }
 
     @Test
@@ -259,5 +262,68 @@ class EmpfehlungsalgorithmusTest {
         List<Vorschlag> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter);
 
         assertEquals(0, vorschlaege.size());
+    }
+
+    @Test
+    void passendesBekanntesBuchSchlaegtUnpassendesNeues() {
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(harryPotter, es, friedhofDerKuscheltiere, shining, carrie, revival),
+                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1, Feedback.NICHT_BEWERTET),
+                                    new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2, Feedback.DISLIKE),
+                                    new VerlaufEintrag(SHINING_ID, 3, Feedback.DISLIKE),
+                                    new VerlaufEintrag(CARRIE_ID, 4, Feedback.DISLIKE),
+                                    new VerlaufEintrag(REVIVAL_ID, 5, Feedback.DISLIKE))),
+                Set.of(FANTASY),
+                Set.of(),
+                Set.of(),
+                30);
+
+        List<Long> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
+                .stream().map(Vorschlag::buchId).toList();
+
+        assertEquals(List.of(HARRY_POTTER_ID, ES_ID), vorschlaege);
+    }
+
+    @Test
+    void entdeckungsplatzNurFuerNeueBuecher() {
+        parameter.put(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE, 2.0);
+        AlgorithmusInput input = new AlgorithmusInput(
+        List.of(harryPotter, es, friedhofDerKuscheltiere, shining, carrie, revival, wennSieWuesste, cujo, christine),
+                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1, Feedback.NICHT_BEWERTET),
+                        new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2, Feedback.DISLIKE),
+                        new VerlaufEintrag(SHINING_ID, 3, Feedback.DISLIKE),
+                        new VerlaufEintrag(CARRIE_ID, 4, Feedback.DISLIKE),
+                        new VerlaufEintrag(REVIVAL_ID, 5, Feedback.DISLIKE),
+                        new VerlaufEintrag(WENN_SIE_WUESSTE_ID, 6, Feedback.NICHT_BEWERTET))),
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                30);
+
+        List<Vorschlag> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
+                .stream().filter(Vorschlag::istExploration).toList();
+
+        assertEquals(0, vorschlaege.size());
+    }
+
+    @Test
+    void fuelltNurFehlendeKartenMitAeltestemGesperrtenBuchAuf() {
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(hobbit, hungerGames, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
+                        revival, cujo, christine,   // 9 neue, nicht gesperrte Buecher
+                        es, harryPotter),           // 2 gesperrte Buecher
+                new Verlauf(List.of(
+                        new VerlaufEintrag(ES_ID, 12, Feedback.NICHT_BEWERTET),             // aelter gesperrt
+                        new VerlaufEintrag(HARRY_POTTER_ID, 18, Feedback.NICHT_BEWERTET))), // juenger gesperrt
+                Set.of(FANTASY),   // Harry Potter passt besser als ES
+                Set.of(),
+                Set.of(),
+                30);
+
+        List<Long> vorschlaegeIds = getVorschlaegeIds(algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter));
+
+        assertEquals(10, vorschlaegeIds.size());
+        assertTrue(vorschlaegeIds.contains(ES_ID));
+        assertFalse(vorschlaegeIds.contains(HARRY_POTTER_ID));
     }
 }

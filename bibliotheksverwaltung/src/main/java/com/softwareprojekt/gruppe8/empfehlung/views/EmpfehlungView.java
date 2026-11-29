@@ -57,7 +57,14 @@ public class EmpfehlungView extends VerticalLayout {
             //Hinzufuegen aller Elemente
             add(ueberschrift, seitenBeschreibung, kartenbereich);
             setFlexGrow(1, kartenbereich);
-            ladeNaechsteRunde();
+
+            List<Empfehlungsdaten> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
+            if(letzteEmpfehlungen.isEmpty()){
+                ladeNaechsteRunde();
+            }
+            else {
+                zeigeKarten(letzteEmpfehlungen);
+            }
         } else {
             add(new Paragraph("Bitte melde dich an, um Empfehlungen zu sehen."));
         }
@@ -67,15 +74,7 @@ public class EmpfehlungView extends VerticalLayout {
     private void ladeNaechsteRunde() {
         List<Empfehlungsdaten> empfehlungen = empfehlungService.ladeNeueEmpfehlungen(benutzer.get());
         if (!empfehlungen.isEmpty()) {
-            for (int i = 0; i < empfehlungen.size(); i++) {
-                Empfehlungsdaten aktuelleEmpfehlung = empfehlungen.get(i);
-                Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback));
-                if (i == Math.max(0, empfehlungen.size() - 3)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
-                    beobachte(karte);
-                }
-                kartenbereich.add(karte);
-                kartenZuBuch.computeIfAbsent(aktuelleEmpfehlung.getBuchId(), id -> new ArrayList<>()).add(karte); //Fuegt die Karte der Map hinzu. Existiert die Liste als Value noch nicht wird diese erzeugt.
-            }
+           zeigeKarten(empfehlungen);
         } else {
             kartenbereich.add(new Paragraph("Keine weiteren Empfehlungen verfügbar."));
         }
@@ -96,6 +95,18 @@ public class EmpfehlungView extends VerticalLayout {
         empfehlungService.speichereFeedback(empfehlungsdaten.getEmpfehlungId(), feedback, benutzer.get());
         for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.getBuchId())) {
             karte.setzeFeedback(feedback);
+        }
+    }
+
+    private void zeigeKarten(List<Empfehlungsdaten> empfehlungen) {
+        for (int i = 0; i < empfehlungen.size(); i++) {
+            Empfehlungsdaten aktuelleEmpfehlung = empfehlungen.get(i);
+            Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback));
+            if (i == Math.max(0, empfehlungen.size() - 3)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
+                beobachte(karte);
+            }
+            kartenbereich.add(karte);
+            kartenZuBuch.computeIfAbsent(aktuelleEmpfehlung.getBuchId(), id -> new ArrayList<>()).add(karte); //Fuegt die Karte der Map hinzu. Existiert die Liste als Value noch nicht wird diese erzeugt.
         }
     }
 }
