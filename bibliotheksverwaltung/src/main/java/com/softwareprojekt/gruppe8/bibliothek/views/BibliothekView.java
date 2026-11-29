@@ -1,0 +1,147 @@
+package com.softwareprojekt.gruppe8.bibliothek.views;
+
+import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
+import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
+import com.softwareprojekt.gruppe8.common.views.MainLayout;
+import com.softwareprojekt.gruppe8.katalog.entity.Autor;
+import com.softwareprojekt.gruppe8.katalog.entity.Buch;
+import com.softwareprojekt.gruppe8.katalog.service.BuchService;
+import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.router.Menu;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.Route;
+import jakarta.annotation.security.PermitAll;
+
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@PageTitle("Meine Bibliothek")
+@Route(value = "bibliothek", layout = MainLayout.class)
+@Menu(title = "Meine Bibliothek", order = 200)
+@PermitAll
+
+public class BibliothekView extends VerticalLayout {
+
+    private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+    private final BibliothekService bibliothekService;
+    private final BuchService buchService;
+    private final AuthenticatedUser authenticatedUser;
+
+    private final Grid<Bibliothekseintrag> grid = new Grid<>(Bibliothekseintrag.class, false);
+    private final Span anzahl = new Span();
+
+    public BibliothekView(BibliothekService bibliothekService, BuchService buchService, AuthenticatedUser authenticatedUser) {
+        this.bibliothekService = bibliothekService;
+        this.buchService = buchService;
+        this.authenticatedUser = authenticatedUser;
+        setSizeFull();
+        configureGrid();
+        add(createKopfzeile(), grid);
+        updateList();
+    }
+
+    private HorizontalLayout createKopfzeile() {
+        H2 titel = new H2("Meine Bibliothek");
+        anzahl.getStyle().set("color", "var(--readly-text-sekundaer)");
+
+        Button hinzufuegen = new Button("Buch hinzufügen", VaadinIcon.PLUS.create());
+        hinzufuegen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        hinzufuegen.addClickListener(event -> oeffneHinzufuegenDialog());
+        hinzufuegen.getStyle().set("margin-left", "auto");
+
+        HorizontalLayout kopfzeile = new HorizontalLayout(titel, anzahl,hinzufuegen);
+        kopfzeile.setWidthFull();
+        kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
+        return kopfzeile;
+    }
+
+    private void configureGrid() {
+        grid.setSizeFull();
+
+        grid.addColumn(eintrag -> eintrag.getBuch().getTitel()).setHeader("Titel").setSortable(true);
+
+        grid.addColumn(eintrag -> eintrag.getBuch().getAutoren().stream().map(Autor::getName).collect(Collectors.joining(", "))).setHeader("Autoren");
+
+        grid.addColumn(eintrag -> eintrag.getLesestatus() != null ? eintrag.getLesestatus().getAnzeigename() : "-").setHeader("Lesestatus").setSortable(true);
+
+        grid.addColumn(eintrag -> eintrag.getHinzugefuegtAm().format(DATUM)).setHeader("Hinzugefügt am").setComparator(Bibliothekseintrag::getHinzugefuegtAm);
+
+        grid.getColumns().forEach(spalte -> spalte.setAutoWidth(true));
+    }
+
+    private void updateList() {
+        authenticatedUser.get().ifPresent(user -> {
+            List<Bibliothekseintrag> eintraege = bibliothekService.getBibliothek(user);
+            grid.setItems(eintraege);
+            anzahl.setText(eintraege.size() + " Bücher");
+        });
+    }
+
+    private void oeffneHinzufuegenDialog() {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Buch zur Bibliothek hinzufügen");
+        ComboBox<Buch> buchAuswahl = new ComboBox<>("Buch");
+        buchAuswahl.setItems(buchService.findAllBuecher());
+        buchAuswahl.setItemLabelGenerator(Buch::getTitel);
+        buchAuswahl.setPlaceholder("Titel suchen ...");
+        buchAuswahl.setWidthFull();
+
+        Select<Lesestatus> statusAuswahl = new Select<>();
+        statusAuswahl.setLabel("Lesestatus");
+        statusAuswahl.setItems(Lesestatus.values());
+        statusAuswahl.setItemLabelGenerator(status -> status != null ? status.getAnzeigename() : "Ohne Status");
+        statusAuswahl.setEmptySelectionAllowed(true);
+        statusAuswahl.setEmptySelectionCaption("Ohne Status");
+        statusAuswahl.setWidthFull();
+
+        VerticalLayout inhalt = new VerticalLayout(buchAuswahl, statusAuswahl);
+        inhalt.setPadding(false);
+        dialog.add(inhalt);
+
+        Button abbrechen = new Button("Abbrechen", event -> dialog.close());
+
+        Button speichern = new Button("Hinzufügen", event -> {
+            Buch buch = buchAuswahl.getValue();
+            if (buch == null) {
+                buchAuswahl.setErrorMessage("Bitte ein Buch auswählen.");
+                buchAuswahl.setInvalid(true);
+                return;
+            }
+            authenticatedUser.get().ifPresent(user -> {
+                try {
+                    bibliothekService.buchHinzufuegen(user, buch, statusAuswahl.getValue());
+                    Notification erfolg = Notification.show(
+                            "„" + buch.getTitel() + "“ wurde hinzugefügt.", 3000, Notification.Position.BOTTOM_START);
+                    erfolg.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                    dialog.close();
+                    updateList();
+                } catch (IllegalStateException fehler) {
+                    Notification hinweis = Notification.show(
+                            fehler.getMessage(), 4000, Notification.Position.MIDDLE);
+                    hinweis.addThemeVariants(NotificationVariant.LUMO_ERROR);
+
+                }
+            });
+        });
+        speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        dialog.getFooter().add(abbrechen, speichern);
+        dialog.open();
+    }
+}
