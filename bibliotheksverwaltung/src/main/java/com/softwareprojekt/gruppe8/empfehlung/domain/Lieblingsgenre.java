@@ -35,12 +35,15 @@ public class Lieblingsgenre {
         this.benutzer = benutzer;
         this.genre = genre;
     }
+
     public Long getLieblingsgenreId() {
         return lieblingsgenreId;
     }
+
     public User getBenutzer() {
         return benutzer;
     }
+
     public Genre getGenre() {
         return genre;
     }

@@ -22,6 +22,7 @@ import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 
 /**
@@ -173,25 +174,24 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         Map<EmpfehlungsparameterDefinition, Double> neueParameterWerte = new HashMap<>();
         empfehlungsparameterFelder.forEach((parameter, slider) -> neueParameterWerte.put(parameter.getDefinition(), slider.getValue()));
         try {
-            empfehlungsparameterGrid.setItems(empfehlungsparameterService.getEmpfehlungsparameter());
+            empfehlungsparameterService.speichern(neueParameterWerte);
             zeigeStatus(Statusart.ERFOLG, "Die Änderungen wurden erfolgreich gespeichert.");
-        } catch (IllegalArgumentException e) {
+            empfehlungsparameterFelder.clear();
+            empfehlungsparameterGrid.setItems(empfehlungsparameterService.getEmpfehlungsparameter());
+        } catch (IllegalArgumentException | NoSuchElementException e) {
             zeigeStatus(Statusart.FEHLER, e.getMessage());
         }
-        empfehlungsparameterService.speichern(neueParameterWerte);
-        empfehlungsparameterFelder.clear();
-
     }
 
     private void zuruecksetzen() {
         try {
             empfehlungsparameterService.zuruecksetzen();
             zeigeStatus(Statusart.ERFOLG, "Die Empfehlungsparameter wurden erfolgreich zurückgesetzt.");
+            empfehlungsparameterFelder.clear();
+            empfehlungsparameterGrid.setItems(empfehlungsparameterService.getEmpfehlungsparameter());
         } catch (IllegalArgumentException e) {
             zeigeStatus(Statusart.FEHLER, e.getMessage());
         }
-        empfehlungsparameterFelder.clear();
-        empfehlungsparameterGrid.setItems(empfehlungsparameterService.getEmpfehlungsparameter());
     }
 
     private boolean gibtUngespeicherteAenderungen() {

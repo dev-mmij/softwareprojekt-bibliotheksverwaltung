@@ -9,10 +9,12 @@ import java.util.Optional;
 
 /**
  * Speichern und Laden der Empfehlungsparameter
+ *
  * @author Niklas Prell
  */
 
 public interface EmpfehlungsparameterRepository extends ListCrudRepository<Empfehlungsparameter, Long> {
     Optional<Empfehlungsparameter> findByDefinition(EmpfehlungsparameterDefinition definition);
+
     List<Empfehlungsparameter> findAllByOrderByDefinitionAsc();
 }

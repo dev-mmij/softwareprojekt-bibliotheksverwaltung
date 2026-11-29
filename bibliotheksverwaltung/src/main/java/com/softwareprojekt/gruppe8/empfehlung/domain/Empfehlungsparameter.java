@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 /**
  * Einstellbarer Wert des Empfehlungsalgorithmus, der von Admins geaendert werden kann, um das Verhalten
  * der Empfehlungsauswahl zu beeinflussen.
+ *
  * @author Niklas Prell
  */
 
@@ -23,47 +24,42 @@ public class Empfehlungsparameter {
     @Column(nullable = false)
     private double wert;
 
-    @Column(nullable = false)
-    private double standardwert;
-
-    private String beschreibung;
-
     //Parameterloser Konstruktor fuer JPA
     protected Empfehlungsparameter() {
         super();
     }
 
-    public Empfehlungsparameter(EmpfehlungsparameterDefinition definition, double standardwert, String beschreibung){
-        definition.pruefe(standardwert);
+    public Empfehlungsparameter(EmpfehlungsparameterDefinition definition) {
         this.definition = definition;
-        this.wert = standardwert; //neuer Empfehlungsparameter startet mit Standardwert
-        this.standardwert = standardwert;
-        this.beschreibung = beschreibung;
+        setWert(this.definition.getStandardwert());
     }
 
-    public Long getParameterId(){
+    public Long getParameterId() {
         return parameterId;
     }
-    public EmpfehlungsparameterDefinition getDefinition(){
+
+    public EmpfehlungsparameterDefinition getDefinition() {
         return definition;
     }
-    public double getWert(){
+
+    public double getWert() {
         return wert;
     }
-    public void setWert(double wert){
+
+    public void setWert(double wert) {
         definition.pruefe(wert);
         this.wert = wert;
     }
-    public double getStandardwert(){
-        return standardwert;
+
+    public double getStandardwert() {
+        return definition.getStandardwert();
     }
-    public String getBeschreibung(){
-        return beschreibung;
+
+    public String getBeschreibung() {
+        return definition.getBeschreibung();
     }
-    public void setBeschreibung(String beschreibung){
-        this.beschreibung = beschreibung;
-    }
-    public void aufStandardZuruecksetzen(){
-        setWert(standardwert);
+
+    public void aufStandardZuruecksetzen() {
+        setWert(definition.getStandardwert());
     }
 }

@@ -48,11 +48,11 @@ public class Empfehlung {
         super();
     }
 
-    public Empfehlung(User benutzer, Buch buch, String grund, double score, int position, boolean istExploration) {
+    public Empfehlung(User benutzer, Buch buch, String grund, Feedback feedback, double score, int position, boolean istExploration) {
         this.benutzer = benutzer;
         this.buch = buch;
         this.grund = grund;
-        this.feedback = Feedback.NICHT_BEWERTET;
+        this.feedback = feedback;
         this.score = score;
         this.position = position;
         this.istExploration = istExploration;
