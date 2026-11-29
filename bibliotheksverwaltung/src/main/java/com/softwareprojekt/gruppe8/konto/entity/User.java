@@ -3,6 +3,7 @@ package com.softwareprojekt.gruppe8.konto.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.softwareprojekt.gruppe8.data.AbstractEntity;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
+import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import jakarta.persistence.*;
 
 import java.util.HashSet;
@@ -40,6 +41,14 @@ public class User extends AbstractEntity {
             inverseJoinColumns = @JoinColumn(name = "autor_id")
     )
     private Set<Autor> gefolgteAutoren = new HashSet<>();
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "user_lieblingsgenre",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "genre_id")
+    )
+    private Set<Genre> lieblingsgenres = new HashSet<>();
 
     public String getUsername() {
         return username;
@@ -97,6 +106,10 @@ public class User extends AbstractEntity {
     public void autorNichtMehrFolgen(Autor autor) {
         gefolgteAutoren.remove(autor);
         autor.getFollower().remove(this);
+    }
+
+    public Set<Genre> getLieblingsgenres() {
+        return lieblingsgenres;
     }
 }
 
