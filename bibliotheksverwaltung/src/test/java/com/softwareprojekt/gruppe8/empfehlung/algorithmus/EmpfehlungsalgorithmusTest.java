@@ -305,4 +305,25 @@ class EmpfehlungsalgorithmusTest {
 
         assertEquals(0, vorschlaege.size());
     }
+
+    @Test
+    void fuelltNurFehlendeKartenMitAeltestemGesperrtenBuchAuf() {
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(hobbit, hungerGames, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
+                        revival, cujo, christine,   // 9 neue, nicht gesperrte Buecher
+                        es, harryPotter),           // 2 gesperrte Buecher
+                new Verlauf(List.of(
+                        new VerlaufEintrag(ES_ID, 12, Feedback.NICHT_BEWERTET),             // aelter gesperrt
+                        new VerlaufEintrag(HARRY_POTTER_ID, 18, Feedback.NICHT_BEWERTET))), // juenger gesperrt
+                Set.of(FANTASY),   // Harry Potter passt besser als ES
+                Set.of(),
+                Set.of(),
+                30);
+
+        List<Long> vorschlaegeIds = getVorschlaegeIds(algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter));
+
+        assertEquals(10, vorschlaegeIds.size());
+        assertTrue(vorschlaegeIds.contains(ES_ID));
+        assertFalse(vorschlaegeIds.contains(HARRY_POTTER_ID));
+    }
 }

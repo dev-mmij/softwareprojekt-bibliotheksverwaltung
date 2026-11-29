@@ -47,7 +47,15 @@ public class Empfehlungsalgorithmus {
             }
         }
         if (kandidaten.size() < KARTEN_PRO_RUNDE) {
-            kandidaten.addAll(eventuelleKandidaten);
+            int fehlendeAnzahlAnBuechern = KARTEN_PRO_RUNDE - kandidaten.size();
+            eventuelleKandidaten.sort(Comparator.comparingInt(kandidat -> verlauf.letztePosition(kandidat.buch().buchId())));
+            for (Kandidat fallbackKandidat : eventuelleKandidaten) {
+                if(fehlendeAnzahlAnBuechern <= 0){
+                    break;
+                }
+                kandidaten.add(fallbackKandidat);
+                fehlendeAnzahlAnBuechern--;
+            }
         }
         return kandidaten;
     }

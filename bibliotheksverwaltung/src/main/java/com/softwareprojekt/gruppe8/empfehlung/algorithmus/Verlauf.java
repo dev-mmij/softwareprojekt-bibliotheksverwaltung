@@ -35,4 +35,11 @@ public class Verlauf {
         return verlaufEintraege.containsKey(buchId);
     }
 
+    public int letztePosition(Long buchId) {
+        VerlaufEintrag eintrag = verlaufEintraege.get(buchId);
+        if (eintrag == null) {
+            throw new IllegalArgumentException("Buch " + buchId + " wurde noch nie empfohlen.");
+        }
+        return eintrag.position();
+    }
 }
