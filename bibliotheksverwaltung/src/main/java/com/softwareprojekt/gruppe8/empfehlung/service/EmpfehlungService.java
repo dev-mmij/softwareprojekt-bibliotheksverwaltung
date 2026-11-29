@@ -77,6 +77,12 @@ public class EmpfehlungService {
         }
     }
 
+    @Transactional
+    public List<Empfehlungsdaten> ladeLetzteEmpfehlungen(User benutzer) {
+        List<Empfehlung> letzteEmpfehlungen = empfehlungRepository.findTop10ByBenutzerOrderByPositionDesc(benutzer).reversed();
+        return letzteEmpfehlungen.stream().map(this::zuEmpfehlungsdaten).toList();
+    }
+
     private BuchInfo zuBuchInfo(Buch buch) {
         Map<Long, String> genres = new HashMap<>();
         Map<Long, String> autoren = new HashMap<>();
