@@ -1,5 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
+import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
 import com.softwareprojekt.gruppe8.empfehlung.service.Empfehlungsdaten;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -16,8 +17,7 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * View zum Anzeigen der Empfehlungen (Fuer-Dich)
@@ -35,6 +35,7 @@ public class EmpfehlungView extends VerticalLayout {
     private final EmpfehlungService empfehlungService;
     private final Optional<User> benutzer;
     private Div kartenbereich;
+    private final Map<Long, List<Empfehlungskarte>> kartenZuBuch = new HashMap<>();
 
     public EmpfehlungView(EmpfehlungService empfehlungService, AuthenticatedUser authenticatedUser) {
         this.empfehlungService = empfehlungService;
@@ -68,17 +69,17 @@ public class EmpfehlungView extends VerticalLayout {
         if(!empfehlungen.isEmpty()) {
             for(int i = 0; i< empfehlungen.size(); i++){
                 Empfehlungsdaten aktuelleEmpfehlung =  empfehlungen.get(i);
-                Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback ->  empfehlungService.speichereFeedback(aktuelleEmpfehlung.getEmpfehlungId(), feedback));
+                Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback ->  feedbackErhalten(aktuelleEmpfehlung, feedback));
                 if(i == Math.max(0, empfehlungen.size()-3)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
                     beobachte(karte);
                 }
                 kartenbereich.add(karte);
+                kartenZuBuch.computeIfAbsent(aktuelleEmpfehlung.getBuchId(), id -> new ArrayList<>()).add(karte); //Fuegt die Karte der Map hinzu. Existiert die Liste als Value noch nicht wird diese erzeugt.
             }
         } else {
             kartenbereich.add(new Paragraph("Keine weiteren Empfehlungen verfügbar."));
         }
     }
-
 
     private void beobachte(Empfehlungskarte karte){
         String javaScriptMethode = "const view = $0;" //Speichern der als Parameter uebergebenen EmpfehlungView (festgelegeter Name)
@@ -89,5 +90,12 @@ public class EmpfehlungView extends VerticalLayout {
                                     + "}"
                                     + "}).observe(this);";
         karte.getElement().executeJs(javaScriptMethode, getElement());
+    }
+
+    private void feedbackErhalten(Empfehlungsdaten empfehlungsdaten, Feedback feedback) {
+        empfehlungService.speichereFeedback(empfehlungsdaten.getEmpfehlungId(), feedback, benutzer.get());
+        for (Empfehlungskarte karte :  kartenZuBuch.get(empfehlungsdaten.getBuchId())) {
+            karte.setzeFeedback(feedback);
+        }
     }
 }

@@ -14,6 +14,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,11 +66,16 @@ public class EmpfehlungService {
     }
 
     @Transactional
-    public void speichereFeedback(Long empfehlungId, Feedback feedback) {
-        Empfehlung empfehlung = empfehlungRepository.findById(empfehlungId).orElse(null);
-        if(empfehlung != null) {
-            empfehlung.setFeedback(feedback);
-            empfehlungRepository.save(empfehlung);
+    public void speichereFeedback(Long empfehlungId, Feedback feedback, User benutzer) {
+        Empfehlung empfehlung = empfehlungRepository.findById(empfehlungId).orElseThrow(() -> new NoSuchElementException("Empfehlung mit der ID " + empfehlungId + " wurde nicht gefunden."));
+        if(empfehlung.getBenutzer().getId().equals(benutzer.getId())) {
+            List<Empfehlung> alleEmpfehlungen = empfehlungRepository.findAllByBenutzerAndBuch(empfehlung.getBenutzer(), empfehlung.getBuch());
+            for (Empfehlung andereEmpfehlung : alleEmpfehlungen) {
+                andereEmpfehlung.setFeedback(feedback);
+            }
+        }
+        else {
+            throw new AccessDeniedException("Empfehlung gehört nicht zum angemeldeten Benutzer.");
         }
     }
 
@@ -98,7 +104,7 @@ public class EmpfehlungService {
         for(Genre genre : empfehlung.getBuch().getGenres()){
             genreBezeichnungen.add(genre.getBezeichnung());
         }
-        return new Empfehlungsdaten(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getTitel(),
+        return new Empfehlungsdaten(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getId(), empfehlung.getBuch().getTitel(),
                 autorenNamen, genreBezeichnungen, "",
                 empfehlung.getGrund(), empfehlung.getFeedback(), empfehlung.istExploration());
     }

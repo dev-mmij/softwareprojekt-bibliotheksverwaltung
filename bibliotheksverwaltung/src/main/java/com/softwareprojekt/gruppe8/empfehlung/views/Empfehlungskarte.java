@@ -90,6 +90,11 @@ public class Empfehlungskarte extends Div {
         add(inhalt);
     }
 
+    public void setzeFeedback(Feedback feedback) {
+        aktuellesFeedback = feedback;
+        aktualisiereButtons();
+    }
+
     private void feedbackKlick(Feedback geklickt) {
         aktuellesFeedback = naechstesFeedback(aktuellesFeedback, geklickt);
         aktualisiereButtons();

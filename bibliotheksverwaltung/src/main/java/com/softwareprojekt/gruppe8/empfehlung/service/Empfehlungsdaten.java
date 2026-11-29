@@ -13,6 +13,7 @@ import java.util.List;
 
 public final class Empfehlungsdaten {
     private final Long empfehlungId;
+    private final Long buchId;
     private final String buchTitel;
     private final List<String> autoren;
     private final List<String> buchGenres;
@@ -21,9 +22,10 @@ public final class Empfehlungsdaten {
     private final Feedback feedback;
     private final boolean istExploration;
 
-    public Empfehlungsdaten(Long empfehlungId, String buchTitel, List<String> autoren, List<String> buchGenres, String buchCoverUrl,
+    public Empfehlungsdaten(Long empfehlungId, Long buchId, String buchTitel, List<String> autoren, List<String> buchGenres, String buchCoverUrl,
                             String empfehlungsgrund, Feedback feedback, boolean istExploration) {
         this.empfehlungId = empfehlungId;
+        this.buchId = buchId;
         this.buchTitel = buchTitel;
         this.autoren = List.copyOf(autoren);
         this.buchGenres = List.copyOf(buchGenres);
@@ -35,6 +37,10 @@ public final class Empfehlungsdaten {
 
     public Long getEmpfehlungId() {
         return empfehlungId;
+    }
+
+    public Long getBuchId() {
+        return buchId;
     }
 
     public String getBuchTitel() {
