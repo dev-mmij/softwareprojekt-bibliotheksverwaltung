@@ -12,7 +12,10 @@ public enum EmpfehlungsparameterDefinition {
     ANTEIL_AUTOR(0.0, 1.0, 0.01, 0.3, "Wie stark die Autoren in die Empfehlungen zählen."),
     ZUFALL_MAX(0.0, 0.5, 0.01, 0.2, "Größter Zufallsanteil im Punktewert."),
     ENTDECKUNGSPLAETZE(0, 5, 1.0, 2.0, "Entdeckungskarten pro 10 Karten."),
-    MINDESTABSTAND_WIEDERHOLUNG(20, 50, 1.0, 20.0, "Anzahl Karten, nach denen ein Buch frühstens wiederkommt.");
+    MINDESTABSTAND_WIEDERHOLUNG(20, 50, 1.0, 20.0, "Anzahl Karten, nach denen ein Buch frühstens wiederkommt."),
+    BONUS_NEU(0.0, 1.0, 0.01, 0.3, "Bonus für noch nie gezeigt Bücher."),
+    ABZUG_UEBERSPRUNGENE(0.0, 1.0, 0.01, 0.2, "Abzug für bereits gezeigte, nicht bewertete Bücher."),
+    ABZUG_GELIKED(0.0, 1.0, 0.01, 0.5, "Abzug für bereits gelikte Bücher.");
 
     private final double minimum;
     private final double maximum;
