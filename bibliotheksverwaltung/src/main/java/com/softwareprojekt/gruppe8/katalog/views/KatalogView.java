@@ -13,7 +13,6 @@ import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.checkbox.CheckboxGroupVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Hr;
@@ -45,17 +44,8 @@ import java.util.stream.Collectors;
 @PermitAll
 public class KatalogView extends VerticalLayout {
 
-    // Farbpalette passend zum Readly-Design
-    private static final String BG_CREAM = "#F7F3EB";
-    private static final String CARD_BG = "#FFFDF9";
-    private static final String BORDER_COLOR = "#E6DFD3";
-    private static final String ACCENT_BURGUNDY = "#732238";
-    private static final String TEXT_DARK = "#241E1C";
-    private static final String TEXT_MUTED = "#6E655F";
-
     private final BuchService buchService;
 
-    // Such- & Filter-Komponenten
     private final TextField searchField = new TextField();
     private final CheckboxGroup<String> genreFilter = new CheckboxGroup<>();
     private final ComboBox<String> spracheFilter = new ComboBox<>("Sprache");
@@ -63,7 +53,6 @@ public class KatalogView extends VerticalLayout {
     private final Checkbox leseprobeFilter = new Checkbox("Nur mit Leseprobe");
     private final ComboBox<String> sortComboBox = new ComboBox<>();
 
-    // Ergebnis-Bereich
     private final Span resultCountLabel = new Span();
     private final Span footerInfoLabel = new Span();
     private final VerticalLayout cardsContainer = new VerticalLayout();
@@ -72,9 +61,8 @@ public class KatalogView extends VerticalLayout {
         this.buchService = buchService;
 
         setSizeFull();
-        setPadding(true);
         setSpacing(true);
-        getStyle().set("background-color", BG_CREAM);
+        // Hintergrund kommt bereits über body { background: var(--readly-hintergrund); }
         getStyle().set("padding", "2rem 2.5rem");
         getStyle().set("overflow-y", "auto");
 
@@ -97,14 +85,14 @@ public class KatalogView extends VerticalLayout {
         H1 title = new H1("Buch suchen");
         title.getStyle()
             .set("margin", "0")
-            .set("font-family", "Georgia, 'Times New Roman', serif")
+            .set("font-family", "var(--readly-schrift-ueberschrift)")
             .set("font-size", "2.1rem")
-            .set("color", TEXT_DARK);
+            .set("color", "var(--readly-text)");
 
         Paragraph subtitle = new Paragraph("Finde Geschichten, die zu dir passen. Und solche, die dich überraschen.");
         subtitle.getStyle()
             .set("margin", "0.35rem 0 0 0")
-            .set("color", TEXT_MUTED)
+            .set("color", "var(--readly-text-sekundaer)")
             .set("font-size", "0.95rem");
 
         header.add(title, subtitle);
@@ -123,17 +111,16 @@ public class KatalogView extends VerticalLayout {
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
         searchField.setWidthFull();
         searchField.getStyle()
-            .set("--vaadin-input-field-background", CARD_BG)
+            .set("--vaadin-input-field-background", "var(--readly-flaeche)")
             .set("--vaadin-input-field-border-width", "1px")
-            .set("--vaadin-input-field-border-color", BORDER_COLOR)
+            .set("--vaadin-input-field-border-color", "var(--readly-rahmen)")
             .set("--vaadin-input-field-border-radius", "10px");
         searchField.addValueChangeListener(e -> updateList());
 
+        // Übernimmt --lumo-primary-color (= var(--readly-primaer)) automatisch
         Button searchButton = new Button("Suchen", e -> updateList());
         searchButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         searchButton.getStyle()
-            .set("background-color", ACCENT_BURGUNDY)
-            .set("color", "white")
             .set("border-radius", "10px")
             .set("padding", "0 1.5rem")
             .set("height", "42px")
@@ -166,12 +153,11 @@ public class KatalogView extends VerticalLayout {
         sidebar.setPadding(true);
         sidebar.setSpacing(true);
         sidebar.getStyle()
-            .set("background-color", CARD_BG)
-            .set("border", "1px solid " + BORDER_COLOR)
+            .set("background-color", "var(--readly-flaeche)")
+            .set("border", "1px solid var(--readly-rahmen)")
             .set("border-radius", "14px")
-            .set("box-shadow", "0 2px 8px rgba(36, 30, 28, 0.04)");
+            .set("box-shadow", "0 2px 8px rgba(43, 36, 32, 0.04)");
 
-        // Kopfzeile "Filter" + Icon
         HorizontalLayout filterHeader = new HorizontalLayout();
         filterHeader.setWidthFull();
         filterHeader.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
@@ -180,38 +166,32 @@ public class KatalogView extends VerticalLayout {
         H3 filterTitle = new H3("Filter");
         filterTitle.getStyle()
             .set("margin", "0")
-            .set("font-family", "Georgia, serif")
+            .set("font-family", "var(--readly-schrift-ueberschrift)")
             .set("font-size", "1.15rem")
-            .set("color", TEXT_DARK);
+            .set("color", "var(--readly-text)");
 
         Icon slidersIcon = VaadinIcon.SLIDERS.create();
         slidersIcon.setSize("18px");
-        slidersIcon.getStyle().set("color", ACCENT_BURGUNDY);
+        slidersIcon.getStyle().set("color", "var(--readly-primaer)");
 
         filterHeader.add(filterTitle, slidersIcon);
 
-        // Genre-Checkboxen
         genreFilter.setLabel("Genre");
         genreFilter.addThemeVariants(CheckboxGroupVariant.LUMO_VERTICAL);
-        genreFilter.getStyle().set("--vaadin-checkbox-checked-background", ACCENT_BURGUNDY);
         genreFilter.addValueChangeListener(e -> updateList());
 
-        // Sprache-Dropdown
         spracheFilter.setItems("Alle Sprachen", "Deutsch", "Englisch");
         spracheFilter.setValue("Alle Sprachen");
         spracheFilter.setWidthFull();
         spracheFilter.addValueChangeListener(e -> updateList());
 
-        // Bewertung-Dropdown
         bewertungFilter.setItems("Alle Bewertungen", "Ab 4,5 Sterne", "Ab 4,0 Sterne");
         bewertungFilter.setValue("Alle Bewertungen");
         bewertungFilter.setWidthFull();
         bewertungFilter.addValueChangeListener(e -> updateList());
 
-        // Leseprobe-Checkbox
         leseprobeFilter.addValueChangeListener(e -> updateList());
 
-        // Zurücksetzen-Button
         Button resetButton = new Button("Zurücksetzen", e -> {
             searchField.clear();
             genreFilter.clear();
@@ -223,7 +203,6 @@ public class KatalogView extends VerticalLayout {
         });
         resetButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         resetButton.getStyle()
-            .set("color", ACCENT_BURGUNDY)
             .set("padding-left", "0")
             .set("cursor", "pointer");
 
@@ -245,7 +224,6 @@ public class KatalogView extends VerticalLayout {
         rightColumn.setSpacing(true);
         rightColumn.setWidthFull();
 
-        // Obere Leiste: Trefferanzahl + Sortierung
         HorizontalLayout topBar = new HorizontalLayout();
         topBar.setWidthFull();
         topBar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
@@ -253,25 +231,23 @@ public class KatalogView extends VerticalLayout {
 
         resultCountLabel.getStyle()
             .set("font-weight", "600")
-            .set("color", TEXT_DARK)
+            .set("color", "var(--readly-text)")
             .set("font-size", "0.95rem");
 
         sortComboBox.setItems("Relevanz", "Titel (A–Z)", "Seitenzahl (aufsteigend)", "Seitenzahl (absteigend)");
         sortComboBox.setValue("Relevanz");
         sortComboBox.setWidth("200px");
-        sortComboBox.getStyle().set("--vaadin-input-field-background", CARD_BG);
+        sortComboBox.getStyle().set("--vaadin-input-field-background", "var(--readly-flaeche)");
         sortComboBox.addValueChangeListener(e -> updateList());
 
         topBar.add(resultCountLabel, sortComboBox);
 
-        // Container für die Buch-Karten
         cardsContainer.setPadding(false);
         cardsContainer.setSpacing(true);
         cardsContainer.setWidthFull();
 
-        // Fußzeile
         footerInfoLabel.getStyle()
-            .set("color", TEXT_MUTED)
+            .set("color", "var(--readly-text-sekundaer)")
             .set("font-size", "0.85rem")
             .set("margin-top", "0.5rem");
 
@@ -282,15 +258,14 @@ public class KatalogView extends VerticalLayout {
     private Component createBookCard(Buch buch) {
         HorizontalLayout card = new HorizontalLayout();
         card.setWidthFull();
-        card.setPadding(true);
         card.setAlignItems(FlexComponent.Alignment.STRETCH);
         card.getStyle()
-            .set("background-color", CARD_BG)
-            .set("border", "1px solid " + BORDER_COLOR)
+            .set("background-color", "var(--readly-flaeche)")
+            .set("border", "1px solid var(--readly-rahmen)")
             .set("border-radius", "14px")
             .set("padding", "1.1rem 1.35rem")
             .set("gap", "1.25rem")
-            .set("box-shadow", "0 2px 6px rgba(36, 30, 28, 0.03)");
+            .set("box-shadow", "0 2px 6px rgba(43, 36, 32, 0.03)");
 
         // 1. Links: Buchcover
         Image cover = new Image(buch.getCoverUrl(), "Cover von " + buch.getTitel());
@@ -299,11 +274,11 @@ public class KatalogView extends VerticalLayout {
         cover.getStyle()
             .set("object-fit", "cover")
             .set("border-radius", "6px")
-            .set("box-shadow", "0 3px 8px rgba(0, 0, 0, 0.12)")
+            .set("box-shadow", "0 3px 8px rgba(43, 36, 32, 0.12)")
             .set("flex-shrink", "0");
         cover.getElement().setAttribute("onerror", "this.src='/images/cover-placeholder.png'");
 
-        // 2. Mitte: Titel, Autor/Metadaten, Genres & Verlag
+        // 2. Mitte: Titel, Autor/Verlag/Seiten & Genres
         VerticalLayout infoCol = new VerticalLayout();
         infoCol.setPadding(false);
         infoCol.setSpacing(false);
@@ -315,10 +290,10 @@ public class KatalogView extends VerticalLayout {
 
         Span titelSpan = new Span(buch.getTitel());
         titelSpan.getStyle()
-            .set("font-family", "Georgia, 'Times New Roman', serif")
+            .set("font-family", "var(--readly-schrift-ueberschrift)")
             .set("font-size", "1.2rem")
             .set("font-weight", "700")
-            .set("color", TEXT_DARK);
+            .set("color", "var(--readly-text)");
 
         String autorenText = buch.getAutoren().isEmpty()
             ? "Unbekannter Autor"
@@ -332,7 +307,7 @@ public class KatalogView extends VerticalLayout {
 
         Span metaSpan = new Span(metaLine);
         metaSpan.getStyle()
-            .set("color", ACCENT_BURGUNDY)
+            .set("color", "var(--readly-primaer)")
             .set("font-size", "0.88rem")
             .set("font-weight", "500")
             .set("margin-top", "0.2rem");
@@ -343,13 +318,13 @@ public class KatalogView extends VerticalLayout {
 
         Paragraph descSpan = new Paragraph("Genres: " + genresText + " · ISBN: " + (buch.getIsbn() != null ? buch.getIsbn() : "-"));
         descSpan.getStyle()
-            .set("color", TEXT_MUTED)
+            .set("color", "var(--readly-text-sekundaer)")
             .set("font-size", "0.9rem")
             .set("margin", "0.55rem 0 0 0");
 
         topInfo.add(titelSpan, metaSpan, descSpan);
 
-        // Untere Info-Zeile (Stern-Icon + Platzhalter/ISBN-Info)
+        // Untere Info-Zeile mit eurer Gold-Akzentfarbe (--readly-akzent)
         HorizontalLayout bottomMeta = new HorizontalLayout();
         bottomMeta.setAlignItems(FlexComponent.Alignment.CENTER);
         bottomMeta.setSpacing(false);
@@ -357,15 +332,15 @@ public class KatalogView extends VerticalLayout {
 
         Icon star = VaadinIcon.STAR.create();
         star.setSize("15px");
-        star.getStyle().set("color", "#D49B2A");
+        star.getStyle().set("color", "var(--readly-akzent)");
 
         Span ratingInfo = new Span("Im Katalog verfügbar");
-        ratingInfo.getStyle().set("font-size", "0.85rem").set("color", TEXT_DARK);
+        ratingInfo.getStyle().set("font-size", "0.85rem").set("color", "var(--readly-text)");
 
         bottomMeta.add(star, ratingInfo);
         infoCol.add(topInfo, bottomMeta);
 
-        // 3. Rechts: "Merken" oben, "Buch ansehen" unten
+        // 3. Rechts: Aktionen
         VerticalLayout actionCol = new VerticalLayout();
         actionCol.setPadding(false);
         actionCol.setWidth("auto");
@@ -375,21 +350,21 @@ public class KatalogView extends VerticalLayout {
         Button merkenBtn = new Button("Merken", VaadinIcon.BOOKMARK_O.create());
         merkenBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         merkenBtn.getStyle()
-            .set("color", TEXT_DARK)
+            .set("color", "var(--readly-text)")
             .set("font-size", "0.88rem")
             .set("cursor", "pointer");
         merkenBtn.addClickListener(e -> {
             merkenBtn.setIcon(VaadinIcon.BOOKMARK.create());
             merkenBtn.setText("Gemerkt");
-            merkenBtn.getStyle().set("color", ACCENT_BURGUNDY);
+            merkenBtn.getStyle().set("color", "var(--readly-primaer)");
             Notification.show("„" + buch.getTitel() + "“ auf deine Merkliste gesetzt.");
         });
 
         Button ansehenBtn = new Button("Buch ansehen", e -> openBookDetails(buch));
         ansehenBtn.getStyle()
             .set("background-color", "transparent")
-            .set("color", TEXT_DARK)
-            .set("border", "1px solid " + BORDER_COLOR)
+            .set("color", "var(--readly-text)")
+            .set("border", "1px solid var(--readly-rahmen)")
             .set("border-radius", "8px")
             .set("font-size", "0.88rem")
             .set("cursor", "pointer");
@@ -416,7 +391,6 @@ public class KatalogView extends VerticalLayout {
         String lowerQuery = query.toLowerCase();
         Set<String> selectedGenres = genreFilter.getValue();
 
-        // Filtert nach Titel, Autor oder ISBN sowie nach den ausgewählten Genres
         List<Buch> filtered = buchService.searchByTitel("").stream()
             .filter(b -> lowerQuery.isEmpty()
                 || (b.getTitel() != null && b.getTitel().toLowerCase().contains(lowerQuery))
@@ -430,7 +404,6 @@ public class KatalogView extends VerticalLayout {
         cardsContainer.removeAll();
         filtered.forEach(buch -> cardsContainer.add(createBookCard(buch)));
 
-        // Treffer-Texte aktualisieren
         if (query.isEmpty()) {
             resultCountLabel.setText(filtered.size() + " Bücher im Katalog");
         } else {
@@ -473,7 +446,7 @@ public class KatalogView extends VerticalLayout {
         Hr hr = new Hr();
         hr.getStyle()
             .set("margin", "0.25rem 0")
-            .set("border-color", BORDER_COLOR);
+            .set("border-color", "var(--readly-rahmen)");
         return hr;
     }
 }
