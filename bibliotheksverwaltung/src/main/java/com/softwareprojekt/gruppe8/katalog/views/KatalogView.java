@@ -45,6 +45,7 @@ import java.util.stream.Collectors;
 public class KatalogView extends VerticalLayout {
 
     private final BuchService buchService;
+    private final List<Buch> alleBuecher;
 
     private final TextField searchField = new TextField();
     private final CheckboxGroup<String> genreFilter = new CheckboxGroup<>();
@@ -59,6 +60,7 @@ public class KatalogView extends VerticalLayout {
 
     public KatalogView(BuchService buchService) {
         this.buchService = buchService;
+        this.alleBuecher = buchService.searchByTitel("");
 
         setSizeFull();
         setSpacing(true);
@@ -377,7 +379,7 @@ public class KatalogView extends VerticalLayout {
     }
 
     private void loadAvailableGenres() {
-        List<String> genres = buchService.searchByTitel("").stream()
+        List<String> genres = alleBuecher.stream()
             .flatMap(b -> b.getGenres().stream())
             .map(Genre::getBezeichnung)
             .distinct()
@@ -391,7 +393,7 @@ public class KatalogView extends VerticalLayout {
         String lowerQuery = query.toLowerCase();
         Set<String> selectedGenres = genreFilter.getValue();
 
-        List<Buch> filtered = buchService.searchByTitel("").stream()
+        List<Buch> filtered = alleBuecher.stream()
             .filter(b -> lowerQuery.isEmpty()
                 || (b.getTitel() != null && b.getTitel().toLowerCase().contains(lowerQuery))
                 || (b.getIsbn() != null && b.getIsbn().toLowerCase().contains(lowerQuery))
