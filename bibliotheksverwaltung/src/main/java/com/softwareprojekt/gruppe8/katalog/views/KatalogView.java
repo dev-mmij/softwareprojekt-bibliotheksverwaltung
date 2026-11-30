@@ -7,6 +7,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
@@ -55,6 +56,15 @@ public class KatalogView extends VerticalLayout {
 
     private void configureGrid() {
         grid.setSizeFull();
+        grid.addComponentColumn(buch -> {
+            Image cover = new Image(buch.getCoverUrl(), "Cover");
+            cover.setWidth("45px");
+            cover.setHeight("68px");
+            cover.getStyle().set("object-fit", "cover");
+            cover.getStyle().set("border-radius", "4px");
+            cover.getElement().setAttribute("onerror", "this.src='/images/cover-placeholder.png'"); // Fallback, falls Open Library für diese ISBN kein Bild hat
+            return cover;
+        }).setHeader("Cover").setAutoWidth(true).setFlexGrow(0);
         grid.addColumn(Buch::getTitel).setHeader("Titel").setSortable(true);
         grid.addColumn(Buch::getIsbn).setHeader("ISBN");
         grid.addColumn(Buch::getSeitenzahl).setHeader("Seiten").setSortable(true);
