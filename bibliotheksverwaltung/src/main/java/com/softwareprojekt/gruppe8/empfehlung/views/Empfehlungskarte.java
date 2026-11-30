@@ -23,6 +23,8 @@ public class Empfehlungskarte extends Div {
     private final Button daumenHoch;
     private final Button daumenRunter;
 
+    private static final String PLATZHALTER_COVER = "/images/cover-placeholder.png";
+
     public Empfehlungskarte(Empfehlungsdaten empfehlungsdaten, Consumer<Feedback> beiFeedback) {
         addClassName("empfehlungskarte");
         this.beiFeedback = beiFeedback;
@@ -32,8 +34,21 @@ public class Empfehlungskarte extends Div {
         explorationTag.addClassName("exploration-tag");
         explorationTag.setVisible(empfehlungsdaten.istExploration());
 
-        Image buchCover = new Image(empfehlungsdaten.getBuchCoverUrl(), "Buchcover");
+        Div buchCover = new Div();
         buchCover.addClassName("buch-cover");
+        String coverUrl = empfehlungsdaten.getBuchCoverUrl();
+        if (coverUrl != null && !coverUrl.isBlank()) {
+            Image farbflaeche = new Image(coverUrl, "");
+            farbflaeche.addClassName("cover-farbflaeche");
+            Image cover = new Image(empfehlungsdaten.getBuchCoverUrl(), "Cover von " + empfehlungsdaten.getBuchTitel());
+            cover.addClassName("cover-bild");
+            cover.getElement().addEventListener("error", event -> {
+                cover.setSrc(PLATZHALTER_COVER);
+                farbflaeche.setSrc(PLATZHALTER_COVER);
+            });
+            buchCover.add(farbflaeche, cover);
+        }
+
 
         H4 buchTitel = new H4(empfehlungsdaten.getBuchTitel());
         buchTitel.addClassName("buch-titel");
@@ -54,7 +69,7 @@ public class Empfehlungskarte extends Div {
             genreSpan.addClassName("buch-genre");
         }
 
-        Paragraph empfehlungsGrund = new Paragraph(empfehlungsdaten.getEmpfehlungsgrund());
+        Paragraph empfehlungsGrund = new Paragraph(new Icon(VaadinIcon.INFO_CIRCLE_O), new Span(empfehlungsdaten.getEmpfehlungsgrund()));
         empfehlungsGrund.addClassName("grund");
 
         Span passungsAbfrage = new Span("Passt das zu dir?");

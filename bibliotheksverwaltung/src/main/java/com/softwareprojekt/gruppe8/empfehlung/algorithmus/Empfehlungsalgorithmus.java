@@ -18,7 +18,7 @@ public class Empfehlungsalgorithmus {
         Verlauf verlauf = input.verlauf();
         Interessenprofil profil = new Interessenprofil(input, parameter);
         List<Kandidat> kandidaten = bestimmeKandidaten(input, verlauf, parameter, profil);
-        return generiereVorschlaege(kandidaten, profil, parameter, input.naechstePosition());
+        return generiereVorschlaege(kandidaten, profil, input, parameter, input.naechstePosition());
     }
 
     /**
@@ -99,11 +99,12 @@ public class Empfehlungsalgorithmus {
      * @param naechstePosition Position der naechsten Empfehlung
      * @return Vorschlaege fuer eine neue Empfehlungsrunde
      */
-    private List<Vorschlag> generiereVorschlaege(List<Kandidat> kandidaten, Interessenprofil profil, Map<EmpfehlungsparameterDefinition, Double> parameter, int naechstePosition) {
+    private List<Vorschlag> generiereVorschlaege(List<Kandidat> kandidaten, Interessenprofil profil, AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameter, int naechstePosition) {
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Kandidat> sortierteKandidaten = kandidaten.stream().sorted(Comparator.comparing(Kandidat::empfehlungScore, Comparator.reverseOrder()))
                 .collect(Collectors.toCollection(ArrayList::new));
         List<Integer> explorationspositionen = berechneExplorationspositionen(parameter.get(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE).intValue());
+        BegruendungsErmittlung begruendungsErmittlung = new BegruendungsErmittlung(profil, input, parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR));
 
         for (int empfehlung = 1; empfehlung <= KARTEN_PRO_RUNDE && !sortierteKandidaten.isEmpty(); empfehlung++) {
             Kandidat kandidat = null;
@@ -114,8 +115,9 @@ public class Empfehlungsalgorithmus {
             if (kandidat == null) {
                 kandidat = sortierteKandidaten.removeFirst();
             }
+            Begruendung begruendung = begruendungsErmittlung.bestimme(kandidat, istExploration);
             Vorschlag vorschlag = new Vorschlag(kandidat.buch().id(), naechstePosition + empfehlung - 1,
-                    kandidat.empfehlungScore(), "", istExploration);
+                    kandidat.empfehlungScore(), begruendung, istExploration);
             vorschlaege.add(vorschlag);
         }
         return vorschlaege;

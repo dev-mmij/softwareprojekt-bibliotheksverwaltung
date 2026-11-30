@@ -1,0 +1,22 @@
+package com.softwareprojekt.gruppe8.empfehlung.service;
+
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Begruendung;
+import org.springframework.stereotype.Component;
+
+@Component
+public class RegelbasierterFormulierer implements BegruendungsFormulierer {
+    @Override
+    public String formuliere(Begruendung begruendung) {
+        return switch (begruendung.art()) {
+            case ENTDECKUNG -> "Mal was Neues: Werke dieses Autors und aus diesem Genre kennst du noch nicht";
+            case BEREITS_GEMOCHT -> "Dieses Buch hat dir schon gefallen.";
+            case GEFOLGTER_AUTOR -> "Dieses Buch könnte dir gefallen, da du " + begruendung.bezug() + " folgst.";
+            case GEMOCHTER_AUTOR -> "Dir hat schon ein Buch von " + begruendung.bezug() + " gefallen.";
+            case LIEBLINGSGENRE ->
+                    "Dieses Buch könnte dir gefallen. Es stammt aus deinem Lieblingsgenre " + begruendung.bezug() + ".";
+            case GEMOCHTES_GENRE -> "Andere Bücher des Genres " + begruendung.bezug() + " haben dir bereits gefallen.";
+            case ALLGEMEIN ->
+                    "Dieses Buch könnte dir eventuell gefallen. Bewerte es, um noch passendere Empfehlungen zu erhalten!";
+        };
+    }
+}
