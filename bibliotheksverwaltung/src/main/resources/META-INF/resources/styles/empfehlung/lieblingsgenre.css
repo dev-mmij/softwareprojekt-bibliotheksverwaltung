@@ -1,5 +1,5 @@
-lieblingsgenre-karte {
-    max-width: 760px;
+.lieblingsgenre-karte {
+    width: min(700px, 90vw);
     margin: var(--lumo-space-xl) auto 0;
     padding: var(--lumo-space-xl);
     box-sizing: border-box;
@@ -7,6 +7,14 @@ lieblingsgenre-karte {
     border: 1px solid var(--readly-rahmen);
     border-radius: 16px;
     box-shadow: 0 8px 24px rgba(43, 36, 32, 0.08);
+}
+
+.lieblingsgenre-karte.im-dialog {
+    margin: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
 }
 
 .lieblingsgenre-karte .kopfzeile {

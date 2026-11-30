@@ -47,7 +47,7 @@ public class LieblingsgenreKarte extends Div {
 
     private void aktualisiereFusszeile(Set<Long> genreAuswahl) {
         int anzahlAusgewaehlterGenre = genreAuswahl.size();
-        String zaehlerText = anzahlAusgewaehlterGenre == 0 ? "Noch Kein Genre" :
+        String zaehlerText = anzahlAusgewaehlterGenre == 0 ? "Noch kein Genre" :
                 anzahlAusgewaehlterGenre == 1 ? anzahlAusgewaehlterGenre + " Genre" : anzahlAusgewaehlterGenre + " Genres";
         genreZaehler.setText(zaehlerText + " ausgewählt");
         bestaetigung.setEnabled(!genreAuswahl.isEmpty());

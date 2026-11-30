@@ -3,6 +3,13 @@
     gap: var(--lumo-space-m);
 }
 
+.empfehlung-view .seitenkopf{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+}
+
 .empfehlung-view .kartenbereich{
     width: 100%;
     overflow-y: auto;
