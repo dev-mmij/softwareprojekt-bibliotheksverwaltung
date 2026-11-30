@@ -21,7 +21,7 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
-@Menu(title = "Mein Konto", order = 500)
+@Menu(title = "Mein Profil", order = 500)
 @PermitAll
 public class ProfilView extends VerticalLayout {
 
