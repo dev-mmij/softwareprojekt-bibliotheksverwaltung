@@ -101,7 +101,7 @@ public class EmpfehlungService {
             genreBezeichnungen.add(genre.getBezeichnung());
         }
         return new Empfehlungsdaten(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getId(), empfehlung.getBuch().getTitel(),
-                autorenNamen, genreBezeichnungen, "",
+                autorenNamen, genreBezeichnungen, empfehlung.getBuch().getCoverUrl(),
                 empfehlung.getGrund(), empfehlung.getFeedback(), empfehlung.istExploration());
     }
 
