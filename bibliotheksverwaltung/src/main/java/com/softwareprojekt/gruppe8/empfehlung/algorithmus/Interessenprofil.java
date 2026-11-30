@@ -3,9 +3,7 @@ package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Berechnung und Speicherung wie stark ein Benutzer einzelne Genres und Autoren mag.
@@ -103,6 +101,18 @@ public class Interessenprofil {
             }
         }
         return true;
+    }
+
+    public Optional<Long> getStaerkstesGenre(BuchInfo buch) {
+        return buch.genres().entrySet().stream()
+                .max(Comparator.comparingDouble(eintrag -> getGenreGewicht(eintrag.getKey())))
+                .map(Map.Entry::getKey);
+    }
+
+    public Optional<Long> getStaerkstenAutor(BuchInfo buch) {
+        return buch.autoren().entrySet().stream()
+                .max(Comparator.comparingDouble(eintrag -> getAutorGewicht(eintrag.getKey())))
+                .map(Map.Entry::getKey);
     }
 
     private void summiereGewichte(Map<Long, Double> gewichte, Long id, double gewicht) {

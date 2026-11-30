@@ -6,10 +6,10 @@ package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
  * @param buchId
  * @param position
  * @param score
- * @param grund
+ * @param begruendung
  * @param istExploration
  * @author Niklas Prell
  */
 
-public record Vorschlag(Long buchId, int position, double score, String grund, boolean istExploration) {
+public record Vorschlag(Long buchId, int position, double score, Begruendung begruendung, boolean istExploration) {
 }

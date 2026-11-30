@@ -24,15 +24,18 @@ public class EmpfehlungService {
     private final EmpfehlungRepository empfehlungRepository;
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final LieblingsgenreService lieblingsgenreService;
+    private final BegruendungsFormulierer begruendungsFormulierer;
 
 
     private final Empfehlungsalgorithmus algorithmus;
 
-    public EmpfehlungService(BuchRepository buchRepository, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService, LieblingsgenreService lieblingsgenreService) {
+    public EmpfehlungService(BuchRepository buchRepository, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService,
+                             LieblingsgenreService lieblingsgenreService, BegruendungsFormulierer begruendungsFormulierer) {
         this.buchRepository = buchRepository;
         this.empfehlungRepository = empfehlungRepository;
         this.empfehlungsparameterService= empfehlungsparameterService;
         this.lieblingsgenreService = lieblingsgenreService;
+        this.begruendungsFormulierer = begruendungsFormulierer;
         algorithmus = new Empfehlungsalgorithmus(new Random());
     }
 
@@ -125,8 +128,10 @@ public class EmpfehlungService {
 
     private List<Empfehlung> speichereVorschlaege(User benutzer, Verlauf verlauf, Map<Long, Buch> buecherNachId, List<Vorschlag> vorschlaege) {
         List<Empfehlung> empfehlungen = new ArrayList<>();
+
         for (Vorschlag vorschlag : vorschlaege) {
-            empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), vorschlag.grund(), verlauf.aktuellesFeedback(vorschlag.buchId()), vorschlag.score(),
+            String begruendung = begruendungsFormulierer.formuliere(vorschlag.begruendung());
+            empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), begruendung, verlauf.aktuellesFeedback(vorschlag.buchId()), vorschlag.score(),
                     vorschlag.position(), vorschlag.istExploration()));
         }
         empfehlungRepository.saveAll(empfehlungen);

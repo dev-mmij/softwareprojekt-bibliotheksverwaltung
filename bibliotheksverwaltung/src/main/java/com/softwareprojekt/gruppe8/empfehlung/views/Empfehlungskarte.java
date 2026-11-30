@@ -69,7 +69,7 @@ public class Empfehlungskarte extends Div {
             genreSpan.addClassName("buch-genre");
         }
 
-        Paragraph empfehlungsGrund = new Paragraph(empfehlungsdaten.getEmpfehlungsgrund());
+        Paragraph empfehlungsGrund = new Paragraph(new Icon(VaadinIcon.INFO_CIRCLE_O), new Span(empfehlungsdaten.getEmpfehlungsgrund()));
         empfehlungsGrund.addClassName("grund");
 
         Span passungsAbfrage = new Span("Passt das zu dir?");
