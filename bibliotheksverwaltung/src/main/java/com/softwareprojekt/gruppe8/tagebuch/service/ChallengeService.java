@@ -4,6 +4,7 @@ import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.datatransfer.ChallengeStatistik;
 import com.softwareprojekt.gruppe8.tagebuch.datatransfer.TaeglicheChallengeStatistik;
 import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTeilnahme;
@@ -11,6 +12,7 @@ import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTyp;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Lesechallenge;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Tagebucheintrag;
 import com.softwareprojekt.gruppe8.tagebuch.domain.TeilnahmeStatus;
+import com.softwareprojekt.gruppe8.tagebuch.repository.ChallengeBelohnungRepository;
 import com.softwareprojekt.gruppe8.tagebuch.repository.ChallengeTeilnahmeRepository;
 import com.softwareprojekt.gruppe8.tagebuch.repository.LesechallengeRepository;
 import com.softwareprojekt.gruppe8.tagebuch.repository.TagebucheintragRepository;
@@ -43,6 +45,10 @@ public class ChallengeService {
 
     private final TagebucheintragRepository tagebuchRepository;
 
+    private final ChallengeBelohnungRepository belohnungRepository;
+
+    private final AuthenticatedUser authenticatedUser;
+
 
 // =====================================================
 // KONSTRUKTOR
@@ -52,12 +58,16 @@ public class ChallengeService {
             LesechallengeRepository challengeRepository,
             ChallengeTeilnahmeRepository teilnahmeRepository,
             BibliothekseintragRepository bibliothekRepository,
-            TagebucheintragRepository tagebuchRepository) {
+            TagebucheintragRepository tagebuchRepository,
+            ChallengeBelohnungRepository belohnungRepository,
+            AuthenticatedUser authenticatedUser) {
 
         this.challengeRepository = challengeRepository;
         this.teilnahmeRepository = teilnahmeRepository;
         this.bibliothekRepository = bibliothekRepository;
         this.tagebuchRepository = tagebuchRepository;
+        this.belohnungRepository = belohnungRepository;
+        this.authenticatedUser = authenticatedUser;
     }
 
 
@@ -321,6 +331,8 @@ public class ChallengeService {
             );
         }
 
+        pruefeBenutzerId(benutzer.getId());
+
         if (challenge.getTyp()
                 == ChallengeTyp.TAEGLICHE_CHALLENGE) {
 
@@ -509,7 +521,7 @@ public class ChallengeService {
     @Transactional
     public void deaktiviereChallenge(Long challengeId) {
 
-// Nur ADMIN darf Challenges deaktivieren.
+// Nur Administratoren dürfen Challenges deaktivieren.
         pruefeAdminBerechtigung();
 
         if (challengeId == null) {
@@ -540,6 +552,35 @@ public class ChallengeService {
 
 
 // =====================================================
+// 11. CHALLENGE ENDGÜLTIG LÖSCHEN
+// =====================================================
+
+    @Transactional
+    public void loescheChallenge(Long challengeId) {
+        pruefeAdminBerechtigung();
+
+        Lesechallenge challenge = findeChallenge(challengeId);
+
+        // Bereits verwendete Challenges bleiben wegen ihrer Historie erhalten.
+        boolean hatTeilnahmen = teilnahmeRepository.findAll().stream()
+                .anyMatch(teilnahme -> teilnahme.getLesechallenge() != null
+                        && challengeId.equals(teilnahme.getLesechallenge().getId()));
+
+        boolean hatBelohnungen = !belohnungRepository
+                .findByLesechallenge_Id(challengeId).isEmpty();
+
+        if (hatTeilnahmen || hatBelohnungen) {
+            throw new IllegalStateException(
+                    "Diese Challenge hat Teilnahmen oder Belohnungen. " +
+                            "Bitte stattdessen deaktivieren."
+            );
+        }
+
+        challengeRepository.delete(challenge);
+        challengeRepository.flush();
+    }
+
+// =====================================================
 // 11. BENUTZER-ID PRÜFEN
 // =====================================================
 
@@ -549,6 +590,15 @@ public class ChallengeService {
             throw new IllegalArgumentException(
                     "Eine gültige Benutzer-ID ist erforderlich."
             );
+        }
+
+        User angemeldeterBenutzer = authenticatedUser.get()
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Bitte zuerst anmelden."));
+
+        if (!benutzerId.equals(angemeldeterBenutzer.getId())) {
+            throw new AccessDeniedException(
+                    "Zugriff auf einen anderen Benutzer ist nicht erlaubt.");
         }
     }
 }

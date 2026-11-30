@@ -1,303 +1,369 @@
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
+import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeBelohnung;
+import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTeilnahme;
+import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTyp;
+import com.softwareprojekt.gruppe8.tagebuch.domain.Lesechallenge;
+import com.softwareprojekt.gruppe8.tagebuch.service.BelohnungService;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;
-
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
-
 import jakarta.annotation.security.PermitAll;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Route(value = "challenges", layout = MainLayout.class)
 @Menu(title = "Lesechallenges", order = 220)
 @PermitAll
 public class ChallengeView extends VerticalLayout {
 
-    // Verbindung zur Geschäftslogik
+    private static final DateTimeFormatter DATUM_FORMAT =
+            DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
     private final ChallengeService challengeService;
+    private final BelohnungService belohnungService;
+    private final AuthenticatedUser authenticatedUser;
+    private final VerticalLayout inhalt = new VerticalLayout();
+    private final Tab challengesTab = new Tab("Challenges");
+    private final Tab erfolgeTab = new Tab("Meine Erfolge");
 
-    // Spring übergibt den ChallengeService automatisch
-    public ChallengeView(ChallengeService challengeService) {
-
+    // KONSTRUKTOR
+    public ChallengeView(ChallengeService challengeService,
+                         BelohnungService belohnungService,
+                         AuthenticatedUser authenticatedUser) {
         this.challengeService = challengeService;
+        this.belohnungService = belohnungService;
+        this.authenticatedUser = authenticatedUser;
 
         setWidthFull();
+        setMaxWidth("1100px");
         setPadding(true);
         setSpacing(true);
-        getStyle().set("max-width", "1100px");
+        getStyle().set("margin", "0 auto");
 
-// Seitenüberschrift im Readly-Design
-        H1 titel = new H1("Meine Lesechallenges");
-
+        H1 titel = new H1("Lesechallenges");
         titel.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)")
+                .set("font-family", "var(--readly-schrift-ueberschrift)")
                 .set("color", "var(--readly-text)")
                 .set("margin", "0");
 
         Paragraph beschreibung = new Paragraph(
-                "Deine Leseziele und dein Fortschritt im Überblick."
-        );
-
+                "Nimm an Lesechallenges teil und entdecke deine Erfolge.");
         beschreibung.getStyle()
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("margin", "0");
 
-        add(titel, beschreibung);
+        Tabs tabs = new Tabs(challengesTab, erfolgeTab);
+        tabs.setWidthFull();
+        tabs.addSelectedChangeListener(event -> ladeAktivenTab());
 
-// Jahreschallenge: noch keine ausgewählten Daten
-        H3 jahreschallenge = new H3("Jahreschallenge");
-
-        jahreschallenge.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)");
-
-        add(jahreschallenge, erstelleFortschrittskarte());
-
-// Weitere Kennzahlen
-        HorizontalLayout kennzahlen = new HorizontalLayout();
-        kennzahlen.setWidthFull();
-
-        Div monatsziel = erstelleKennzahl(
-                "Monatsziel", "—"
-        );
-
-        Div lesetempo = erstelleKennzahl(
-                "Aktuelles Lesetempo", "—"
-        );
-
-        kennzahlen.add(monatsziel, lesetempo);
-        kennzahlen.setFlexGrow(1, monatsziel, lesetempo);
-
-        add(kennzahlen);
-
-// Monatsstatistik
-        add(erstelleMonatsstatistik());
-    }
-
-    // Erstellt die Fortschrittskarte mit drei Ringen
-    private Div erstelleFortschrittskarte() {
-
-        Div karte = erstelleKarte();
-
-        HorizontalLayout inhalt = new HorizontalLayout();
         inhalt.setWidthFull();
-        inhalt.setAlignItems(Alignment.CENTER);
+        inhalt.setPadding(false);
+        inhalt.setSpacing(true);
 
-// Leeres Kreisdiagramm
-// Werte kommen später aus ChallengeStatistik
-        Div kreise = new Div();
-        kreise.setWidth("260px");
-        kreise.setMaxWidth("100%");
-        kreise.getStyle().set("flex-shrink", "0");
-
-        kreise.getElement().setProperty(
-                "innerHTML",
-                """
-                <svg xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 240 240"
-                role="img"
-                aria-label="Noch keine Fortschrittsdaten"
-                style="width:100%;height:auto">
-                
-                <circle cx="120" cy="120" r="100"
-                fill="none"
-                stroke="#C8963E"
-                stroke-opacity="0.2"
-                stroke-width="13"/>
-                
-                <circle cx="120" cy="120" r="76"
-                fill="none"
-                stroke="#7A2E3A"
-                stroke-opacity="0.2"
-                stroke-width="13"/>
-                
-                <circle cx="120" cy="120" r="52"
-                fill="none"
-                stroke="#719EAA"
-                stroke-opacity="0.2"
-                stroke-width="13"/>
-                
-                <text x="120" y="124"
-                text-anchor="middle"
-                fill="#6E625A"
-                font-size="15">
-                Keine Daten
-                </text>
-                </svg>
-                """
-        );
-
-// Noch keine Statistikwerte
-        VerticalLayout werte = new VerticalLayout();
-        werte.setPadding(false);
-        werte.setSpacing(true);
-        werte.setWidthFull();
-
-        werte.add(
-                erstelleWert("Gelesen", "#C8963E"),
-                erstelleWert("Geplant", "#7A2E3A"),
-                erstelleWert("Wunschliste", "#719EAA")
-        );
-
-        inhalt.add(kreise, werte);
-        inhalt.setFlexGrow(1, werte);
-
-        karte.add(inhalt);
-
-        return karte;
+        add(titel, beschreibung, tabs, inhalt);
+        ladeAktivenTab();
     }
 
-    // Erstellt einen einzelnen Statistikwert
-    private Div erstelleWert(
-            String bezeichnung,
-            String farbe) {
-
-        Div container = new Div();
-
-        Span wert = new Span("—");
-
-        wert.getStyle()
-                .set("font-size", "2rem")
-                .set("font-weight", "600")
-                .set("color", farbe);
-
-        Span label = new Span(bezeichnung);
-
-        label.getStyle()
-                .set("display", "block")
-                .set("color",
-                        "var(--readly-text-sekundaer)");
-
-        container.add(wert, label);
-
-        return container;
-    }
-
-    // Erstellt eine Kennzahlenkarte
-    private Div erstelleKennzahl(
-            String bezeichnung,
-            String wert) {
-
-        Div karte = erstelleKarte();
-        karte.getStyle().set("flex", "1");
-
-        Span zahl = new Span(wert);
-
-        zahl.getStyle()
-                .set("display", "block")
-                .set("font-size", "2rem")
-                .set("text-align", "center");
-
-        Span label = new Span(bezeichnung);
-
-        label.getStyle()
-                .set("display", "block")
-                .set("text-align", "center")
-                .set("color",
-                        "var(--readly-text-sekundaer)");
-
-        karte.add(zahl, label);
-
-        return karte;
-    }
-
-    // Erstellt das leere Monatsdiagramm
-    private Div erstelleMonatsstatistik() {
-
-        Div karte = erstelleKarte();
-        karte.setWidthFull();
-
-        H3 titel = new H3("Gelesene Bücher pro Monat");
-
-        titel.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)");
-
-        HorizontalLayout monate = new HorizontalLayout();
-        monate.setWidthFull();
-        monate.setSpacing(false);
-
-        String[] namen = {
-                "Jan", "Feb", "Mär", "Apr",
-                "Mai", "Jun", "Jul", "Aug",
-                "Sep", "Okt", "Nov", "Dez"
-        };
-
-        for (String name : namen) {
-
-            VerticalLayout monat = new VerticalLayout();
-
-            monat.setPadding(false);
-            monat.setSpacing(false);
-            monat.setAlignItems(Alignment.CENTER);
-
-            Div diagrammbereich = new Div();
-            diagrammbereich.setHeight("100px");
-            diagrammbereich.setWidth("100%");
-
-            diagrammbereich.getStyle()
-                    .set("display", "flex")
-                    .set("align-items", "end")
-                    .set("justify-content", "center");
-
-// Grundlinie ohne erfundene Werte
-            Div grundlinie = new Div();
-
-            grundlinie.getStyle()
-                    .set("width", "45%")
-                    .set("height", "2px")
-                    .set("background",
-                            "var(--readly-rahmen)");
-
-            diagrammbereich.add(grundlinie);
-
-            Span monatsname = new Span(name);
-
-            monatsname.getStyle()
-                    .set("font-size", "0.75rem")
-                    .set("color",
-                            "var(--readly-text-sekundaer)");
-
-            monat.add(diagrammbereich, monatsname);
-
-            monate.add(monat);
-            monate.setFlexGrow(1, monat);
+    // AKTIVEN TAB LADEN
+    private void ladeAktivenTab() {
+        inhalt.removeAll();
+        User benutzer = authenticatedUser.get().orElse(null);
+        if (benutzer == null) {
+            inhalt.add(new Paragraph("Bitte melde dich an."));
+            return;
         }
 
-        Paragraph hinweis = new Paragraph(
-                "Noch keine Lesestatistik vorhanden."
-        );
+        Button aktualisieren = new Button("Aktualisieren", event -> ladeAktivenTab());
+        aktualisieren.getStyle().set("color", "var(--readly-primaer)");
+        inhalt.add(aktualisieren);
 
-        hinweis.getStyle()
-                .set("color", "var(--readly-text-sekundaer)");
+        if (erfolgeTab.isSelected()) {
+            ladeErfolge(benutzer);
+        } else {
+            ladeChallenges(benutzer);
+        }
+    }
 
-        karte.add(titel, monate, hinweis);
+    // VERFÜGBARE CHALLENGES LADEN
+    private void ladeChallenges(User benutzer) {
+        try {
+            Set<Long> meineChallengeIds = challengeService
+                    .findeMeineTeilnahmen(benutzer.getId()).stream()
+                    .map(ChallengeTeilnahme::getLesechallenge)
+                    .filter(challenge -> challenge != null && challenge.getId() != null)
+                    .map(Lesechallenge::getId)
+                    .collect(Collectors.toSet());
 
+            LocalDate heute = LocalDate.now();
+            List<Lesechallenge> challenges = challengeService.findeAlleChallenges().stream()
+                    .filter(Lesechallenge::isAktiv)
+                    .filter(challenge -> challenge.getEnddatum() != null)
+                    .filter(challenge -> !challenge.getEnddatum().isBefore(heute))
+                    .toList();
+
+            if (challenges.isEmpty()) {
+                inhalt.add(new Paragraph("Derzeit sind keine Lesechallenges verfügbar."));
+                return;
+            }
+
+            for (Lesechallenge challenge : challenges) {
+                inhalt.add(erstelleChallengeKarte(
+                        benutzer, challenge, meineChallengeIds.contains(challenge.getId())));
+            }
+        } catch (RuntimeException exception) {
+            inhalt.add(new Paragraph("Challenges konnten nicht geladen werden: "
+                    + exception.getMessage()));
+        }
+    }
+
+    // EINZELNE CHALLENGE ANZEIGEN
+    private Div erstelleChallengeKarte(User benutzer,
+                                       Lesechallenge challenge,
+                                       boolean angemeldet) {
+        Div karte = erstelleKarte();
+
+        H3 titel = new H3(challenge.getTitel());
+        titel.getStyle()
+                .set("font-family", "var(--readly-schrift-ueberschrift)")
+                .set("margin", "0 0 8px 0");
+        karte.add(titel);
+
+        Span typ = new Span(typBezeichnung(challenge.getTyp()));
+        typ.getStyle().set("color", "var(--readly-text-sekundaer)");
+        karte.add(typ);
+
+        if (challenge.getBeschreibung() != null && !challenge.getBeschreibung().isBlank()) {
+            karte.add(new Paragraph(challenge.getBeschreibung()));
+        }
+
+        karte.add(new Paragraph("Zeitraum: "
+                + challenge.getStartdatum().format(DATUM_FORMAT)
+                + " – " + challenge.getEnddatum().format(DATUM_FORMAT)));
+
+        String einheit = challenge.getTyp() == ChallengeTyp.TAEGLICHE_CHALLENGE
+                ? " Seiten pro Tag" : " Bücher";
+        karte.add(new Paragraph("Ziel: " + challenge.getZielWert() + einheit
+                + " | Belohnung: " + challenge.getBelohnungPunkte() + " Punkte"));
+
+        if (challenge.getAbzeichenName() != null && !challenge.getAbzeichenName().isBlank()) {
+            karte.add(new Paragraph("Abzeichen: " + challenge.getAbzeichenName()));
+        }
+
+        if (angemeldet) {
+            Span teilnahme = new Span("Du nimmst bereits teil");
+            teilnahme.getStyle().set("font-weight", "600")
+                    .set("color", "var(--readly-primaer)");
+            karte.add(teilnahme);
+            zeigeFortschritt(karte, benutzer, challenge);
+        } else {
+            Button teilnehmen = new Button("Teilnehmen");
+            teilnehmen.getStyle()
+                    .set("background", "var(--readly-primaer)")
+                    .set("color", "white")
+                    .set("border-radius", "8px");
+            teilnehmen.addClickListener(event -> {
+                try {
+                    challengeService.treteChallengeBei(benutzer.getId(), challenge.getId());
+                    Notification.show("Du nimmst jetzt an der Challenge teil!");
+                    ladeAktivenTab();
+                } catch (RuntimeException exception) {
+                    Notification.show("Teilnahme fehlgeschlagen: " + exception.getMessage());
+                }
+            });
+            karte.add(new HorizontalLayout(teilnehmen));
+        }
         return karte;
     }
 
-    // Einheitlicher Kartenstil für Readly
-    private Div erstelleKarte() {
+    // LESEFORTSCHRITT ANZEIGEN
+    private void zeigeFortschritt(Div karte, User benutzer, Lesechallenge challenge) {
+        try {
+            if (challenge.getTyp() == ChallengeTyp.TAEGLICHE_CHALLENGE) {
+                var statistik = challengeService.berechneTaeglicheStatistik(
+                        benutzer.getId(), challenge);
+                karte.add(new Paragraph("Tagesziel erreicht an "
+                        + statistik.erfolgreicheTage() + " von "
+                        + statistik.vergangeneTage() + " vergangenen Tagen."));
+                return;
+            }
 
+            var statistik = challengeService.berechneStatistik(benutzer, challenge);
+            int ziel = challenge.getZielWert();
+            int gelesen = statistik.geleseneBuecher() == null
+                    ? 0 : statistik.geleseneBuecher();
+            int prozent = ziel <= 0 ? 0 : (int) Math.min(100,
+                    (100L * gelesen) / ziel);
+
+            Span stand = new Span("Fortschritt: " + gelesen + " / " + ziel
+                    + " Bücher (" + prozent + " %)");
+            stand.getStyle().set("display", "block").set("margin-top", "12px");
+
+            Div hintergrund = new Div();
+            hintergrund.setWidthFull();
+            hintergrund.setHeight("10px");
+            hintergrund.getStyle()
+                    .set("background", "var(--readly-rahmen)")
+                    .set("border-radius", "8px")
+                    .set("overflow", "hidden");
+
+            Div fortschritt = new Div();
+            fortschritt.setWidth(prozent + "%");
+            fortschritt.setHeight("100%");
+            fortschritt.getStyle().set("background", "var(--readly-primaer)");
+            hintergrund.add(fortschritt);
+            karte.add(stand, hintergrund);
+        } catch (RuntimeException exception) {
+            karte.add(new Paragraph("Fortschritt momentan nicht verfügbar."));
+        }
+    }
+
+    // BELOHNUNGEN UND ABZEICHEN ANZEIGEN
+    private void ladeErfolge(User benutzer) {
+        try {
+            Long benutzerId = benutzer.getId();
+            List<ChallengeBelohnung> belohnungen =
+                    belohnungService.findeBelohnungen(benutzerId);
+
+            int punkte = belohnungService.berechneGesamtpunkte(benutzerId);
+            long anzahlAbzeichen = belohnungService.zaehleAbzeichen(benutzerId);
+
+            Div uebersicht = erstelleKarte();
+            H3 titel = new H3("Meine Erfolge");
+            titel.getStyle()
+                    .set("font-family", "var(--readly-schrift-ueberschrift)")
+                    .set("margin-top", "0");
+            uebersicht.add(titel,
+                    new Paragraph("Gesammelte Punkte: " + punkte),
+                    new Paragraph("Erhaltene Abzeichen: " + anzahlAbzeichen));
+            inhalt.add(uebersicht);
+
+            Div abzeichenKarte = erstelleKarte();
+            H3 abzeichenTitel = new H3("Meine Abzeichen");
+            abzeichenTitel.getStyle()
+                    .set("font-family", "var(--readly-schrift-ueberschrift)")
+                    .set("margin-top", "0");
+            abzeichenKarte.add(abzeichenTitel);
+
+            Div abzeichenRaster = new Div();
+            abzeichenRaster.setWidthFull();
+            abzeichenRaster.getStyle()
+                    .set("display", "grid")
+                    .set("grid-template-columns", "repeat(auto-fit, minmax(180px, 1fr))")
+                    .set("gap", "16px");
+
+            for (ChallengeBelohnung belohnung : belohnungen) {
+                String name = belohnung.getAbzeichenName();
+                if (name != null && !name.isBlank()) {
+                    abzeichenRaster.add(erstelleAbzeichenKarte(name));
+                }
+            }
+
+            if (abzeichenRaster.getComponentCount() == 0) {
+                Paragraph hinweis = new Paragraph(
+                        "Du hast noch keine Abzeichen erhalten.");
+                hinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
+                abzeichenKarte.add(hinweis);
+            } else {
+                abzeichenKarte.add(abzeichenRaster);
+            }
+            inhalt.add(abzeichenKarte);
+
+            if (belohnungen.isEmpty()) {
+                Paragraph hinweis = new Paragraph(
+                        "Nimm an einer Challenge teil und erreiche ihr Ziel, "
+                                + "um Punkte und Abzeichen zu sammeln!");
+                hinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
+                inhalt.add(hinweis);
+            }
+        } catch (RuntimeException exception) {
+            inhalt.add(new Paragraph(
+                    "Erfolge konnten nicht geladen werden: " + exception.getMessage()));
+        }
+    }
+
+    // EIN ERHALTENES ABZEICHEN ALS KARTE
+    private Div erstelleAbzeichenKarte(String name) {
+        Div karte = new Div();
+        karte.getStyle()
+                .set("background", "var(--readly-hintergrund)")
+                .set("border", "1px solid var(--readly-rahmen)")
+                .set("border-radius", "12px")
+                .set("padding", "20px 12px")
+                .set("display", "flex")
+                .set("flex-direction", "column")
+                .set("align-items", "center")
+                .set("justify-content", "center")
+                .set("text-align", "center")
+                .set("gap", "10px");
+
+        Span symbol = new Span(abzeichenSymbol(name));
+        symbol.getStyle().set("font-size", "2.5rem");
+        symbol.getElement().setAttribute("aria-hidden", "true");
+
+        Span bezeichnung = new Span(name);
+        bezeichnung.getStyle()
+                .set("font-weight", "600")
+                .set("color", "var(--readly-text)");
+
+        Span status = new Span("Freigeschaltet");
+        status.getStyle()
+                .set("font-size", "0.85rem")
+                .set("color", "var(--readly-text-sekundaer)");
+
+        karte.add(symbol, bezeichnung, status);
+        return karte;
+    }
+
+    // SYMBOL PASSEND ZUM ABZEICHENNAMEN
+    private String abzeichenSymbol(String name) {
+        return switch (name) {
+            case "Lesekönig" -> "👑";
+            case "Monatsheld" -> "🌟";
+            case "Leseroutine" -> "📖";
+            default -> "🏅";
+        };
+    }
+
+    private String typBezeichnung(ChallengeTyp typ) {
+        if (typ == null) {
+            return "Lesechallenge";
+        }
+        return switch (typ) {
+            case JAHRESCHALLENGE -> "Jahreschallenge";
+            case MONATSCHALLENGE -> "Monatschallenge";
+            case TAEGLICHE_CHALLENGE -> "Tägliche Challenge";
+        };
+    }
+
+    // READLY-KARTENSTIL
+    private Div erstelleKarte() {
         Div karte = new Div();
         karte.setWidthFull();
-
         karte.getStyle()
                 .set("background", "var(--readly-flaeche)")
-                .set("border",
-                        "1px solid var(--readly-rahmen)")
+                .set("border", "1px solid var(--readly-rahmen)")
                 .set("border-radius", "16px")
                 .set("padding", "24px")
                 .set("box-sizing", "border-box");
-
         return karte;
     }
 }
