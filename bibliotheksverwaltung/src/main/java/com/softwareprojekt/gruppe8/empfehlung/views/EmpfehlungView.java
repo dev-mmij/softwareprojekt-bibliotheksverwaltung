@@ -3,13 +3,20 @@ package com.softwareprojekt.gruppe8.empfehlung.views;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
 import com.softwareprojekt.gruppe8.empfehlung.service.Empfehlungsdaten;
+import com.softwareprojekt.gruppe8.empfehlung.service.GenreAuswahl;
+import com.softwareprojekt.gruppe8.empfehlung.service.LieblingsgenreService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.ClientCallable;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.StyleSheet;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
@@ -33,12 +40,14 @@ import java.util.*;
 public class EmpfehlungView extends VerticalLayout {
 
     private final EmpfehlungService empfehlungService;
+    private final LieblingsgenreService lieblingsgenreService;
     private final Optional<User> benutzer;
     private Div kartenbereich;
     private final Map<Long, List<Empfehlungskarte>> kartenZuBuch = new HashMap<>();
 
-    public EmpfehlungView(EmpfehlungService empfehlungService, AuthenticatedUser authenticatedUser) {
+    public EmpfehlungView(EmpfehlungService empfehlungService, LieblingsgenreService lieblingsgenreService, AuthenticatedUser authenticatedUser) {
         this.empfehlungService = empfehlungService;
+        this.lieblingsgenreService = lieblingsgenreService;
         benutzer = authenticatedUser.get();
         setSizeFull();
         addClassName("empfehlung-view");
@@ -49,21 +58,25 @@ public class EmpfehlungView extends VerticalLayout {
             ueberschrift.addClassName("seiten-titel");
             Paragraph seitenBeschreibung = new Paragraph("Entdecke Bücher, die dir gefallen könnten!");
             seitenBeschreibung.addClassName("seiten-beschreibung");
+            Div seitenkopfText = new Div(ueberschrift, seitenBeschreibung);
+            Button lieblingsgenresAendern = new Button("Lieblingsgenres ändern", new Icon(VaadinIcon.SLIDERS));
+            lieblingsgenresAendern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            lieblingsgenresAendern.addClickListener(e -> oeffneLieblingsgenreAenderung());
+            Div seitenkopf = new Div(seitenkopfText, lieblingsgenresAendern);
+            seitenkopf.addClassName("seitenkopf");
 
             //Karten
             kartenbereich = new Div();
             kartenbereich.addClassName("kartenbereich");
 
             //Hinzufuegen aller Elemente
-            add(ueberschrift, seitenBeschreibung, kartenbereich);
+            add(seitenkopf, kartenbereich);
             setFlexGrow(1, kartenbereich);
 
-            List<Empfehlungsdaten> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
-            if(letzteEmpfehlungen.isEmpty()){
-                ladeNaechsteRunde();
-            }
-            else {
-                zeigeKarten(letzteEmpfehlungen);
+            if (lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get()).isEmpty()) {
+                oeffneLieblingsgenreOnboarding();
+            } else {
+                zeigeEmpfehlungen();
             }
         } else {
             add(new Paragraph("Bitte melde dich an, um Empfehlungen zu sehen."));
@@ -72,9 +85,9 @@ public class EmpfehlungView extends VerticalLayout {
 
     @ClientCallable
     private void ladeNaechsteRunde() {
-        List<Empfehlungsdaten> empfehlungen = empfehlungService.ladeNeueEmpfehlungen(benutzer.get());
+        List<Empfehlungsdaten> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
         if (!empfehlungen.isEmpty()) {
-           zeigeKarten(empfehlungen);
+            zeigeKarten(empfehlungen);
         } else {
             kartenbereich.add(new Paragraph("Keine weiteren Empfehlungen verfügbar."));
         }
@@ -107,6 +120,72 @@ public class EmpfehlungView extends VerticalLayout {
             }
             kartenbereich.add(karte);
             kartenZuBuch.computeIfAbsent(aktuelleEmpfehlung.getBuchId(), id -> new ArrayList<>()).add(karte); //Fuegt die Karte der Map hinzu. Existiert die Liste als Value noch nicht wird diese erzeugt.
+        }
+    }
+
+    private void oeffneLieblingsgenreAenderung() {
+        Dialog genreDialog = new Dialog();
+        List<GenreAuswahl> alleGenres = lieblingsgenreService.alleGenres();
+        Set<Long> ausgewaehlteGenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get());
+        String kopfZeileText = "Lieblingsgenre ändern";
+        String ueberschriftText = "Was liest du gerne?";
+        String beschreibungText = "Wähle mindestens ein Genre. Daraus entstehen deine Empfehlungen. Mit jeder Bewertung"
+                + " werden die Empfehlungen für dich genauer.";
+        String hinweisText = "Du kannst die Auswahl jederzeit ändern. Sie wirkt ab den nächsten Empfehlungen.";
+        String buttonText = "Speichern";
+        LieblingsgenreKarte lieblingsgenreKarte = new LieblingsgenreKarte(
+                alleGenres,
+                ausgewaehlteGenres,
+                kopfZeileText,
+                ueberschriftText,
+                beschreibungText,
+                hinweisText,
+                buttonText,
+                auswahl -> {
+                    lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    genreDialog.close();
+                });
+        lieblingsgenreKarte.addClassName("im-dialog");
+        genreDialog.add(lieblingsgenreKarte);
+        genreDialog.open();
+    }
+
+    private void oeffneLieblingsgenreOnboarding() {
+        Dialog genreDialog = new Dialog();
+        List<GenreAuswahl> alleGenres = lieblingsgenreService.alleGenres();
+        Set<Long> ausgewaehlteGenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get());
+        String kopfZeileText = "Lieblingsgenre auswählen";
+        String ueberschriftText = "Was liest du gerne?";
+        String beschreibungText = "Wähle mindestens ein Genre. Daraus entstehen deine Empfehlungen. Mit jeder Bewertung"
+                + " werden die Empfehlungen für dich genauer.";
+        String hinweisText = "Du kannst die Auswahl jederzeit ändern. Sie wirkt ab den nächsten Empfehlungen.";
+        String buttonText = "Los geht's";
+        LieblingsgenreKarte lieblingsgenreKarte = new LieblingsgenreKarte(
+                alleGenres,
+                ausgewaehlteGenres,
+                kopfZeileText,
+                ueberschriftText,
+                beschreibungText,
+                hinweisText,
+                buttonText,
+                auswahl -> {
+                    lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    genreDialog.close();
+                    zeigeEmpfehlungen();
+                });
+        lieblingsgenreKarte.addClassName("im-dialog");
+        genreDialog.setCloseOnEsc(false);
+        genreDialog.setCloseOnOutsideClick(false);
+        genreDialog.add(lieblingsgenreKarte);
+        genreDialog.open();
+    }
+
+    private void zeigeEmpfehlungen() {
+        List<Empfehlungsdaten> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
+        if (letzteEmpfehlungen.isEmpty()) {
+            ladeNaechsteRunde();
+        } else {
+            zeigeKarten(letzteEmpfehlungen);
         }
     }
 }

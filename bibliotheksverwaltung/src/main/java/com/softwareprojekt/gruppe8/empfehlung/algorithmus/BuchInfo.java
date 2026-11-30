@@ -9,5 +9,5 @@ import java.util.Map;
  * @author Niklas Prell
  */
 
-public record BuchInfo(Long buchId, String titel, Map<Long, String> genres, Map<Long, String> autoren) {
+public record BuchInfo(Long id, String titel, Map<Long, String> genres, Map<Long, String> autoren) {
 }

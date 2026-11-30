@@ -28,10 +28,10 @@ public class Interessenprofil {
         for (BuchInfo buch : input.alleBuecher()) {
             double genreWert;
             double autorWert;
-            if (input.verlauf().hatFeedback(buch.buchId(), Feedback.LIKE)) {
+            if (input.verlauf().hatFeedback(buch.id(), Feedback.LIKE)) {
                 genreWert = parameterWerte.get(EmpfehlungsparameterDefinition.DAUMEN_HOCH_GENRE);
                 autorWert = parameterWerte.get(EmpfehlungsparameterDefinition.DAUMEN_HOCH_AUTOR);
-            } else if (input.verlauf().hatFeedback(buch.buchId(), Feedback.DISLIKE)) {
+            } else if (input.verlauf().hatFeedback(buch.id(), Feedback.DISLIKE)) {
                 genreWert = -(parameterWerte.get(EmpfehlungsparameterDefinition.DAUMEN_RUNTER_GENRE));
                 autorWert = -(parameterWerte.get(EmpfehlungsparameterDefinition.DAUMEN_RUNTER_AUTOR));
             } else {

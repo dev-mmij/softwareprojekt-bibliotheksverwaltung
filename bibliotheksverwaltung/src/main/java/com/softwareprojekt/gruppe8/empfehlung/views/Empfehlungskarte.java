@@ -32,7 +32,7 @@ public class Empfehlungskarte extends Div {
         explorationTag.addClassName("exploration-tag");
         explorationTag.setVisible(empfehlungsdaten.istExploration());
 
-        Div buchCover = new Div();
+        Image buchCover = new Image(empfehlungsdaten.getBuchCoverUrl(), "Buchcover");
         buchCover.addClassName("buch-cover");
 
         H4 buchTitel = new H4(empfehlungsdaten.getBuchTitel());

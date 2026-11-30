@@ -6,6 +6,7 @@ import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsparameterRep
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -41,5 +42,13 @@ public class EmpfehlungsparameterService {
                 empfehlungsparameterRepository.save(new Empfehlungsparameter(definition));
             }
         }
+    }
+
+    public Map<EmpfehlungsparameterDefinition, Double> getAktuelleWerte() {
+        Map<EmpfehlungsparameterDefinition, Double> parameter = new HashMap<>();
+        for (Empfehlungsparameter empfehlungsparameter : empfehlungsparameterRepository.findAll()) {
+            parameter.put(empfehlungsparameter.getDefinition(), empfehlungsparameter.getWert());
+        }
+        return parameter;
     }
 }
