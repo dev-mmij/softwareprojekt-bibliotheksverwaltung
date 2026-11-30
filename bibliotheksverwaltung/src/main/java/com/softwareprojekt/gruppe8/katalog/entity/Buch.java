@@ -43,9 +43,21 @@ public class Buch {
 
     public Buch() {}
 
-    // Getter & Setter (evtl. doch setID())
+    // Getter & Setter 
+    public String getCoverUrl() {
+        if (this.isbn == null || this.isbn.isBlank()) {
+            return "/images/cover-placeholder.png"; // Fallback, falls keine ISBN vorhanden
+        }
+        String cleanIsbn = this.isbn.replaceAll("[^0-9Xx]", "");
+        return "https://covers.openlibrary.org/b/isbn/" + cleanIsbn + "-L.jpg?default=false"; //ohne default=false wird ein Platzhalterbild von OpenLibrary angezeigt, wenn kein Cover gefunden wurde
+    }
+
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getTitel() {

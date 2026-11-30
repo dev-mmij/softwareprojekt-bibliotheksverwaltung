@@ -25,7 +25,7 @@ public class WunschlisteService {
         this.bibliothekService = bibliothekService;
     }
 
-    // ---------- Lesen ----------
+    //Lesen
 
     @Transactional(readOnly = true)
     public List<Wunschlisteneintrag> getWunschliste(User benutzer) {
@@ -37,7 +37,7 @@ public class WunschlisteService {
         return wunschlisteRepository.existsByBenutzerAndBuch(benutzer, buch);
     }
 
-    // ---------- Hinzufuegen / Entfernen ----------
+    //Hinzufuegen / Entfernen
 
     public Wunschlisteneintrag buchHinzufuegen(User benutzer, Buch buch) {
         if (bibliothekService.istInBibliothek(benutzer, buch)) {
@@ -59,16 +59,16 @@ public class WunschlisteService {
         wunschlisteRepository.delete(wunsch);
     }
 
-    // ---------- In Bibliothek uebernehmen ----------
+    //In Bibliothek uebernehmen
 
-    /** Buch wurde gekauft/geschenkt: von der Wunschliste in die Bibliothek. */
+    //Buch wurde gekauft/geschenkt: von der Wunschliste in die Bibliothek
     public Bibliothekseintrag inBibliothekUebernehmen(User benutzer, Long wunschId, Lesestatus lesestatus) {
         Wunschlisteneintrag wunsch = wunschDesBenutzersLaden(benutzer, wunschId);
         // buchHinzufuegen entfernt den Wunsch automatisch von der Wunschliste
         return bibliothekService.buchHinzufuegen(benutzer, wunsch.getBuch(), lesestatus);
     }
 
-    // ---------- Hilfsmethoden ----------
+    //Hilfsmethoden
 
     private Wunschlisteneintrag wunschDesBenutzersLaden(User benutzer, Long wunschId) {
         Wunschlisteneintrag wunsch = wunschlisteRepository.findById(wunschId)
