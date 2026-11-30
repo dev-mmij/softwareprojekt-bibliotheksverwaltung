@@ -36,10 +36,10 @@ public class Empfehlungsalgorithmus {
         List<Kandidat> eventuelleKandidaten = new ArrayList<>();
         int mindestabstand = parameter.get(EmpfehlungsparameterDefinition.MINDESTABSTAND_WIEDERHOLUNG).intValue();
         for (BuchInfo buch : input.alleBuecher()) {
-            if (!input.ausgeschlosseneBuchIds().contains(buch.buchId()) && !verlauf.hatFeedback(buch.buchId(), Feedback.DISLIKE)) {
+            if (!input.ausgeschlosseneBuchIds().contains(buch.id()) && !verlauf.hatFeedback(buch.id(), Feedback.DISLIKE)) {
                 Kandidatenklasse klasse = bestimmeKlasse(buch, verlauf);
                 Kandidat kandidat = new Kandidat(buch, klasse, berechneEmpfehlungScore(buch, klasse, profil, parameter));
-                if (!verlauf.wurdeKuerzlichEmpfohlen(buch.buchId(), input.naechstePosition(), mindestabstand)) {
+                if (!verlauf.wurdeKuerzlichEmpfohlen(buch.id(), input.naechstePosition(), mindestabstand)) {
                     kandidaten.add(kandidat);
                 } else {
                     eventuelleKandidaten.add(kandidat);
@@ -48,7 +48,7 @@ public class Empfehlungsalgorithmus {
         }
         if (kandidaten.size() < KARTEN_PRO_RUNDE) {
             int fehlendeAnzahlAnBuechern = KARTEN_PRO_RUNDE - kandidaten.size();
-            eventuelleKandidaten.sort(Comparator.comparingInt(kandidat -> verlauf.letztePosition(kandidat.buch().buchId())));
+            eventuelleKandidaten.sort(Comparator.comparingInt(kandidat -> verlauf.letztePosition(kandidat.buch().id())));
             for (Kandidat fallbackKandidat : eventuelleKandidaten) {
                 if(fehlendeAnzahlAnBuechern <= 0){
                     break;
@@ -64,9 +64,9 @@ public class Empfehlungsalgorithmus {
      * Ordnet ein Buch anhand seines Verlaufs einer Kandidatenklasse zu.
      */
     private Kandidatenklasse bestimmeKlasse(BuchInfo buch, Verlauf verlauf) {
-        if (!verlauf.wurdeEmpfohlen(buch.buchId())) {
+        if (!verlauf.wurdeEmpfohlen(buch.id())) {
             return Kandidatenklasse.NEU;
-        } else if (verlauf.hatFeedback(buch.buchId(), Feedback.LIKE)) {
+        } else if (verlauf.hatFeedback(buch.id(), Feedback.LIKE)) {
             return Kandidatenklasse.GELIKED;
         } else {
             return Kandidatenklasse.UEBERSPRUNGEN;
@@ -114,7 +114,7 @@ public class Empfehlungsalgorithmus {
             if (kandidat == null) {
                 kandidat = sortierteKandidaten.removeFirst();
             }
-            Vorschlag vorschlag = new Vorschlag(kandidat.buch().buchId(), naechstePosition + empfehlung - 1,
+            Vorschlag vorschlag = new Vorschlag(kandidat.buch().id(), naechstePosition + empfehlung - 1,
                     kandidat.empfehlungScore(), "", istExploration);
             vorschlaege.add(vorschlag);
         }

@@ -1,4 +1,4 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
-public record GenreAuswahl(Long genreId, String genreBezeichnung) {
+public record GenreAuswahl(Long id, String bezeichnung) {
 }
