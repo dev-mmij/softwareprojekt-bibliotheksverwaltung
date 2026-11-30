@@ -44,7 +44,6 @@ import java.util.stream.Collectors;
 @PermitAll
 public class KatalogView extends VerticalLayout {
 
-    private final BuchService buchService;
     private final List<Buch> alleBuecher;
 
     private final TextField searchField = new TextField();
@@ -59,7 +58,6 @@ public class KatalogView extends VerticalLayout {
     private final VerticalLayout cardsContainer = new VerticalLayout();
 
     public KatalogView(BuchService buchService) {
-        this.buchService = buchService;
         this.alleBuecher = buchService.searchByTitel("");
 
         setSizeFull();
