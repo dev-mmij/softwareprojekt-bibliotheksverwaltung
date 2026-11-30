@@ -54,11 +54,9 @@ public class ReadlistView extends VerticalLayout {
         setSizeFull();
         configureGrid();
 
-        Paragraph erklaerung = new Paragraph("Mit den Pfeilen legst du fest, was du als Nächstes liest.");
-        erklaerung.getStyle().set("color", "var(--readly-text-sekundaer)");
         leerHinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
 
-        add(createKopfzeile(), erklaerung, leerHinweis, grid);
+        add(createKopfzeile(), leerHinweis, grid);
 
         updateList();
     }

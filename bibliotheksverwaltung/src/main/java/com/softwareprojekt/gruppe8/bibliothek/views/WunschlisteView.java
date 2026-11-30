@@ -66,12 +66,9 @@ public class WunschlisteView extends VerticalLayout {
         setSizeFull();
         configureGrid();
 
-        Paragraph erklaerung = new Paragraph(
-                "Bücher, die du dir merken möchtest, aber noch nicht besitzt. Hast du eines bekommen, übernimm es in deine Bibliothek.");
-        erklaerung.getStyle().set("color", "var(--readly-text-sekundaer)");
         leerHinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
 
-        add(createKopfzeile(), erklaerung, leerHinweis, grid);
+        add(createKopfzeile(), leerHinweis, grid);
 
         updateList();
     }
