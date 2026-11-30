@@ -1,0 +1,89 @@
+lieblingsgenre-karte {
+    max-width: 760px;
+    margin: var(--lumo-space-xl) auto 0;
+    padding: var(--lumo-space-xl);
+    box-sizing: border-box;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(43, 36, 32, 0.08);
+}
+
+.lieblingsgenre-karte .kopfzeile {
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--readly-text-sekundaer);
+}
+
+.lieblingsgenre-karte .ueberschrift {
+    margin: var(--lumo-space-s) 0;
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.lieblingsgenre-karte .beschreibung {
+    margin: 0 0 var(--lumo-space-l);
+    color: var(--readly-text-sekundaer);
+    line-height: 1.6;
+}
+
+.lieblingsgenre-auswahl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+}
+
+.lieblingsgenre-auswahl .genre-chip {
+    margin: 0;
+    height: 40px;
+    padding: 0 var(--lumo-space-l);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 8px;
+    background: var(--readly-flaeche);
+    color: var(--readly-text);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.lieblingsgenre-auswahl .genre-chip:hover {
+    background: var(--readly-hintergrund);
+}
+
+.lieblingsgenre-auswahl .genre-chip.ausgewaehlt {
+    background: var(--readly-primaer);
+    border-color: var(--readly-primaer);
+    color: white;
+}
+
+.lieblingsgenre-karte hr {
+    margin: var(--lumo-space-l) 0;
+    border: none;
+    border-top: 1px solid var(--readly-rahmen);
+}
+
+.lieblingsgenre-karte .fusszeile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lumo-space-m);
+}
+
+.lieblingsgenre-karte .zaehler {
+    display: block;
+    font-weight: 600;
+}
+
+.lieblingsgenre-karte .hinweis {
+    display: block;
+    margin-top: var(--lumo-space-xs);
+    font-size: var(--lumo-font-size-xs);
+    color: var(--readly-text-sekundaer);
+}
+
+.lieblingsgenre-karte .fusszeile vaadin-button[disabled] {
+    background: var(--readly-rahmen);
+    color: var(--readly-text-sekundaer);
+}
