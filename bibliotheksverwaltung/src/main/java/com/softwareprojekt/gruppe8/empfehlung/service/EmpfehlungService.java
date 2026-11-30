@@ -33,7 +33,7 @@ public class EmpfehlungService {
                              LieblingsgenreService lieblingsgenreService, BegruendungsFormulierer begruendungsFormulierer) {
         this.buchRepository = buchRepository;
         this.empfehlungRepository = empfehlungRepository;
-        this.empfehlungsparameterService= empfehlungsparameterService;
+        this.empfehlungsparameterService = empfehlungsparameterService;
         this.lieblingsgenreService = lieblingsgenreService;
         this.begruendungsFormulierer = begruendungsFormulierer;
         algorithmus = new Empfehlungsalgorithmus(new Random());
@@ -55,7 +55,7 @@ public class EmpfehlungService {
                 naechstePosition);
 
         List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, empfehlungsparameterService.getAktuelleWerte());
-        List<Empfehlung> empfehlungen = speichereVorschlaege(benutzer, verlauf, buecherNachId,  empfehlungsvorschlaege);
+        List<Empfehlung> empfehlungen = speichereVorschlaege(benutzer, verlauf, buecherNachId, empfehlungsvorschlaege);
         return empfehlungen.stream().map(this::zuEmpfehlungsdaten).toList();
     }
 

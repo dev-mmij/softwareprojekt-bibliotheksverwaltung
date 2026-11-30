@@ -37,12 +37,12 @@ public class Empfehlungskarte extends Div {
         Div buchCover = new Div();
         buchCover.addClassName("buch-cover");
         String coverUrl = empfehlungsdaten.getBuchCoverUrl();
-        if(coverUrl != null && !coverUrl.isBlank()) {
+        if (coverUrl != null && !coverUrl.isBlank()) {
             Image farbflaeche = new Image(coverUrl, "");
             farbflaeche.addClassName("cover-farbflaeche");
             Image cover = new Image(empfehlungsdaten.getBuchCoverUrl(), "Cover von " + empfehlungsdaten.getBuchTitel());
             cover.addClassName("cover-bild");
-            cover.getElement().addEventListener("error", event-> {
+            cover.getElement().addEventListener("error", event -> {
                 cover.setSrc(PLATZHALTER_COVER);
                 farbflaeche.setSrc(PLATZHALTER_COVER);
             });
