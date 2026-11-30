@@ -23,7 +23,7 @@ public class RegalService {
         this.bibliothekService = bibliothekService;
     }
 
-    // ---------- Lesen ----------
+    //Lesen
 
     @Transactional(readOnly = true)
     public List<Regal> getRegale(User benutzer) {
@@ -38,7 +38,7 @@ public class RegalService {
         return regal;
     }
 
-    // ---------- Regal verwalten ----------
+    //Regal verwalten
 
     public Regal regalAnlegen(User benutzer, String name, String beschreibung) {
         String bereinigterName = namepruefen(name);
@@ -70,12 +70,12 @@ public class RegalService {
 
     public void regalLoeschen(User benutzer, Long regalId) {
         Regal regal = regalDesBenutzersLaden(benutzer, regalId);
-        // Die Zuordnungen in regal_eintrag loescht Hibernate automatisch mit,
-        // die Buecher selbst bleiben in der Bibliothek.
+        // Die Zuordnungen in regal_eintrag löscht Hibernate automatisch mit,
+        // die Bücher selbst bleiben in der Bibliothek.
         regalRepository.delete(regal);
     }
 
-    // ---------- Buecher einsortieren ----------
+    //Buecher einsortieren
 
     public void buchHinzufuegen(User benutzer, Long regalId, Long eintragId) {
         Regal regal = regalDesBenutzersLaden(benutzer, regalId);
@@ -89,7 +89,7 @@ public class RegalService {
         regal.getEintraege().remove(eintrag);
     }
 
-    /** Fuer den Dialog "Buch verwalten": legt fest, in welchen Regalen ein Buch steht. */
+    //Für den Dialog "Buch verwalten": legt fest, in welchen Regalen ein Buch steht
     public void regalZuordnungSetzen(User benutzer, Long eintragId, Set<Long> regalIds) {
         Bibliothekseintrag eintrag = bibliothekService.eintragDesBenutzersLaden(benutzer, eintragId);
         for (Regal regal : regalRepository.findByBenutzerOrderByNameAsc(benutzer)) {
@@ -101,7 +101,7 @@ public class RegalService {
         }
     }
 
-    // ---------- Hilfsmethoden ----------
+    //Hilfsmethoden
 
     private Regal regalDesBenutzersLaden(User benutzer, Long regalId) {
         Regal regal = regalRepository.findById(regalId)
