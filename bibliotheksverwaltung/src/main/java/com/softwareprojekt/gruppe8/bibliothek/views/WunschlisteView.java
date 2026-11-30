@@ -1,6 +1,5 @@
 package com.softwareprojekt.gruppe8.bibliothek.views;
 
-import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Wunschlisteneintrag;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
