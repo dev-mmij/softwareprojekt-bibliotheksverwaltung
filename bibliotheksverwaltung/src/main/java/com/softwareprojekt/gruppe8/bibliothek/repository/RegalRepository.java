@@ -12,11 +12,11 @@ import java.util.Optional;
 
 public interface RegalRepository extends JpaRepository<Regal, Long> {
 
-    // Regal-Uebersicht: Eintraege und Buecher gleich mitladen (fuer Anzahl und Cover)
+    // Regal-Übersicht: Einträge und Bücher mitladen
     @EntityGraph(attributePaths = {"eintraege", "eintraege.buch"})
     List<Regal> findByBenutzerOrderByNameAsc(User benutzer);
 
-    // Regal-Detailansicht: zusaetzlich die Autoren
+    // Regal-Detailansicht: zusätzlich die Autoren
     @EntityGraph(attributePaths = {"eintraege", "eintraege.buch", "eintraege.buch.autoren"})
     Optional<Regal> findWithEintraegeById(Long id);
 

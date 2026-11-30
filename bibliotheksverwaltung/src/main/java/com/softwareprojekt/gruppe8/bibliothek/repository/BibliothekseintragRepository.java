@@ -14,7 +14,7 @@ import java.util.Optional;
 
 public interface BibliothekseintragRepository extends JpaRepository<Bibliothekseintrag, Long> {
 
-    // alle Buecher eines Benutzers - Buch und Autoren werden gleich mitgeladen
+    // alle Buecher eines Benutzers - Buch und Autoren werden mitgeladen
     @EntityGraph(attributePaths = {"buch", "buch.autoren"})
     List<Bibliothekseintrag> findByBenutzer(User benutzer);
 

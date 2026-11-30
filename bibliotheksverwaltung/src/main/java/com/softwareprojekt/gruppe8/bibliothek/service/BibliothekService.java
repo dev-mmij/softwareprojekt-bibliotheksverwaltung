@@ -33,7 +33,7 @@ public class BibliothekService {
         this.wunschlisteRepository = wunschlisteRepository;
     }
 
-    // ---------- Lesen ----------
+    //Lesen
 
     @Transactional(readOnly = true)
     public List<Bibliothekseintrag> getBibliothek(User benutzer) {
@@ -51,7 +51,7 @@ public class BibliothekService {
         return eintragRepository.existsByBenutzerAndBuch(benutzer, buch);
     }
 
-    // ---------- Hinzufuegen ----------
+    //Hinzufuegen
 
     public Bibliothekseintrag buchHinzufuegen(User benutzer, Buch buch, Lesestatus lesestatus) {
         if (eintragRepository.existsByBenutzerAndBuch(benutzer, buch)) {
@@ -70,7 +70,7 @@ public class BibliothekService {
         return eintragRepository.save(eintrag);
     }
 
-    // ---------- Lesestatus ----------
+    //Lesestatus
 
     public Bibliothekseintrag lesestatusAendern(User benutzer, Long eintragId, Lesestatus neuerStatus) {
         Bibliothekseintrag eintrag = eintragDesBenutzersLaden(benutzer, eintragId);
@@ -83,14 +83,14 @@ public class BibliothekService {
         statusAnwenden(eintrag, neuerStatus);
         Bibliothekseintrag gespeichert = eintragRepository.save(eintrag);
 
-        // Wenn ein Buch die Readlist verlaesst, Luecken in der Reihenfolge schliessen
+        // Wenn ein Buch die Readlist verlässt, Lücken in der Reihenfolge schliessen
         if (alterStatus == Lesestatus.MOECHTE_ICH_LESEN) {
             readlistNeuNummerieren(benutzer);
         }
         return gespeichert;
     }
 
-    // ---------- Readlist-Reihenfolge ----------
+    //Readlist-Reihenfolge
 
     public void readlistReihenfolgeAendern(User benutzer, List<Long> eintragIdsInNeuerReihenfolge) {
         List<Bibliothekseintrag> readlist = getReadlist(benutzer);
@@ -107,7 +107,7 @@ public class BibliothekService {
         }
     }
 
-    // ---------- Entfernen ----------
+    //Entfernen
 
     public void buchEntfernen(User benutzer, Long eintragId) {
         Bibliothekseintrag eintrag = eintragDesBenutzersLaden(benutzer, eintragId);
@@ -125,7 +125,7 @@ public class BibliothekService {
         }
     }
 
-    // ---------- Hilfsmethoden ----------
+    //Hilfsmethoden
 
     public Bibliothekseintrag eintragDesBenutzersLaden(User benutzer, Long eintragId) {
         Bibliothekseintrag eintrag = eintragRepository.findById(eintragId)
@@ -137,11 +137,11 @@ public class BibliothekService {
         return eintrag;
     }
 
-    /** Setzt den Status und alles, was automatisch dazugehoert (Daten, Readlist-Position). */
+    //Setzt den Status und alles, was automatisch dazugehoert (Daten, Readlist-Position)
     private void statusAnwenden(Bibliothekseintrag eintrag, Lesestatus neuerStatus) {
         LocalDate heute = LocalDate.now();
 
-        // Position berechnen, BEVOR der neue Status gesetzt wird (sonst zaehlt sich der Eintrag selbst mit)
+        // Position berechnen, BEVOR der neue Status gesetzt wird (sonst zählt sich der Eintrag selbst mit)
         Integer neuePosition = null;
         if (neuerStatus == Lesestatus.MOECHTE_ICH_LESEN) {
             long anzahl = eintragRepository.countByBenutzerAndLesestatus(
