@@ -24,7 +24,6 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
-import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -38,7 +37,6 @@ import java.util.stream.Stream;
 
 @PageTitle("Meine Wunschliste")
 @Route(value = "wunschliste", layout = MainLayout.class)
-@Menu(title = "Meine Wunschliste", order = 203)
 @PermitAll
 public class WunschlisteView extends VerticalLayout {
 
@@ -76,7 +74,7 @@ public class WunschlisteView extends VerticalLayout {
     //Aufbau der Seite
 
     private HorizontalLayout createKopfzeile() {
-        H2 titel = new H2("Meine Wunschliste");
+        H2 titel = new H2("Wunschliste");
         anzahl.getStyle().set("color", "var(--readly-text-sekundaer)");
 
         Button hinzufuegen = new Button("Buch hinzufügen", VaadinIcon.PLUS.create(), event -> oeffneHinzufuegenDialog());
@@ -106,6 +104,7 @@ public class WunschlisteView extends VerticalLayout {
                 .setComparator(Wunschlisteneintrag::getHinzugefuegtAm);
 
         grid.addComponentColumn(wunsch -> {
+            // wenn man das Buch gekauft oder geschenkt bekommen hat
             Button uebernehmen = new Button("In Bibliothek übernehmen", VaadinIcon.CHECK.create(),
                     event -> oeffneUebernehmenDialog(wunsch));
             uebernehmen.addThemeVariants(ButtonVariant.LUMO_SMALL);
@@ -204,7 +203,8 @@ public class WunschlisteView extends VerticalLayout {
         statusAuswahl.setItemLabelGenerator(status -> status != null ? status.getAnzeigename() : "Ohne Status");
         statusAuswahl.setEmptySelectionAllowed(true);
         statusAuswahl.setEmptySelectionCaption("Ohne Status");
-        statusAuswahl.setValue(Lesestatus.MOECHTE_ICH_LESEN);
+        statusAuswahl.setValue(Lesestatus.MOECHTE_ICH_LESEN); // meistens will man ein gewünschtes Buch auch lesen,
+        // deshalb ist das vorausgewählt
         statusAuswahl.setWidthFull();
 
         VerticalLayout inhalt = new VerticalLayout(text, statusAuswahl);

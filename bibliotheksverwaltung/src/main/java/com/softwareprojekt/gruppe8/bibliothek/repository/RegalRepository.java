@@ -20,5 +20,6 @@ public interface RegalRepository extends JpaRepository<Regal, Long> {
     @EntityGraph(attributePaths = {"eintraege", "eintraege.buch", "eintraege.buch.autoren"})
     Optional<Regal> findWithEintraegeById(Long id);
 
+    // prüft ob es den Regalnamen schon gibt, Groß- und Kleinschreibung egal
     boolean existsByBenutzerAndNameIgnoreCase(User benutzer, String name);
 }

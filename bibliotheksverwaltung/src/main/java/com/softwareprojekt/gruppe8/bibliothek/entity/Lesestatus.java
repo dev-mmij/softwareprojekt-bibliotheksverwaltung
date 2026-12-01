@@ -1,5 +1,6 @@
 package com.softwareprojekt.gruppe8.bibliothek.entity;
 
+// die 4 Status die ein Buch haben kann. Ohne Status ist es einfach null
 public enum Lesestatus {
 
     MOECHTE_ICH_LESEN("Möchte ich lesen"),

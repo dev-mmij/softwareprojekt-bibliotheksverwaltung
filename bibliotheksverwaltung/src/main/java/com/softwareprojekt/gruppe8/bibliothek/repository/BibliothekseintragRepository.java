@@ -12,9 +12,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
+// Spring baut die SQL-Abfragen automatisch aus den Methodennamen
 public interface BibliothekseintragRepository extends JpaRepository<Bibliothekseintrag, Long> {
 
-    // alle Buecher eines Benutzers - Buch und Autoren werden mitgeladen
+    // alle Bücher eines Benutzers - Buch und Autoren werden mitgeladen
     @EntityGraph(attributePaths = {"buch", "buch.autoren"})
     List<Bibliothekseintrag> findByBenutzer(User benutzer);
 
@@ -26,5 +27,6 @@ public interface BibliothekseintragRepository extends JpaRepository<Bibliothekse
 
     boolean existsByBenutzerAndBuch(User benutzer, Buch buch);
 
+    // brauche ich um die nächste freie Position auf der Readlist zu berechnen
     long countByBenutzerAndLesestatus(User benutzer, Lesestatus lesestatus);
 }

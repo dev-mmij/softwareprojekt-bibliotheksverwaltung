@@ -65,6 +65,7 @@ public class RegalService {
 
         regal.setName(bereinigterName);
         regal.setBeschreibung(beschreibung);
+        // kein save() nötig, das Regal ist schon in der DB und Hibernate speichert die Änderung selbst
         return regal;
     }
 
@@ -92,6 +93,7 @@ public class RegalService {
     //Für den Dialog "Buch verwalten": legt fest, in welchen Regalen ein Buch steht
     public void regalZuordnungSetzen(User benutzer, Long eintragId, Set<Long> regalIds) {
         Bibliothekseintrag eintrag = bibliothekService.eintragDesBenutzersLaden(benutzer, eintragId);
+        // alle Regale durchgehen: angehakt = Buch rein, nicht angehakt = Buch raus
         for (Regal regal : regalRepository.findByBenutzerOrderByNameAsc(benutzer)) {
             if (regalIds.contains(regal.getId())) {
                 regal.getEintraege().add(eintrag);
@@ -115,7 +117,7 @@ public class RegalService {
             throw new IllegalStateException("Dieses Regal gehoert nicht dir.");
         }
     }
-
+    // leerer Name ist nicht erlaubt, Leerzeichen vorne und hinten werden entfernt
     private String namepruefen(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Das Regal braucht einen Namen.");

@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.Optional;
 
 public interface BuchRepository extends JpaRepository<Buch, Long> {
-
+    @EntityGraph(attributePaths = {"autoren", "genres", "verlag"})
     Optional<Buch> findByIsbn(String isbn);
 
     List<Buch> findByTitelContainingIgnoreCase(String titelFragment);
 
-    // Lädt Buch inklusive Verlag, Autoren und Genres direkt mit (verhindert LazyInitializationException in Vaadin)
+    // Lädt Buch inklusive Verlag, Autoren und Genres direkt mit
     @EntityGraph(attributePaths = {"verlag", "autoren", "genres"})
     List<Buch> findAll();
 
