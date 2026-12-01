@@ -10,6 +10,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -35,8 +36,10 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.component.UI;
 import jakarta.annotation.security.PermitAll;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
+
 
 import java.util.Comparator;
 import java.util.List;
@@ -500,21 +503,7 @@ public class KatalogView extends VerticalLayout {
     }
 
     private void openBookDetails(Buch buch) {
-        Dialog dialog = new Dialog();
-        dialog.setHeaderTitle(buch.getTitel());
-
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(false);
-        content.add(
-            new Span("ISBN: " + (buch.getIsbn() != null ? buch.getIsbn() : "-")),
-            new Span("Verlag: " + (buch.getVerlag() != null ? buch.getVerlag().getName() : "-")),
-            new Span("Seitenzahl: " + (buch.getSeitenzahl() != null ? buch.getSeitenzahl() : "-"))
-        );
-
-        Button closeBtn = new Button("Schließen", e -> dialog.close());
-        dialog.getFooter().add(closeBtn);
-        dialog.add(content);
-        dialog.open();
+        UI.getCurrent().navigate(BuchDetailsView.class, buch.getId());
     }
 
     private Hr createDivider() {
