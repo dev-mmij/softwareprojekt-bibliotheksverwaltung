@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.service;
 
 import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeBelohnung;
@@ -14,16 +16,14 @@ public class BelohnungService {
 
     private final ChallengeBelohnungRepository belohnungRepository;
 
-    // Constructor Injection
+    // Initialisiert BelohnungService.
     public BelohnungService(
             ChallengeBelohnungRepository belohnungRepository) {
 
         this.belohnungRepository = belohnungRepository;
     }
 
-// =====================================================
-// 1. ALLE BELOHNUNGEN EINES BENUTZERS
-// =====================================================
+    // Alle Belohnungen
 
     @Transactional(readOnly = true)
     public List<ChallengeBelohnung> findeBelohnungen(
@@ -35,9 +35,7 @@ public class BelohnungService {
                 .findByBenutzerId(benutzerId);
     }
 
-// =====================================================
-// 2. PRÜFEN, OB EINE BELOHNUNG EXISTIERT
-// =====================================================
+// Prüft ob eine Belohnung schon vorhanden ist
 
     @Transactional(readOnly = true)
     public boolean hatBelohnungErhalten(
@@ -59,10 +57,7 @@ public class BelohnungService {
                 );
     }
 
-// =====================================================
-// 3. GESAMTPUNKTE BERECHNEN
-// =====================================================
-
+    // Gesamtpunkte berechnen
     @Transactional(readOnly = true)
     public int berechneGesamtpunkte(Long benutzerId) {
 
@@ -80,9 +75,6 @@ public class BelohnungService {
                 .sum();
     }
 
-// =====================================================
-// 4. ANZAHL DER ABZEICHEN
-// =====================================================
 
     @Transactional(readOnly = true)
     public long zaehleAbzeichen(Long benutzerId) {
@@ -99,9 +91,6 @@ public class BelohnungService {
                 .count();
     }
 
-// =====================================================
-// 5. BELOHNUNGEN EINER CHALLENGE
-// =====================================================
 
     @Transactional(readOnly = true)
     public List<ChallengeBelohnung> findeChallengeBelohnungen(
@@ -117,9 +106,6 @@ public class BelohnungService {
                 .findByLesechallenge_Id(challengeId);
     }
 
-// =====================================================
-// 6. EINGABEN PRÜFEN
-// =====================================================
 
     private void pruefeBenutzerId(Long benutzerId) {
 

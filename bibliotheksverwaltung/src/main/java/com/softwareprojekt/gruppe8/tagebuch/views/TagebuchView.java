@@ -13,10 +13,14 @@ import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
+import com.softwareprojekt.gruppe8.tagebuch.service.LesestatistikService;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -33,20 +37,25 @@ public class TagebuchView extends VerticalLayout {
     private final BibliothekService bibliothekService;
     private final TagebuchService tagebuchService;
 
+    private final LesestatistikService lesestatistikService;
+    private final Tab tagebuchTab = new Tab("Mein Lesetagebuch");
+    private final Tab statistikTab = new Tab("Meine Lesestatistik");
+    private final VerticalLayout inhalt = new VerticalLayout();
     private final VerticalLayout buchListe = new VerticalLayout();
     private final Span heuteGesamt = new Span("—");
     private final Span aktiveBuecher = new Span("—");
 
-    // KONSTRUKTOR
-
+    // Initialisiert die Ansicht mit beiden Tabs.
     public TagebuchView(
             AuthenticatedUser authenticatedUser,
             BibliothekService bibliothekService,
-            TagebuchService tagebuchService) {
+            TagebuchService tagebuchService,
+            LesestatistikService lesestatistikService) {
 
         this.authenticatedUser = authenticatedUser;
         this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
+        this.lesestatistikService = lesestatistikService;
 
         setWidthFull();
         setMaxWidth("1100px");
@@ -66,6 +75,27 @@ public class TagebuchView extends VerticalLayout {
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("margin-top", "0");
 
+        Tabs tabs = new Tabs(tagebuchTab, statistikTab);
+        tabs.setWidthFull();
+        tabs.addSelectedChangeListener(event -> ladeAktivenTab());
+        inhalt.setWidthFull();
+        inhalt.setPadding(false);
+        add(titel, beschreibung, tabs, inhalt);
+        ladeAktivenTab();
+    }
+
+    // Lädt den Inhalt des ausgewählten Tabs.
+    private void ladeAktivenTab() {
+        inhalt.removeAll();
+        if (statistikTab.isSelected()) {
+            inhalt.add(new LesestatistikView(lesestatistikService, authenticatedUser));
+        } else {
+            zeigeTagebuch();
+        }
+    }
+
+    // Erstellt die Übersicht des Lesetagebuchs.
+    private void zeigeTagebuch() {
         H2 bereichTitel = new H2("Aktuell lese ich");
         bereichTitel.getStyle()
                 .set("font-family", "var(--readly-schrift-ueberschrift)");
@@ -80,20 +110,19 @@ public class TagebuchView extends VerticalLayout {
         statistik.setWidthFull();
         statistik.setFlexGrow(1, tagesKarte, buecherKarte);
 
-        add(titel, beschreibung, bereichTitel, buchListe, statistik);
+        inhalt.add(bereichTitel, buchListe, statistik);
         ladeTagebuch();
     }
 
-    // ANGEMELDETEN BENUTZER ERMITTELN
-
+    // Ermittelt den angemeldeten Benutzer.
     private User ermittleBenutzer() {
         return authenticatedUser.get()
                 .orElseThrow(() -> new AccessDeniedException(
                         "Bitte melde dich zuerst an."));
     }
 
-    // AKTUELLE BÜCHER UND TAGESSTATISTIK LADEN
 
+    // Lädt aktive Bücher und die Tagesstatistik.
     private void ladeTagebuch() {
         User benutzer = ermittleBenutzer();
         Long benutzerId = benutzer.getId();
@@ -133,24 +162,27 @@ public class TagebuchView extends VerticalLayout {
         }
     }
 
-    // KLICKBARE BUCHKARTE
 
+    // Erstellt eine klickbare Buchkarte mit Lesefortschritt
     private Div erstelleBuchKarte(Buch buch, int geleseneSeiten) {
         Div karte = erstelleKarte();
         karte.getStyle().set("cursor", "pointer");
 
-        Div cover = new Div();
-        cover.setText("📖");
+        String coverUrl = buch.getCoverUrl();
+        Image cover = new Image(
+                coverUrl == null || coverUrl.isBlank()
+                        ? "/images/cover-placeholder.png" : coverUrl,
+                "Buchcover: " + (buch.getTitel() == null ? "Ohne Titel" : buch.getTitel()));
         cover.getStyle()
                 .set("background", "var(--readly-hintergrund)")
                 .set("border-radius", "8px")
-                .set("width", "65px")
-                .set("height", "90px")
-                .set("min-width", "65px")
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("justify-content", "center")
-                .set("font-size", "26px");
+                .set("width", "70px")
+                .set("height", "105px")
+                .set("min-width", "70px")
+                .set("flex-shrink", "0")
+                .set("object-fit", "contain");
+        cover.getElement().setAttribute("onerror",
+                "this.onerror=null;this.src='/images/cover-placeholder.png';");
 
         VerticalLayout information = new VerticalLayout();
         information.setPadding(false);
@@ -180,9 +212,9 @@ public class TagebuchView extends VerticalLayout {
             information.add(new Span(geleseneSeiten + " Seiten dokumentiert"));
         }
 
-        Span pfeil = new Span("›");
+        Span pfeil = new Span("Buchdetails ›");
         pfeil.getStyle()
-                .set("font-size", "28px")
+                .set("font-size", "14px")
                 .set("color", "var(--readly-primaer)");
 
         HorizontalLayout inhalt = new HorizontalLayout(cover, information, pfeil);
@@ -197,8 +229,7 @@ public class TagebuchView extends VerticalLayout {
         return karte;
     }
 
-    // FORTSCHRITTSBALKEN
-
+    // Erstellt einen Balken für den prozentualen Lesefortschritt
     private Div erstelleFortschrittsbalken(int prozent) {
         Div balken = new Div();
         balken.getStyle()
@@ -218,8 +249,7 @@ public class TagebuchView extends VerticalLayout {
         return balken;
     }
 
-    // STATISTIKKARTE
-
+    // Erstellt eine Karte für eine Kennzahl
     private Div erstelleStatistikKarte(String bezeichnung, Span wert, String einheit) {
         Div karte = erstelleKarte();
         karte.getStyle().set("flex", "1");
@@ -236,8 +266,6 @@ public class TagebuchView extends VerticalLayout {
         karte.add(label, wert, new Span(" " + einheit));
         return karte;
     }
-
-    // READLY-DESIGN
 
     private Div erstelleKarte() {
         Div karte = new Div();

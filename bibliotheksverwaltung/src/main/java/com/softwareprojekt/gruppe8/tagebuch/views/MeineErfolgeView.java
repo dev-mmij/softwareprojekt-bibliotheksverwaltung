@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
@@ -28,9 +30,6 @@ public class MeineErfolgeView extends VerticalLayout {
         setPadding(true);
         setSpacing(true);
 
-// ================================================
-// SEITENÜBERSCHRIFT
-// ================================================
 
         H1 titel = new H1("Meine Erfolge");
 
@@ -51,9 +50,7 @@ public class MeineErfolgeView extends VerticalLayout {
 
         add(titel, beschreibung);
 
-// ================================================
-// PUNKTE UND ABZEICHEN
-// ================================================
+        //Punkte und Abzeichen
 
         HorizontalLayout kennzahlen =
                 new HorizontalLayout();
@@ -78,9 +75,7 @@ public class MeineErfolgeView extends VerticalLayout {
 
         add(kennzahlen);
 
-// ================================================
-// ABZEICHEN-BEREICH
-// ================================================
+// Abzeichen-Bereich
 
         H3 abzeichenTitel = new H3("Meine Abzeichen");
 
@@ -104,9 +99,7 @@ public class MeineErfolgeView extends VerticalLayout {
 
         add(abzeichenKarte);
 
-// ================================================
-// BELOHNUNGSVERLAUF
-// ================================================
+// Belohnungserlauf
 
         H3 verlaufTitel = new H3("Erhaltene Belohnungen");
 
@@ -130,10 +123,6 @@ public class MeineErfolgeView extends VerticalLayout {
 
         add(verlaufKarte);
     }
-
-// ================================================
-// KENNZAHLENKARTE
-// ================================================
 
     private Div erstelleKennzahl(
             String bezeichnung,
@@ -174,9 +163,6 @@ public class MeineErfolgeView extends VerticalLayout {
         return karte;
     }
 
-// ================================================
-// READLY-KARTENDESIGN
-// ================================================
 
     private Div erstelleKarte() {
 

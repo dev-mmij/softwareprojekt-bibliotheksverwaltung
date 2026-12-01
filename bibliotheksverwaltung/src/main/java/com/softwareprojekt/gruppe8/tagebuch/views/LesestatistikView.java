@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
@@ -7,20 +9,17 @@ import com.softwareprojekt.gruppe8.tagebuch.service.LesestatistikService;
 import com.softwareprojekt.gruppe8.tagebuch.service.LesestatistikService.Lesestatistik;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
 import java.util.Locale;
 
 @Route(value = "lesestatistik", layout = MainLayout.class)
-@Menu(title = "Meine Lesestatistik", order = 215)
 @PermitAll
 public class LesestatistikView extends VerticalLayout {
 
@@ -28,7 +27,7 @@ public class LesestatistikView extends VerticalLayout {
     private final AuthenticatedUser authenticatedUser;
     private final VerticalLayout inhalt = new VerticalLayout();
 
-    // KONSTRUKTOR
+    // Initialisiert die Ansicht der Lesestatistik
     public LesestatistikView(LesestatistikService lesestatistikService,
                              AuthenticatedUser authenticatedUser) {
         this.lesestatistikService = lesestatistikService;
@@ -40,22 +39,16 @@ public class LesestatistikView extends VerticalLayout {
         setSpacing(true);
         getStyle().set("margin", "0 auto");
 
-        H1 titel = new H1("Meine Lesestatistik");
-        titel.getStyle().set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", "var(--readly-text)");
-        Paragraph beschreibung = new Paragraph(
-                "Deine Lesestatistik – unabhängig von Lesechallenges.");
-        beschreibung.getStyle().set("color", "var(--readly-text-sekundaer)");
 
         inhalt.setWidthFull();
         inhalt.setPadding(false);
         Button aktualisieren = new Button("Aktualisieren", event -> ladeStatistik());
         aktualisieren.getStyle().set("color", "var(--readly-primaer)");
-        add(titel, beschreibung, aktualisieren, inhalt);
+        add(aktualisieren, inhalt);
         ladeStatistik();
     }
 
-    // PERSÖNLICHE STATISTIK LADEN UND ANZEIGEN
+    // Lädt und zeigt die persönliche Lesestatistik
     private void ladeStatistik() {
         inhalt.removeAll();
         User benutzer = authenticatedUser.get().orElse(null);
@@ -76,7 +69,7 @@ public class LesestatistikView extends VerticalLayout {
         }
     }
 
-    // JAHRESÜBERSICHT MIT DREI RINGEN
+    // Erstellt die Jahresübersicht mit drei Ringen
     private Div erstelleJahreskarte(int jahr, int gelesen, int geplant, int aktuell) {
         Div karte = erstelleKarte();
         karte.add(new H3("Jahresübersicht " + jahr));
@@ -117,7 +110,7 @@ public class LesestatistikView extends VerticalLayout {
         return karte;
     }
 
-    // MONATLICHE KENNZAHLEN OHNE CHALLENGE-ZIEL
+    // Erstellt die monatlichen Kennzahlen
     private HorizontalLayout erstelleKennzahlen(int buecher, int seiten, double tempo) {
         HorizontalLayout zeile = new HorizontalLayout();
         zeile.setWidthFull();
@@ -131,7 +124,7 @@ public class LesestatistikView extends VerticalLayout {
         return zeile;
     }
 
-    // MONATSDIAGRAMM DER IM KALENDERJAHR ABGESCHLOSSENEN BÜCHER
+    //gelesenen Bücher pro Monat
     private Div erstelleMonatsdiagramm(int jahr, int[] werte) {
         Div karte = erstelleKarte();
         karte.add(new H3("Gelesene Bücher pro Monat · " + jahr));
@@ -172,6 +165,7 @@ public class LesestatistikView extends VerticalLayout {
         return karte;
     }
 
+    // Erstellt eine farbige Anzeige für einen Zahlenwert
     private Div erstelleWert(String name, int wert, String farbe) {
         Div container = new Div();
         Span zahl = new Span(String.valueOf(wert));
@@ -184,6 +178,7 @@ public class LesestatistikView extends VerticalLayout {
         return container;
     }
 
+    // Erstellt eine Karte für eine monatliche Kennzahl
     private Div erstelleKennzahl(String name, String wert) {
         Div karte = erstelleKarte();
         karte.getStyle().set("flex", "1 1 220px");
