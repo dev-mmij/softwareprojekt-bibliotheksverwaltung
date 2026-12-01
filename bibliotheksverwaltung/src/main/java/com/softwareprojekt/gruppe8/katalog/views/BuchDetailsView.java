@@ -14,7 +14,6 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -45,8 +44,8 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
     private final Div tabContentContainer = new Div();
 
     public BuchDetailsView(BuchRepository buchRepository,
-                           BibliothekService bibliothekService,
-                           AuthenticatedUser authenticatedUser) {
+                        BibliothekService bibliothekService,
+                        AuthenticatedUser authenticatedUser) {
         this.buchRepository = buchRepository;
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
