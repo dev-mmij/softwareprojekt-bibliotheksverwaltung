@@ -1,10 +1,16 @@
 package com.softwareprojekt.gruppe8.katalog.views;
 
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
+import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
+import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -12,6 +18,7 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.checkbox.CheckboxGroupVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
@@ -36,6 +43,9 @@ import org.vaadin.lineawesome.LineAwesomeIconUrl;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @PageTitle("Buchkatalog")
@@ -45,6 +55,9 @@ import java.util.stream.Collectors;
 public class KatalogView extends VerticalLayout {
 
     private final List<Buch> alleBuecher;
+    private final Map<Long, Long> buchIdZuEintragId = new HashMap<>();
+    private final BibliothekService bibliothekService;
+    private final AuthenticatedUser authenticatedUser;
 
     private final TextField searchField = new TextField();
     private final CheckboxGroup<String> genreFilter = new CheckboxGroup<>();
@@ -57,8 +70,18 @@ public class KatalogView extends VerticalLayout {
     private final Span footerInfoLabel = new Span();
     private final VerticalLayout cardsContainer = new VerticalLayout();
 
-    public KatalogView(BuchService buchService) {
+    public KatalogView(BuchService buchService,
+                    BibliothekService bibliothekService,
+                    AuthenticatedUser authenticatedUser) {
+        this.bibliothekService = bibliothekService;
+        this.authenticatedUser = authenticatedUser;
         this.alleBuecher = buchService.searchByTitel("");
+
+        authenticatedUser.get().ifPresent(user -> {
+            for (Bibliothekseintrag eintrag : bibliothekService.getBibliothek(user)) {
+                buchIdZuEintragId.put(eintrag.getBuch().getId(), eintrag.getId());
+            }
+        });
 
         setSizeFull();
         setSpacing(true);
@@ -324,7 +347,7 @@ public class KatalogView extends VerticalLayout {
 
         topInfo.add(titelSpan, metaSpan, descSpan);
 
-        // Untere Info-Zeile mit eurer Gold-Akzentfarbe (--readly-akzent)
+        // Untere Info-Zeile (--readly-akzent)
         HorizontalLayout bottomMeta = new HorizontalLayout();
         bottomMeta.setAlignItems(FlexComponent.Alignment.CENTER);
         bottomMeta.setSpacing(false);
@@ -347,17 +370,72 @@ public class KatalogView extends VerticalLayout {
         actionCol.setAlignItems(FlexComponent.Alignment.END);
         actionCol.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
 
-        Button merkenBtn = new Button("Merken", VaadinIcon.BOOKMARK_O.create());
-        merkenBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        merkenBtn.getStyle()
-            .set("color", "var(--readly-text)")
+        boolean istGespeichert = buchIdZuEintragId.containsKey(buch.getId());
+
+        Button speichernBtn = new Button(
+            istGespeichert ? "Gespeichert" : "Speichern",
+            (istGespeichert ? VaadinIcon.BOOKMARK : VaadinIcon.BOOKMARK_O).create()
+        );
+        speichernBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        speichernBtn.getStyle()
+            .set("color", istGespeichert ? "var(--readly-primaer)" : "var(--readly-text)")
             .set("font-size", "0.88rem")
             .set("cursor", "pointer");
-        merkenBtn.addClickListener(e -> {
-            merkenBtn.setIcon(VaadinIcon.BOOKMARK.create());
-            merkenBtn.setText("Gemerkt");
-            merkenBtn.getStyle().set("color", "var(--readly-primaer)");
-            Notification.show("„" + buch.getTitel() + "“ auf deine Merkliste gesetzt.");
+
+        speichernBtn.addClickListener(e -> {
+            User aktuellerUser = authenticatedUser.get().orElse(null);
+            if (aktuellerUser == null) {
+                Notification.show("Bitte melde dich an, um Bücher zu speichern.");
+                return;
+            }
+
+            Long eintragId = buchIdZuEintragId.get(buch.getId());
+
+            if (eintragId == null) {
+                // Fall 1: Buch für den eingeloggten User speichern
+                Bibliothekseintrag neuerEintrag = bibliothekService.buchHinzufuegen(
+                    aktuellerUser, buch, Lesestatus.MOECHTE_ICH_LESEN
+                );
+                buchIdZuEintragId.put(buch.getId(), neuerEintrag.getId());
+
+                speichernBtn.setIcon(VaadinIcon.BOOKMARK.create());
+                speichernBtn.setText("Gespeichert");
+                speichernBtn.getStyle().set("color", "var(--readly-primaer)");
+                Notification.show("„" + buch.getTitel() + "“ in deiner Bibliothek gespeichert.");
+            } else {
+                // Fall 2: Pop-up zum Entfernen öffnen
+                Dialog dialog = new Dialog();
+                dialog.setHeaderTitle("Buch entfernen?");
+                dialog.add("Soll das Buch aus deiner Bibliothek entfernt werden?");
+
+                Button jaBtn = new Button("Ja", event -> {
+                    bibliothekService.buchEntfernen(aktuellerUser, eintragId);
+                    buchIdZuEintragId.remove(buch.getId());
+
+                    speichernBtn.setIcon(VaadinIcon.BOOKMARK_O.create());
+                    speichernBtn.setText("Speichern");
+                    speichernBtn.getStyle().set("color", "var(--readly-text)");
+                    Notification.show("„" + buch.getTitel() + "“ aus deiner Bibliothek entfernt.");
+                    dialog.close();
+                });
+                jaBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                jaBtn.getStyle()
+                    .set("background-color", "var(--readly-primaer)")
+                    .set("color", "#ffffff")
+                    .set("min-width", "5.5rem")
+                    .set("cursor", "pointer");
+
+                Button neinBtn = new Button("Nein", event -> dialog.close());
+                neinBtn.getStyle()
+                    .set("background-color", "transparent")
+                    .set("color", "var(--readly-text)")
+                    .set("border", "1px solid var(--readly-border, #d0d0d0)")
+                    .set("min-width", "5.5rem")
+                    .set("cursor", "pointer");
+
+                dialog.getFooter().add(jaBtn, neinBtn);
+                dialog.open();
+            }
         });
 
         Button ansehenBtn = new Button("Buch ansehen", e -> openBookDetails(buch));
@@ -369,7 +447,7 @@ public class KatalogView extends VerticalLayout {
             .set("font-size", "0.88rem")
             .set("cursor", "pointer");
 
-        actionCol.add(merkenBtn, ansehenBtn);
+        actionCol.add(speichernBtn, ansehenBtn);
 
         card.add(cover, infoCol, actionCol);
         card.setFlexGrow(1, infoCol);
