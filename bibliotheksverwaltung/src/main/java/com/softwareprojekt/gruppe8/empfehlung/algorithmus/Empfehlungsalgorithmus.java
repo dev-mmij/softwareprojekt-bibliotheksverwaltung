@@ -27,6 +27,7 @@ public class Empfehlungsalgorithmus {
 
     /**
      * Erzeugt einen Empfehlungsalgorithmus mit dem übergebenen Zufallsgenerator.
+     *
      * @param zufall Zufallsgenerator für den Zufallsanteil in der Score-Berechnung
      */
     public Empfehlungsalgorithmus(Random zufall) {
@@ -38,7 +39,7 @@ public class Empfehlungsalgorithmus {
      * Berechnet die Vorschläge für die nächste Empfehlungsrunde.
      * Die Vorschläge sind nach ihrer Position sortiert, die bei {@code input.naechstePosition()} beginnt.
      *
-     * @param input Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
+     * @param input     Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
      * @param parameter aktuelle Werte aller Empfehlungsparameter (jeder Paramter muss enthalten sein)
      * @return Höchstens {@value #KARTEN_PRO_RUNDE} Vorschläge. Es werden weniger oder keine geliefert, wenn nicht genug Bücher infrage kommen
      */
@@ -54,8 +55,8 @@ public class Empfehlungsalgorithmus {
      * kommen nur dazu, wenn sonst nicht genug Kandidaten für eine Runde da sind. Aufgefüllt wird bis zur Rundengröße
      * von {@value #KARTEN_PRO_RUNDE}, wobei die Bücher bevorzugt werden, deren letzte Empfehlung am längsten zurückliegt.
      *
-     * @param input Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
-     * @param parameter aktuelle Werte aller Empfehlungsparameter (jeder Paramter muss enthalten sein)
+     * @param input            Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
+     * @param parameter        aktuelle Werte aller Empfehlungsparameter (jeder Paramter muss enthalten sein)
      * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
      * @return Kandidaten mit ihrer Klasse und Score; leer, wenn alle Bücher ausgeschlossen sind oder mit Dislike bewertet wurden
      */
@@ -80,7 +81,7 @@ public class Empfehlungsalgorithmus {
             int fehlendeAnzahlAnBuechern = KARTEN_PRO_RUNDE - kandidaten.size();
             eventuelleKandidaten.sort(Comparator.comparing(kandidat -> verlauf.letztePosition(kandidat.buch().id())));
             for (Kandidat fallbackKandidat : eventuelleKandidaten) {
-                if(fehlendeAnzahlAnBuechern <= 0){
+                if (fehlendeAnzahlAnBuechern <= 0) {
                     break;
                 }
                 kandidaten.add(fallbackKandidat);
@@ -99,7 +100,7 @@ public class Empfehlungsalgorithmus {
      * </ul>
      * Abgelehnte Bücher werden vorher aussortiert und erreichen diese Methode nicht.
      *
-     * @param buch das zu klassifizierende Buch
+     * @param buch    das zu klassifizierende Buch
      * @param verlauf bisherige Empfehlungen des Benutzers
      * @return Kandidatenklasse des Buches
      */
@@ -115,19 +116,19 @@ public class Empfehlungsalgorithmus {
 
     /**
      * Berechnet einen Zahlenwert, wie gut ein Buch zum erstellten Interessensprofil passt.
-     *<p>
+     * <p>
      * Formel zur Score-Berechnung:
      * <p>
      * Score = Ø Genregewicht + ANTEIL_AUTOR × Ø Autorgewicht + Klassenanpassung + Zufall
      *
-     * @param buch das zu bewertende Buch
-     * @param klasse Kandidatenklasse des Buches
+     * @param buch             das zu bewertende Buch
+     * @param klasse           Kandidatenklasse des Buches
      * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
-     * @param parameter aktuelle Werte aller Empfehlungsparameter
+     * @param parameter        aktuelle Werte aller Empfehlungsparameter
      * @return Score des Buches: je höher der Wert, desto besser die Passung für den Benutzer
      */
     private double berechneEmpfehlungScore(BuchInfo buch, Kandidatenklasse klasse, Interessenprofil interessenprofil, Map<EmpfehlungsparameterDefinition, Double> parameter) {
-        double klassenAnteil = switch(klasse){
+        double klassenAnteil = switch (klasse) {
             case NEU -> parameter.get(EmpfehlungsparameterDefinition.BONUS_NEU);
             case UEBERSPRUNGEN -> -parameter.get(EmpfehlungsparameterDefinition.ABZUG_UEBERSPRUNGENE);
             case GELIKED -> -parameter.get(EmpfehlungsparameterDefinition.ABZUG_GELIKED);
@@ -144,10 +145,10 @@ public class Empfehlungsalgorithmus {
      * stattdessen der beste neue Kandidat gewählt, dessen Genres und Autoren dem Benutzer noch unbekannt sind.
      * Gibt es keinen solchen, wird der Platz normal besetzt. Jeder Vorschlag erhält eine Begründung.
      *
-     * @param kandidaten Kandidaten mit Klasse und Score
+     * @param kandidaten       Kandidaten mit Klasse und Score
      * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
-     * @param input Eingabedaten der Runde, für die Begründung benötigt
-     * @param parameter aktuelle Werte aller Empfehlungsparameter
+     * @param input            Eingabedaten der Runde, für die Begründung benötigt
+     * @param parameter        aktuelle Werte aller Empfehlungsparameter
      * @param naechstePosition Position des ersten Vorschlags dieser Runde
      * @return Vorschläge in der Reihenfolge ihrer Position
      */
@@ -200,7 +201,7 @@ public class Empfehlungsalgorithmus {
      * und entfernt ihn aus der Liste. Wird für die Besetzung der Entdeckungsplätze verwendet. Hierbei gilt ein
      * Genre oder Autor als bekannt, sobald er ein Gewicht hat.
      *
-     * @param kandidaten nach Score absteigend sortierte Kandidaten. Der gefundene Kandidat wird daraus entfernt.
+     * @param kandidaten       nach Score absteigend sortierte Kandidaten. Der gefundene Kandidat wird daraus entfernt.
      * @param interessenprofil Gewichte der Genres und Autoren
      * @return der gefundene Kandidat oder {@code null}, wenn es keinen passenden gibt
      */
