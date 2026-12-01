@@ -50,7 +50,7 @@ import java.util.stream.Collectors;
 
 @PageTitle("Buchkatalog")
 @Route(value = "katalog", layout = MainLayout.class)
-@Menu(title = "Büchersuche", order = 4, icon = LineAwesomeIconUrl.SEARCH_SOLID)
+@Menu(title = "Katalog", order = 4, icon = LineAwesomeIconUrl.SEARCH_SOLID)
 @PermitAll
 public class KatalogView extends VerticalLayout {
 
@@ -503,6 +503,10 @@ public class KatalogView extends VerticalLayout {
     }
 
     private void openBookDetails(Buch buch) {
+        if (buch.getIsbn() == null || buch.getIsbn().isBlank()) {
+            Notification.show("Für dieses Buch ist keine ISBN hinterlegt.");
+            return;
+        }
         UI.getCurrent().navigate(BuchDetailsView.class, buch.getIsbn());
     }
 
