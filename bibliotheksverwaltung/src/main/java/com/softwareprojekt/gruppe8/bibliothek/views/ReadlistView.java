@@ -18,7 +18,6 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -31,7 +30,6 @@ import java.util.stream.Collectors;
 
 @PageTitle("Meine Readlist")
 @Route(value = "readlist", layout = MainLayout.class)
-@Menu(title = "Meine Readlist", order = 201)
 @PermitAll
 public class ReadlistView extends VerticalLayout {
 
@@ -45,6 +43,7 @@ public class ReadlistView extends VerticalLayout {
     private final Paragraph leerHinweis = new Paragraph(
             "Deine Readlist ist leer. Setze in „Meine Bibliothek“ ein Buch auf „Möchte ich lesen“, damit es hier erscheint.");
 
+    // die aktuelle Liste merken, brauche ich für die Pfeile
     private List<Bibliothekseintrag> readlist = new ArrayList<>();
 
     public ReadlistView(BibliothekService bibliothekService, AuthenticatedUser authenticatedUser) {
@@ -64,7 +63,7 @@ public class ReadlistView extends VerticalLayout {
     //Aufbau der Seite
 
     private HorizontalLayout createKopfzeile() {
-        H2 titel = new H2("Meine Readlist");
+        H2 titel = new H2("Readlist");
         anzahl.getStyle().set("color", "var(--readly-text-sekundaer)");
 
         HorizontalLayout kopfzeile = new HorizontalLayout(titel, anzahl);
@@ -106,6 +105,7 @@ public class ReadlistView extends VerticalLayout {
     private HorizontalLayout createAktionen(Bibliothekseintrag eintrag) {
         Integer position = eintrag.getReadlistPosition();
 
+        // das erste Buch kann nicht weiter hoch und das letzte nicht weiter runter
         Button hoch = new Button(VaadinIcon.ARROW_UP.create(), event -> verschieben(eintrag, -1));
         hoch.setEnabled(position != null && position > 1);
         hoch.setAriaLabel("Nach oben");
@@ -121,6 +121,7 @@ public class ReadlistView extends VerticalLayout {
         lesen.setAriaLabel("Lesen beginnen");
         lesen.setTooltipText("Lesen beginnen");
 
+        // Status auf null = Buch bleibt in der Bibliothek, ist nur nicht mehr auf der Readlist
         Button entfernen = new Button(VaadinIcon.CLOSE_SMALL.create(),
                 event -> statusSetzen(eintrag, null, "Von der Readlist genommen."));
         entfernen.addThemeVariants(ButtonVariant.LUMO_ERROR);
@@ -144,13 +145,14 @@ public class ReadlistView extends VerticalLayout {
             grid.setItems(readlist);
 
             anzahl.setText(readlist.size() + (readlist.size() == 1 ? " Buch" : " Bücher"));
+            // wenn die Liste leer ist den Hinweis zeigen statt einer leeren Tabelle
             leerHinweis.setVisible(readlist.isEmpty());
             grid.setVisible(!readlist.isEmpty());
         });
     }
 
     //Aktionen
-
+    // richtung -1 = nach oben, +1 = nach unten
     private void verschieben(Bibliothekseintrag eintrag, int richtung) {
         List<Long> ids = new ArrayList<>(readlist.stream().map(Bibliothekseintrag::getId).toList());
 
@@ -160,6 +162,7 @@ public class ReadlistView extends VerticalLayout {
             return;
         }
 
+        // die zwei Bücher tauschen und dann die neue Reihenfolge speichern
         Collections.swap(ids, alteStelle, neueStelle);
 
         authenticatedUser.get().ifPresent(user -> {

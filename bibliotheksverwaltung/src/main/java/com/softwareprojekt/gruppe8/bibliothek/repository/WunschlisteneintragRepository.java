@@ -13,9 +13,12 @@ import java.util.List;
 public interface WunschlisteneintragRepository extends JpaRepository<Wunschlisteneintrag, Long> {
 
     @EntityGraph(attributePaths = {"buch", "buch.autoren"})
+
+    // neueste Wünsche zuerst
     List<Wunschlisteneintrag> findByBenutzerOrderByHinzugefuegtAmDesc(User benutzer);
 
     boolean existsByBenutzerAndBuch(User benutzer, Buch buch);
 
+    // wird aufgerufen wenn das Buch in die Bibliothek übernommen wird
     void deleteByBenutzerAndBuch(User benutzer, Buch buch);
 }

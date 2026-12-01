@@ -20,10 +20,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
-import com.vaadin.flow.router.BeforeEnterEvent;
-import com.vaadin.flow.router.BeforeEnterObserver;
-import com.vaadin.flow.router.PageTitle;
-import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.*;
 import jakarta.annotation.security.PermitAll;
 
 import java.util.ArrayList;
@@ -59,7 +56,7 @@ public class RegalDetailView extends VerticalLayout implements BeforeEnterObserv
         configureGrid();
 
         Button zurueck = new Button("Zurück zu den Regalen", VaadinIcon.ARROW_LEFT.create(),
-                event -> getUI().ifPresent(ui -> ui.navigate(RegalView.class)));
+                event -> getUI().ifPresent(ui -> ui.navigate("meine-bibliothek", QueryParameters.of("tab", "regale"))));
         zurueck.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
         beschreibung.getStyle().set("color", "var(--readly-text-sekundaer)");
@@ -78,7 +75,7 @@ public class RegalDetailView extends VerticalLayout implements BeforeEnterObserv
             // ungueltige ID, Regal existiert nicht oder gehoert jemand anderem
             Notification hinweis = Notification.show("Dieses Regal wurde nicht gefunden.", 4000, Notification.Position.MIDDLE);
             hinweis.addThemeVariants(NotificationVariant.LUMO_ERROR);
-            event.forwardTo(RegalView.class);
+            event.forwardTo(MeineBibliothekView.class);
         }
     }
 
@@ -158,6 +155,7 @@ public class RegalDetailView extends VerticalLayout implements BeforeEnterObserv
 
     private void oeffneHinzufuegenDialog() {
         authenticatedUser.get().ifPresent(user -> {
+            // IDs der Bücher die schon im Regal sind, damit sie nicht nochmal angeboten werden
             Set<Long> schonImRegal = eintraegeImRegal.stream()
                     .map(Bibliothekseintrag::getId)
                     .collect(Collectors.toSet());
