@@ -503,7 +503,7 @@ public class KatalogView extends VerticalLayout {
     }
 
     private void openBookDetails(Buch buch) {
-        UI.getCurrent().navigate(BuchDetailsView.class, buch.getId());
+        UI.getCurrent().navigate(BuchDetailsView.class, buch.getIsbn());
     }
 
     private Hr createDivider() {

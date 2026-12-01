@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 @PageTitle("Buchdetails")
 @Route(value = "katalog/buch", layout = MainLayout.class)
 @PermitAll
-public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<Long> {
+public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<String> {
 
     private final BuchRepository buchRepository;
     private final BibliothekService bibliothekService;
@@ -60,10 +60,10 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<L
     }
 
     @Override
-    public void setParameter(BeforeEvent event, Long buchId) {
+    public void setParameter(BeforeEvent event, String isbn) {
         removeAll();
 
-        Optional<Buch> gefundenesBuch = buchRepository.findWithDetailsById(buchId);
+        Optional<Buch> gefundenesBuch = buchRepository.findByIsbn(isbn);
         if (gefundenesBuch.isEmpty()) {
             add(new H2("Buch nicht gefunden"),
                 new Button("Zurück zum Katalog", e -> UI.getCurrent().navigate(KatalogView.class)));
