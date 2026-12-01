@@ -9,4 +9,6 @@ import java.util.List;
 
 public interface KaufRepository extends JpaRepository<Kauf, Long> {
     List<Kauf> findByKaeufer(User kaeufer);
+    List<Kauf> findByAngebotVerkaeufer(User verkaeufer);
 }
+
