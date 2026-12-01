@@ -1,6 +1,9 @@
 package com.softwareprojekt.gruppe8.konto.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
+import com.softwareprojekt.gruppe8.konto.entity.Profil;
+import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -12,6 +15,7 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
@@ -19,6 +23,8 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
 @Menu(title = "Mein Profil", order = 500)
@@ -31,13 +37,26 @@ public class ProfilView extends VerticalLayout {
     private final String flaeche = "var(--readly-flaeche)";
     private final String rahmen = "var(--readly-rahmen)";
 
+    private final UserService userService;
+
+    private User aktuellerUser;
+    private Profil aktuellesProfil;
+
     private TextField vorname;
     private TextField nachname;
     private TextField anzeigename;
     private TextField standort;
     private TextArea bio;
 
-    public ProfilView() {
+    private Span kuerzel;
+    private H3 profilAnzeigename;
+    private Span profilVollstaendigerName;
+    private Span profilStandort;
+    private TextField profilId;
+
+    public ProfilView(UserService userService) {
+        this.userService = userService;
+
         setWidthFull();
         setPadding(true);
         setSpacing(true);
@@ -48,10 +67,8 @@ public class ProfilView extends VerticalLayout {
                 .set("box-sizing", "border-box")
                 .set("background", "#F7F0E7");
 
-        add(
-                erstelleKopfbereich(),
-                erstelleProfilbereich()
-        );
+        add(erstelleKopfbereich(), erstelleProfilbereich());
+        ladeProfilFuerAngemeldetenBenutzer();
     }
 
     private Component erstelleKopfbereich() {
@@ -68,11 +85,7 @@ public class ProfilView extends VerticalLayout {
                 .set("color", sekundaer)
                 .set("margin", "0");
 
-        VerticalLayout bereich = new VerticalLayout(
-                titel,
-                beschreibung
-        );
-
+        VerticalLayout bereich = new VerticalLayout(titel, beschreibung);
         bereich.setPadding(false);
         bereich.setSpacing(false);
 
@@ -100,50 +113,31 @@ public class ProfilView extends VerticalLayout {
                 .set("margin", "0")
                 .set("color", text);
 
-        vorname = erstelleTextfeld("Vorname", "Lena");
-        nachname = erstelleTextfeld("Nachname", "Meyer");
+        vorname = erstelleTextfeld("Vorname");
+        nachname = erstelleTextfeld("Nachname");
 
-        HorizontalLayout namen = new HorizontalLayout(
-                vorname,
-                nachname
-        );
-
+        HorizontalLayout namen = new HorizontalLayout(vorname, nachname);
         namen.setWidthFull();
         namen.setSpacing(true);
         namen.setFlexGrow(1, vorname);
         namen.setFlexGrow(1, nachname);
 
-        anzeigename = erstelleTextfeld("Anzeigename", "Lena liest");
-        standort = erstelleTextfeld("Standort", "Leipzig, Deutschland");
+        anzeigename = erstelleTextfeld("Anzeigename");
+        standort = erstelleTextfeld("Standort");
 
         bio = new TextArea("Kurze Bio");
-        bio.setValue(
-                "Am liebsten zwischen alten Buchseiten und neuen Geschichten.\n" +
-                        "Ich lese Gegenwartsliteratur und entdecke kleine Verlage."
-        );
         bio.setWidthFull();
         bio.setMinHeight("90px");
         styleTextField(bio);
-
-        Button zuruecksetzen = new Button("Zurücksetzen");
-        zuruecksetzen.getStyle()
-                .set("color", burgunder)
-                .set("border", "1px solid " + rahmen)
-                .set("background", flaeche);
-
-        zuruecksetzen.addClickListener(event -> setStandardwerte());
 
         Button speichern = new Button("Änderungen speichern");
         speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         speichern.getStyle()
                 .set("background", burgunder)
                 .set("color", "white");
+        speichern.addClickListener(event -> speichereProfil());
 
-        HorizontalLayout aktionen = new HorizontalLayout(
-                zuruecksetzen,
-                speichern
-        );
-
+        HorizontalLayout aktionen = new HorizontalLayout(speichern);
         aktionen.setWidthFull();
         aktionen.setJustifyContentMode(JustifyContentMode.END);
         aktionen.getStyle()
@@ -151,26 +145,20 @@ public class ProfilView extends VerticalLayout {
                 .set("padding-top", "16px");
 
         VerticalLayout karte = new VerticalLayout(
-                titel,
-                namen,
-                anzeigename,
-                standort,
-                bio,
-                aktionen
+                titel, namen, anzeigename, standort, bio, aktionen
         );
 
         karte.setPadding(true);
         karte.setSpacing(true);
         karte.setWidthFull();
         karte.setMaxWidth("680px");
-
         styleKarte(karte);
 
         return karte;
     }
 
     private VerticalLayout erstelleProfilkarte() {
-        Span kuerzel = new Span("LM");
+        kuerzel = new Span();
         kuerzel.getStyle()
                 .set("display", "flex")
                 .set("align-items", "center")
@@ -182,23 +170,24 @@ public class ProfilView extends VerticalLayout {
                 .set("color", burgunder)
                 .set("font-weight", "600");
 
-        H3 name = new H3("Lena liest");
-        name.getStyle()
+        profilAnzeigename = new H3();
+        profilAnzeigename.getStyle()
                 .set("font-family", "var(--readly-schrift-ueberschrift)")
                 .set("font-size", "1.15rem")
                 .set("margin", "12px 0 0")
                 .set("color", text);
 
-        Span benutzername = new Span("Lena Meyer");
-        benutzername.getStyle()
+        profilVollstaendigerName = new Span();
+        profilVollstaendigerName.getStyle()
                 .set("color", sekundaer)
                 .set("font-size", "0.85rem");
 
+        profilStandort = new Span();
+
         HorizontalLayout ort = new HorizontalLayout(
                 new Icon(VaadinIcon.MAP_MARKER),
-                new Span("Leipzig, Deutschland")
+                profilStandort
         );
-
         ort.setAlignItems(Alignment.CENTER);
         ort.getStyle()
                 .set("color", sekundaer)
@@ -215,21 +204,19 @@ public class ProfilView extends VerticalLayout {
                 new Span("Profil-ID"),
                 new Icon(VaadinIcon.LOCK)
         );
-
         profilIdTitel.setWidthFull();
         profilIdTitel.setJustifyContentMode(JustifyContentMode.BETWEEN);
         profilIdTitel.getStyle()
                 .set("font-size", "0.75rem")
                 .set("color", sekundaer);
 
-        TextField profilId = new TextField();
-        profilId.setValue("RD-004821");
+        profilId = new TextField();
         profilId.setReadOnly(true);
         profilId.setWidthFull();
         styleTextField(profilId);
 
         Paragraph hinweis = new Paragraph(
-                "Deine Profil-ID wird automatisch vergeben und kann nicht geändert werden."
+                "Die Profil-ID wird automatisch vergeben und kann nicht geändert werden."
         );
         hinweis.getStyle()
                 .set("font-size", "0.75rem")
@@ -239,8 +226,8 @@ public class ProfilView extends VerticalLayout {
 
         VerticalLayout karte = new VerticalLayout(
                 kuerzel,
-                name,
-                benutzername,
+                profilAnzeigename,
+                profilVollstaendigerName,
                 ort,
                 trennlinie,
                 profilIdTitel,
@@ -252,18 +239,112 @@ public class ProfilView extends VerticalLayout {
         karte.setSpacing(false);
         karte.setWidth("280px");
         karte.setMinWidth("280px");
-
         styleKarte(karte);
 
         return karte;
     }
 
-    private TextField erstelleTextfeld(String beschriftung, String wert) {
+    private void ladeProfilFuerAngemeldetenBenutzer() {
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication.getName() == null
+                || authentication.getName().isBlank()
+                || "anonymousUser".equals(authentication.getName())) {
+            throw new IllegalStateException("Kein angemeldeter Benutzer gefunden.");
+        }
+
+        aktuellerUser = userService.findeMitProfilNachUsername(authentication.getName())
+                .orElseThrow(() ->
+                        new IllegalStateException("Angemeldeter Benutzer wurde nicht gefunden."));
+
+        aktuellesProfil = aktuellerUser.getProfil();
+
+        if (aktuellesProfil != null) {
+            vorname.setValue(wertOderLeer(aktuellesProfil.getVorname()));
+            nachname.setValue(wertOderLeer(aktuellesProfil.getNachname()));
+            anzeigename.setValue(wertOderLeer(aktuellesProfil.getAnzeigename()));
+            standort.setValue(wertOderLeer(aktuellesProfil.getStandort()));
+            bio.setValue(wertOderLeer(aktuellesProfil.getKurzeBio()));
+        }
+
+        aktualisiereProfilkarte();
+    }
+
+    private void speichereProfil() {
+        if (aktuellesProfil == null) {
+            aktuellesProfil = new Profil(
+                    null,
+                    anzeigename.getValue(),
+                    vorname.getValue(),
+                    nachname.getValue(),
+                    bio.getValue(),
+                    standort.getValue()
+            );
+        } else {
+            aktuellesProfil.setAnzeigename(anzeigename.getValue());
+            aktuellesProfil.setVorname(vorname.getValue());
+            aktuellesProfil.setNachname(nachname.getValue());
+            aktuellesProfil.setKurzeBio(bio.getValue());
+            aktuellesProfil.setStandort(standort.getValue());
+        }
+
+        aktuellerUser.setProfil(aktuellesProfil);
+        userService.save(aktuellerUser);
+
+        aktualisiereProfilkarte();
+        Notification.show("Profil wurde gespeichert.");
+    }
+
+    private void aktualisiereProfilkarte() {
+        if (profilAnzeigename == null) {
+            return;
+        }
+
+        String vornameWert = aktuellesProfil == null
+                ? ""
+                : wertOderLeer(aktuellesProfil.getVorname());
+        String nachnameWert = aktuellesProfil == null
+                ? ""
+                : wertOderLeer(aktuellesProfil.getNachname());
+        String anzeigenameWert = aktuellesProfil == null
+                ? ""
+                : wertOderLeer(aktuellesProfil.getAnzeigename());
+        String standortWert = aktuellesProfil == null
+                ? ""
+                : wertOderLeer(aktuellesProfil.getStandort());
+
+        profilAnzeigename.setText(anzeigenameWert);
+        profilVollstaendigerName.setText(
+                (vornameWert + " " + nachnameWert).trim()
+        );
+        profilStandort.setText(standortWert);
+        kuerzel.setText(erstelleKuerzel(vornameWert, nachnameWert));
+
+        profilId.setValue(
+                aktuellesProfil != null && aktuellesProfil.getProfilId() != null
+                        ? aktuellesProfil.getProfilId().toString()
+                        : ""
+        );
+    }
+
+    private TextField erstelleTextfeld(String beschriftung) {
         TextField feld = new TextField(beschriftung);
-        feld.setValue(wert);
         feld.setWidthFull();
         styleTextField(feld);
         return feld;
+    }
+
+    private String erstelleKuerzel(String vorname, String nachname) {
+        String erstes = vorname.isBlank() ? "" : vorname.substring(0, 1);
+        String zweites = nachname.isBlank() ? "" : nachname.substring(0, 1);
+        return (erstes + zweites).toUpperCase();
+    }
+
+    private String wertOderLeer(String wert) {
+        return wert == null ? "" : wert;
     }
 
     private void styleTextField(Component feld) {
@@ -279,16 +360,5 @@ public class ProfilView extends VerticalLayout {
                 .set("border", "1px solid " + rahmen)
                 .set("border-radius", "8px")
                 .set("box-sizing", "border-box");
-    }
-
-    private void setStandardwerte() {
-        vorname.setValue("Lena");
-        nachname.setValue("Meyer");
-        anzeigename.setValue("Lena liest");
-        standort.setValue("Leipzig, Deutschland");
-        bio.setValue(
-                "Am liebsten zwischen alten Buchseiten und neuen Geschichten.\n" +
-                        "Ich lese Gegenwartsliteratur und entdecke kleine Verlage."
-        );
     }
 }
