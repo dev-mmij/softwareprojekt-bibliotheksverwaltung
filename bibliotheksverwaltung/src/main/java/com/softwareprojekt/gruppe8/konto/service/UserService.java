@@ -1,10 +1,12 @@
-package com.softwareprojekt.gruppe8.services;
+package com.softwareprojekt.gruppe8.konto.service;
 
 import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
@@ -22,6 +24,12 @@ public class UserService {
         return repository.findById(id);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<User> findeMitProfilNachUsername(String username) {
+        return repository.findByUsername(username);
+    }
+
+    @Transactional
     public User save(User entity) {
         return repository.save(entity);
     }
@@ -41,5 +49,4 @@ public class UserService {
     public int count() {
         return (int) repository.count();
     }
-
 }
