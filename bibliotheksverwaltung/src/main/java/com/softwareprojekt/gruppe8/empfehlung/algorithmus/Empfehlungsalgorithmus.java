@@ -6,39 +6,69 @@ import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Berechnet die nächste Runde an Buchempfehlungen für einen Benutzer.
+ * Dafür werden als Grundlage das Interessenprofil des Benutzers, das aus seinem Verlauf an vergangenen Empfehlungen,
+ * seinen Lieblingsgenres und gefolgten Autoren berechnet wird, sowie die aktuellen Empfehlungsparameterwerte verwendet.
+ * <p>
+ * Zunächst werden dafür die Kandidaten bestimmt, die für eine neue Runde an Buchempfehlungen infrage kommen, und für jeden
+ * dieser Kandidaten ein Passungswert als Score berechnet. Hieraus wird die Runde zusammengestellt, wobei je nach Verfügbarkeit
+ * einzelne Buchempfehlungen innerhalb einer Runde als Entdeckungsplätze mit bisher unbekannten Genres und Autoren
+ * reserviert wird. Jeder Vorschlag erhält zusätzlich eine Begründung.
+ * <p>
+ * Die Klasse ist unabhängig von Spring Boot und der Datenbank, damit sie mit einfachen Unit-Tests geprüft werden kann.
+ * Aus diesem Grund wird der Zufallsgenerator, der für die Score-Berechnung benötigt wird, von außen übergeben.
+ *
+ * @author Niklas Prell
+ */
 public class Empfehlungsalgorithmus {
     private static final int KARTEN_PRO_RUNDE = 10;
     private Random zufall;
 
+    /**
+     * Erzeugt einen Empfehlungsalgorithmus mit dem übergebenen Zufallsgenerator.
+     * @param zufall Zufallsgenerator für den Zufallsanteil in der Score-Berechnung
+     */
     public Empfehlungsalgorithmus(Random zufall) {
         this.zufall = zufall;
     }
 
+
+    /**
+     * Berechnet die Vorschläge für die nächste Empfehlungsrunde.
+     * Die Vorschläge sind nach ihrer Position sortiert, die bei {@code input.naechstePosition()} beginnt.
+     *
+     * @param input Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
+     * @param parameter aktuelle Werte aller Empfehlungsparameter (jeder Paramter muss enthalten sein)
+     * @return Höchstens {@value #KARTEN_PRO_RUNDE} Vorschläge. Es werden weniger oder keine geliefert, wenn nicht genug Bücher infrage kommen
+     */
     public List<Vorschlag> generiereNaechsteEmpfehlungsrunde(AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameter) {
-        Verlauf verlauf = input.verlauf();
-        Interessenprofil profil = new Interessenprofil(input, parameter);
-        List<Kandidat> kandidaten = bestimmeKandidaten(input, verlauf, parameter, profil);
-        return generiereVorschlaege(kandidaten, profil, input, parameter, input.naechstePosition());
+        Interessenprofil interessenprofil = new Interessenprofil(input, parameter);
+        List<Kandidat> kandidaten = bestimmeKandidaten(input, parameter, interessenprofil);
+        return generiereVorschlaege(kandidaten, interessenprofil, input, parameter, input.naechstePosition());
     }
 
     /**
-     * Bestimmt alle Buecher, die in die fuer die Empfehlungsgenerierung infrage kommen koennen.
-     * Ausgeschlossene und nicht gemochte Buecher fallen weg. Kuerzlich empfohlene Buecher
-     * kommen nur dazu, wenn sonst nicht genug Kandidaten für eine Runde da sind.
+     * Bestimmt alle Bücher, die für die Empfehlungsgenerierung infrage kommen, und berechnet ihren Score.
+     * Ausgeschlossene und Bücher mit Dislike fallen weg. Kürzlich empfohlene Bücher
+     * kommen nur dazu, wenn sonst nicht genug Kandidaten für eine Runde da sind. Aufgefüllt wird bis zur Rundengröße
+     * von {@value #KARTEN_PRO_RUNDE}, wobei die Bücher bevorzugt werden, deren letzte Empfehlung am längsten zurückliegt.
      *
-     * @param input     alle Buecher und ausgeschlossenen Buch-IDs
-     * @param verlauf   bisherige Empfehlungen mit Feedback
-     * @param parameter aktuelle Werte der Empfehlungsparameter
-     * @return Kandidaten mit ihrer Klasse, leer, wenn keine Buecher mehr infrage kommen
+     * @param input Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
+     * @param parameter aktuelle Werte aller Empfehlungsparameter (jeder Paramter muss enthalten sein)
+     * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
+     * @return Kandidaten mit ihrer Klasse und Score; leer, wenn alle Bücher ausgeschlossen sind oder mit Dislike bewertet wurden
      */
-    private List<Kandidat> bestimmeKandidaten(AlgorithmusInput input, Verlauf verlauf, Map<EmpfehlungsparameterDefinition, Double> parameter, Interessenprofil profil) {
+    private List<Kandidat> bestimmeKandidaten(AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameter, Interessenprofil interessenprofil) {
+        Verlauf verlauf = input.verlauf();
         List<Kandidat> kandidaten = new ArrayList<>();
         List<Kandidat> eventuelleKandidaten = new ArrayList<>();
         int mindestabstand = parameter.get(EmpfehlungsparameterDefinition.MINDESTABSTAND_WIEDERHOLUNG).intValue();
         for (BuchInfo buch : input.alleBuecher()) {
             if (!input.ausgeschlosseneBuchIds().contains(buch.id()) && !verlauf.hatFeedback(buch.id(), Feedback.DISLIKE)) {
                 Kandidatenklasse klasse = bestimmeKlasse(buch, verlauf);
-                Kandidat kandidat = new Kandidat(buch, klasse, berechneEmpfehlungScore(buch, klasse, profil, parameter));
+                double score = berechneEmpfehlungScore(buch, klasse, interessenprofil, parameter);
+                Kandidat kandidat = new Kandidat(buch, klasse, score);
                 if (!verlauf.wurdeKuerzlichEmpfohlen(buch.id(), input.naechstePosition(), mindestabstand)) {
                     kandidaten.add(kandidat);
                 } else {
@@ -48,7 +78,7 @@ public class Empfehlungsalgorithmus {
         }
         if (kandidaten.size() < KARTEN_PRO_RUNDE) {
             int fehlendeAnzahlAnBuechern = KARTEN_PRO_RUNDE - kandidaten.size();
-            eventuelleKandidaten.sort(Comparator.comparingInt(kandidat -> verlauf.letztePosition(kandidat.buch().id())));
+            eventuelleKandidaten.sort(Comparator.comparing(kandidat -> verlauf.letztePosition(kandidat.buch().id())));
             for (Kandidat fallbackKandidat : eventuelleKandidaten) {
                 if(fehlendeAnzahlAnBuechern <= 0){
                     break;
@@ -61,7 +91,17 @@ public class Empfehlungsalgorithmus {
     }
 
     /**
-     * Ordnet ein Buch anhand seines Verlaufs einer Kandidatenklasse zu.
+     * Ordnet ein Buch anhand des Verlaufs einer Kandidatenklasse zu:
+     * <ul>
+     *   <li>{@code NEU}: Das Buch wurde noch nie empfohlen.</li>
+     *   <li>{@code GELIKED}: Das Buch wurde bereits empfohlen und zuletzt mit Like bewertet.</li>
+     *   <li>{@code UEBERSPRUNGEN}: Das Buch wurde bereits empfohlen, ist aber aktuell nicht bewertet.</li>
+     * </ul>
+     * Abgelehnte Bücher werden vorher aussortiert und erreichen diese Methode nicht.
+     *
+     * @param buch das zu klassifizierende Buch
+     * @param verlauf bisherige Empfehlungen des Benutzers
+     * @return Kandidatenklasse des Buches
      */
     private Kandidatenklasse bestimmeKlasse(BuchInfo buch, Verlauf verlauf) {
         if (!verlauf.wurdeEmpfohlen(buch.id())) {
@@ -74,9 +114,19 @@ public class Empfehlungsalgorithmus {
     }
 
     /**
-     * Berechnung eines Zahlenwerts wie gut ein Buch zum erstellten Interessensprofil passt
+     * Berechnet einen Zahlenwert, wie gut ein Buch zum erstellten Interessensprofil passt.
+     *<p>
+     * Formel zur Score-Berechnung:
+     * <p>
+     * Score = Ø Genregewicht + ANTEIL_AUTOR × Ø Autorgewicht + Klassenanpassung + Zufall
+     *
+     * @param buch das zu bewertende Buch
+     * @param klasse Kandidatenklasse des Buches
+     * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
+     * @param parameter aktuelle Werte aller Empfehlungsparameter
+     * @return Score des Buches: je höher der Wert, desto besser die Passung für den Benutzer
      */
-    private double berechneEmpfehlungScore(BuchInfo buch, Kandidatenklasse klasse, Interessenprofil profil, Map<EmpfehlungsparameterDefinition, Double> parameter) {
+    private double berechneEmpfehlungScore(BuchInfo buch, Kandidatenklasse klasse, Interessenprofil interessenprofil, Map<EmpfehlungsparameterDefinition, Double> parameter) {
         double klassenAnteil = switch(klasse){
             case NEU -> parameter.get(EmpfehlungsparameterDefinition.BONUS_NEU);
             case UEBERSPRUNGEN -> -parameter.get(EmpfehlungsparameterDefinition.ABZUG_UEBERSPRUNGENE);
@@ -84,46 +134,59 @@ public class Empfehlungsalgorithmus {
         };
         double anteilAutor = parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR);
         double maximalerZufall = parameter.get(EmpfehlungsparameterDefinition.ZUFALL_MAX);
-        double zufallsWert = zufall.nextDouble() * maximalerZufall; // Verhindert Exception, wenn der Wert fuer den maximalen Zufall 0 ist
-        return profil.getGenreDurchschnitt(buch) + anteilAutor * profil.getAutorDurchschnitt(buch) + klassenAnteil + zufallsWert;
+        double zufallsWert = zufall.nextDouble() * maximalerZufall; // Verhindert Exception, wenn der Wert für den maximalen Zufall 0 ist
+        return interessenprofil.getGenreDurchschnitt(buch) + anteilAutor * interessenprofil.getAutorDurchschnitt(buch) + klassenAnteil + zufallsWert;
     }
 
     /**
-     * Stellt aus den gefundenen Kandidaten eine Runde zusammen. Normale Positionen bekommen den besten verbleibenden
-     * Kandidaten, Explorationsplaetze einen mit unbekannten Genres und Autoren. Liegen keine mit unbekannten Genres oder
-     * Autoren mehr vor, wird stattdessen eine normale Empfehlung hinzugefuegt.
+     * Stellt aus den Kandidaten eine Empfehlungsrunde zusammen.
+     * Normale Plätze erhalten den Kandidaten mit dem höchsten verbleibenden Score. Auf Entdeckungsplätzen wird
+     * stattdessen der beste neue Kandidat gewählt, dessen Genres und Autoren dem Benutzer noch unbekannt sind.
+     * Gibt es keinen solchen, wird der Platz normal besetzt. Jeder Vorschlag erhält eine Begründung.
      *
-     * @param kandidaten       Liste der Kandidaten
-     * @param profil           Generiertes Interessenprofil
-     * @param parameter        Aktuell gueltige Parametereinstellungen
-     * @param naechstePosition Position der naechsten Empfehlung
-     * @return Vorschlaege fuer eine neue Empfehlungsrunde
+     * @param kandidaten Kandidaten mit Klasse und Score
+     * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
+     * @param input Eingabedaten der Runde, für die Begründung benötigt
+     * @param parameter aktuelle Werte aller Empfehlungsparameter
+     * @param naechstePosition Position des ersten Vorschlags dieser Runde
+     * @return Vorschläge in der Reihenfolge ihrer Position
      */
-    private List<Vorschlag> generiereVorschlaege(List<Kandidat> kandidaten, Interessenprofil profil, AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameter, int naechstePosition) {
+    private List<Vorschlag> generiereVorschlaege(List<Kandidat> kandidaten, Interessenprofil interessenprofil, AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameter, int naechstePosition) {
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Kandidat> sortierteKandidaten = kandidaten.stream().sorted(Comparator.comparing(Kandidat::empfehlungScore, Comparator.reverseOrder()))
                 .collect(Collectors.toCollection(ArrayList::new));
-        List<Integer> explorationspositionen = berechneExplorationspositionen(parameter.get(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE).intValue());
-        BegruendungsErmittlung begruendungsErmittlung = new BegruendungsErmittlung(profil, input, parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR));
+        List<Integer> explorationspositionen = berechneEntdeckungsplaetze(parameter.get(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE).intValue());
+        BegruendungsErmittlung begruendungsErmittlung = new BegruendungsErmittlung(interessenprofil, input, parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR));
 
-        for (int empfehlung = 1; empfehlung <= KARTEN_PRO_RUNDE && !sortierteKandidaten.isEmpty(); empfehlung++) {
+        for (int platz = 1; platz <= KARTEN_PRO_RUNDE && !sortierteKandidaten.isEmpty(); platz++) {
             Kandidat kandidat = null;
-            if (explorationspositionen.contains(empfehlung)) {
-                kandidat = liefereErstenUnbekanntenKandidat(sortierteKandidaten, profil);
+            if (explorationspositionen.contains(platz)) {
+                kandidat = liefereErstenUnbekanntenKandidat(sortierteKandidaten, interessenprofil);
             }
             boolean istExploration = kandidat != null;
             if (kandidat == null) {
                 kandidat = sortierteKandidaten.removeFirst();
             }
             Begruendung begruendung = begruendungsErmittlung.bestimme(kandidat, istExploration);
-            Vorschlag vorschlag = new Vorschlag(kandidat.buch().id(), naechstePosition + empfehlung - 1,
+            Vorschlag vorschlag = new Vorschlag(kandidat.buch().id(), naechstePosition + platz - 1,
                     kandidat.empfehlungScore(), begruendung, istExploration);
             vorschlaege.add(vorschlag);
         }
         return vorschlaege;
     }
 
-    private List<Integer> berechneExplorationspositionen(int anzahl) {
+    /**
+     * Berechnet die Positionen innerhalb einer Runde, die mit Entdeckungsempfehlungen besetzt werden.
+     * Die Runde wird in {@code anzahl + 1} gleich große Abschnitte geteilt, sodass die Entdeckungsplätze
+     * gleichmäßig verteilt sind:
+     * <p>
+     * Position_i = i × KARTEN_PRO_RUNDE / (anzahl + 1) für i = 1 … anzahl
+     * <p>
+     *
+     * @param anzahl Anzahl der Entdeckungsplätze pro Runde
+     * @return Positionen der Entdeckungsplätze innerhalb der Runde, beginnend bei 1
+     */
+    private List<Integer> berechneEntdeckungsplaetze(int anzahl) {
         List<Integer> positionen = new ArrayList<>();
         for (int i = 1; i <= anzahl; i++) {
             int position = (int) Math.ceil(i * (double) KARTEN_PRO_RUNDE / (anzahl + 1));
@@ -132,9 +195,18 @@ public class Empfehlungsalgorithmus {
         return positionen;
     }
 
-    private Kandidat liefereErstenUnbekanntenKandidat(List<Kandidat> kandidaten, Interessenprofil profil) {
+    /**
+     * Sucht den besten neuen Kandidaten, dessen Genres und Autoren dem Benutzer noch unbekannt sind,
+     * und entfernt ihn aus der Liste. Wird für die Besetzung der Entdeckungsplätze verwendet. Hierbei gilt ein
+     * Genre oder Autor als bekannt, sobald er ein Gewicht hat.
+     *
+     * @param kandidaten nach Score absteigend sortierte Kandidaten. Der gefundene Kandidat wird daraus entfernt.
+     * @param interessenprofil Gewichte der Genres und Autoren
+     * @return der gefundene Kandidat oder {@code null}, wenn es keinen passenden gibt
+     */
+    private Kandidat liefereErstenUnbekanntenKandidat(List<Kandidat> kandidaten, Interessenprofil interessenprofil) {
         for (Kandidat kandidat : kandidaten) {
-            if (profil.istUnbekannt(kandidat.buch()) && kandidat.klasse() == Kandidatenklasse.NEU) {
+            if (interessenprofil.istUnbekannt(kandidat.buch()) && kandidat.klasse() == Kandidatenklasse.NEU) {
                 kandidaten.remove(kandidat);
                 return kandidat;
             }
