@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.domain;
 
 import jakarta.persistence.*;
@@ -39,10 +41,12 @@ public class ChallengeBelohnung {
     private LocalDate vergebenAm;
 
     // Konstruktor für JPA
+    // Initialisiert ChallengeBelohnung.
     protected ChallengeBelohnung() {
     }
 
     // Konstruktor für neue Belohnungen
+    // Initialisiert ChallengeBelohnung.
     public ChallengeBelohnung(
             Long benutzerId,
             Lesechallenge lesechallenge,
@@ -57,26 +61,32 @@ public class ChallengeBelohnung {
         this.vergebenAm = vergebenAm;
     }
 
+    // Gibt Id zurück.
     public Long getId() {
         return id;
     }
 
+    // Gibt BenutzerId zurück.
     public Long getBenutzerId() {
         return benutzerId;
     }
 
+    // Gibt Lesechallenge zurück.
     public Lesechallenge getLesechallenge() {
         return lesechallenge;
     }
 
+    // Gibt Punkte zurück.
     public Integer getPunkte() {
         return punkte;
     }
 
+    // Gibt AbzeichenName zurück.
     public String getAbzeichenName() {
         return abzeichenName;
     }
 
+    // Gibt VergebenAm zurück.
     public LocalDate getVergebenAm() {
         return vergebenAm;
     }

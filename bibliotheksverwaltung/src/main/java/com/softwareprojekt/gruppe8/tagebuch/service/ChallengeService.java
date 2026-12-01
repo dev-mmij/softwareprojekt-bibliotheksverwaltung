@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.service;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
@@ -8,6 +10,7 @@ import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.datatransfer.ChallengeStatistik;
 import com.softwareprojekt.gruppe8.tagebuch.datatransfer.TaeglicheChallengeStatistik;
 import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTeilnahme;
+import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeBelohnung;
 import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTyp;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Lesechallenge;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Tagebucheintrag;
@@ -29,13 +32,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 public class ChallengeService {
-
-// =====================================================
-// REPOSITORIES
-// =====================================================
 
     private final LesechallengeRepository challengeRepository;
 
@@ -49,11 +49,7 @@ public class ChallengeService {
 
     private final AuthenticatedUser authenticatedUser;
 
-
-// =====================================================
-// KONSTRUKTOR
-// =====================================================
-
+    // Initialisiert ChallengeService.
     public ChallengeService(
             LesechallengeRepository challengeRepository,
             ChallengeTeilnahmeRepository teilnahmeRepository,
@@ -70,11 +66,7 @@ public class ChallengeService {
         this.authenticatedUser = authenticatedUser;
     }
 
-
-// =====================================================
-// 1. ADMIN-BERECHTIGUNG PRÜFEN
-// =====================================================
-
+    // Admin Bereich prüfen
     private void pruefeAdminBerechtigung() {
 
         Authentication authentication =
@@ -97,10 +89,7 @@ public class ChallengeService {
     }
 
 
-// =====================================================
-// 2. CHALLENGE ERSTELLEN
-// =====================================================
-
+    // Erstellt eine neue Challenge.
     @Transactional
     public Lesechallenge erstelleChallenge(
             String titel,
@@ -114,52 +103,7 @@ public class ChallengeService {
 
         pruefeAdminBerechtigung();
 
-        if (titel == null || titel.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Ein Challenge-Titel ist erforderlich."
-            );
-        }
-
-        if (typ == null) {
-            throw new IllegalArgumentException(
-                    "Bitte einen Challenge-Typ auswählen."
-            );
-        }
-
-        if (startdatum == null || enddatum == null) {
-            throw new IllegalArgumentException(
-                    "Startdatum und Enddatum sind erforderlich."
-            );
-        }
-
-        if (enddatum.isBefore(startdatum)) {
-            throw new IllegalArgumentException(
-                    "Das Enddatum darf nicht vor dem Startdatum liegen."
-            );
-        }
-
-        if (zielWert == null || zielWert <= 0) {
-            throw new IllegalArgumentException(
-                    "Der Zielwert muss größer als null sein."
-            );
-        }
-
-        if (belohnungPunkte == null
-                || belohnungPunkte < 0) {
-
-            throw new IllegalArgumentException(
-                    "Belohnungspunkte dürfen nicht negativ sein."
-            );
-        }
-
-        if ((typ == ChallengeTyp.JAHRESCHALLENGE
-                || typ == ChallengeTyp.MONATSCHALLENGE)
-                && startdatum.getYear() != enddatum.getYear()) {
-
-            throw new IllegalArgumentException(
-                    "Diese Challenge muss innerhalb eines Kalenderjahres liegen."
-            );
-        }
+        validiereChallenge(titel, beschreibung, typ, startdatum, enddatum, zielWert, belohnungPunkte, abzeichenName);
 
         Lesechallenge challenge = new Lesechallenge(
                 titel.trim(),
@@ -178,21 +122,14 @@ public class ChallengeService {
     }
 
 
-// =====================================================
-// 3. ALLE CHALLENGES ANZEIGEN
-// =====================================================
-
+    // Liefert nicht gelöschte Challenges.
     @Transactional(readOnly = true)
     public List<Lesechallenge> findeAlleChallenges() {
 
-        return challengeRepository.findAll();
+        return challengeRepository.findAll().stream().filter(c -> !c.isGeloescht()).toList();
     }
 
-
-// =====================================================
-// 4. EINZELNE CHALLENGE FINDEN
-// =====================================================
-
+    // Findet eine Challenge anhand ihrer ID.
     @Transactional(readOnly = true)
     public Lesechallenge findeChallenge(Long challengeId) {
 
@@ -212,10 +149,7 @@ public class ChallengeService {
     }
 
 
-// =====================================================
-// 5. AN EINER CHALLENGE TEILNEHMEN
-// =====================================================
-
+    // Registriert die Teilnahme des angemeldeten Benutzers.
     @Transactional
     public ChallengeTeilnahme treteChallengeBei(
             Long benutzerId,
@@ -225,7 +159,7 @@ public class ChallengeService {
 
         Lesechallenge challenge = findeChallenge(challengeId);
 
-        if (!challenge.isAktiv()) {
+        if (challenge.isGeloescht() || !challenge.isAktiv()) {
             throw new IllegalArgumentException(
                     "Diese Challenge ist nicht mehr aktiv."
             );
@@ -241,49 +175,47 @@ public class ChallengeService {
             );
         }
 
-        boolean bereitsAngemeldet =
-                teilnahmeRepository
-                        .existsByBenutzerIdAndLesechallenge_Id(
-                                benutzerId,
-                                challengeId
-                        );
+        // Verwendet eine bestehende Teilnahme erneut, statt ein Duplikat anzulegen.
+        ChallengeTeilnahme teilnahme = teilnahmeRepository
+                .findGesperrt(benutzerId, challengeId)
+                .orElse(null);
 
-        if (bereitsAngemeldet) {
-            throw new IllegalArgumentException(
-                    "Du nimmst bereits an dieser Challenge teil."
-            );
+        if (belohnungRepository.existsByBenutzerIdAndLesechallenge_Id(benutzerId, challengeId)) {
+            throw new IllegalStateException("Du hast diese Challenge bereits abgeschlossen.");
         }
 
-        ChallengeTeilnahme teilnahme =
-                new ChallengeTeilnahme(
-                        benutzerId,
-                        challenge,
-                        LocalDate.now(),
-                        TeilnahmeStatus.AKTIV
-                );
+        if (teilnahme == null) {
+            teilnahme = new ChallengeTeilnahme(
+                    benutzerId, challenge, heute, TeilnahmeStatus.AKTIV);
+        } else if (teilnahme.getStatus() == TeilnahmeStatus.ABGEBROCHEN) {
+            // Das ursprüngliche Beitrittsdatum bleibt erhalten.
+            teilnahme.setStatus(TeilnahmeStatus.AKTIV);
+        } else if (teilnahme.getStatus() == TeilnahmeStatus.ABGESCHLOSSEN) {
+            throw new IllegalStateException("Du hast diese Challenge bereits abgeschlossen.");
+        } else {
+            throw new IllegalStateException("Du nimmst bereits an dieser Challenge teil.");
+        }
 
-        return teilnahmeRepository.save(teilnahme);
+        ChallengeTeilnahme gespeichert = teilnahmeRepository.saveAndFlush(teilnahme);
+        pruefeAbschluesse(benutzerId);
+        return gespeichert;
     }
 
 
-// =====================================================
-// 6. MEINE TEILNAHMEN
-// =====================================================
-
+    // Liefert die eigenen Teilnahmen.
     @Transactional(readOnly = true)
     public List<ChallengeTeilnahme> findeMeineTeilnahmen(
             Long benutzerId) {
 
         pruefeBenutzerId(benutzerId);
 
-        return teilnahmeRepository.findByBenutzerId(benutzerId);
+        List<ChallengeTeilnahme> teilnahmen = teilnahmeRepository.findByBenutzerId(benutzerId);
+        // Initialisiert die Challenges für die Anzeige der Teilnahmehistorie.
+        teilnahmen.forEach(t -> org.hibernate.Hibernate.initialize(t.getLesechallenge()));
+        return teilnahmen;
     }
 
-
-// =====================================================
-// 7. TEILNAHMESTATUS ÄNDERN
-// =====================================================
-
+    // Beendet eine eigene aktive Teilnahme.
     @Transactional
     public ChallengeTeilnahme aendereTeilnahmeStatus(
             Long benutzerId,
@@ -300,7 +232,7 @@ public class ChallengeService {
 
         ChallengeTeilnahme teilnahme =
                 teilnahmeRepository
-                        .findByBenutzerIdAndLesechallenge_Id(
+                        .findGesperrt(
                                 benutzerId,
                                 challengeId
                         )
@@ -310,16 +242,14 @@ public class ChallengeService {
                                 )
                         );
 
-        teilnahme.setStatus(neuerStatus);
-
+        if (neuerStatus != TeilnahmeStatus.ABGEBROCHEN || teilnahme.getStatus() != TeilnahmeStatus.AKTIV) {
+            throw new IllegalStateException("Nur aktive Teilnahmen können beendet werden.");
+        }
+        teilnahme.setStatus(TeilnahmeStatus.ABGEBROCHEN);
         return teilnahmeRepository.save(teilnahme);
     }
 
-
-// =====================================================
-// 8. STATISTIK FÜR JAHRES- UND MONATSCHALLENGES
-// =====================================================
-
+    // Berechnet den Fortschritt einer Buchchallenge.
     @Transactional(readOnly = true)
     public ChallengeStatistik berechneStatistik(
             User benutzer,
@@ -376,7 +306,7 @@ public class ChallengeService {
 
             boolean imZeitraum =
                     !beendetAm.isBefore(start)
-                            && !beendetAm.isAfter(ende);
+                            && !beendetAm.isAfter(ende) && !beendetAm.isAfter(LocalDate.now());
 
             if (!imZeitraum) {
                 continue;
@@ -400,8 +330,6 @@ public class ChallengeService {
             monatsziel = challenge.getZielWert();
         }
 
-// Aktuell keine verlässliche Berechnung
-// des Lesetempos vorhanden.
         Double lesetempo = null;
 
         return new ChallengeStatistik(
@@ -416,10 +344,7 @@ public class ChallengeService {
     }
 
 
-// =====================================================
-// 9. STATISTIK FÜR TÄGLICHE CHALLENGES
-// =====================================================
-
+    // Berechnet den täglichen Lesefortschritt.
     @Transactional(readOnly = true)
     public TaeglicheChallengeStatistik berechneTaeglicheStatistik(
             Long benutzerId,
@@ -514,76 +439,147 @@ public class ChallengeService {
     }
 
 
-// =====================================================
-// 10. CHALLENGE DEAKTIVIEREN (NEU)
-// =====================================================
-
+    // Deaktiviert eine vorhandene Challenge.
     @Transactional
     public void deaktiviereChallenge(Long challengeId) {
-
-// Nur Administratoren dürfen Challenges deaktivieren.
         pruefeAdminBerechtigung();
-
-        if (challengeId == null) {
-            throw new IllegalArgumentException(
-                    "Eine Challenge-ID ist erforderlich."
-            );
-        }
-
-        Lesechallenge challenge = challengeRepository
-                .findById(challengeId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Challenge wurde nicht gefunden."
-                        )
-                );
-
-        if (!challenge.isAktiv()) {
-            throw new IllegalArgumentException(
-                    "Diese Challenge ist bereits deaktiviert."
-            );
-        }
-
-// Challenge nur deaktivieren, nicht löschen.
+        Lesechallenge challenge = ladeBearbeitbareChallenge(challengeId);
         challenge.setAktiv(false);
-
-        challengeRepository.save(challenge);
     }
 
-
-// =====================================================
-// 11. CHALLENGE ENDGÜLTIG LÖSCHEN
-// =====================================================
-
+    // Löscht eine Challenge logisch und erhält alle Beziehungen.
     @Transactional
     public void loescheChallenge(Long challengeId) {
         pruefeAdminBerechtigung();
-
         Lesechallenge challenge = findeChallenge(challengeId);
+        challenge.setAktiv(false);
+        challenge.setGeloescht(true);
+    }
 
-        // Bereits verwendete Challenges bleiben wegen ihrer Historie erhalten.
-        boolean hatTeilnahmen = teilnahmeRepository.findAll().stream()
-                .anyMatch(teilnahme -> teilnahme.getLesechallenge() != null
-                        && challengeId.equals(teilnahme.getLesechallenge().getId()));
+    // Stellt eine gelöschte Challenge als deaktiviert wieder her.
+    @Transactional
+    public void stelleChallengeWiederHer(Long challengeId) {
+        pruefeAdminBerechtigung();
+        Lesechallenge challenge = findeChallenge(challengeId);
+        challenge.setAktiv(false);
+        challenge.setGeloescht(false);
+    }
 
-        boolean hatBelohnungen = !belohnungRepository
-                .findByLesechallenge_Id(challengeId).isEmpty();
+    // Liefert alle Challenges einschließlich gelöschter Datensätze für Administratoren.
+    @Transactional(readOnly = true)
+    public List<Lesechallenge> findeAdminChallenges() {
+        pruefeAdminBerechtigung();
+        return challengeRepository.findAll();
+    }
 
-        if (hatTeilnahmen || hatBelohnungen) {
-            throw new IllegalStateException(
-                    "Diese Challenge hat Teilnahmen oder Belohnungen. " +
-                            "Bitte stattdessen deaktivieren."
+    // Liefert die Teilnahmen einer Challenge für Administratoren.
+    @Transactional(readOnly = true)
+    public List<ChallengeTeilnahme> findeChallengeTeilnahmen(Long challengeId) {
+        pruefeAdminBerechtigung();
+        findeChallenge(challengeId);
+        return teilnahmeRepository.findByLesechallenge_Id(challengeId);
+    }
+
+    // Prüft, ob die Bedingungen einer Challenge bereits verwendet wurden.
+    @Transactional(readOnly = true)
+    public boolean hatChallengeHistorie(Long challengeId) {
+        pruefeAdminBerechtigung();
+        return !teilnahmeRepository.findByLesechallenge_Id(challengeId).isEmpty()
+                || !belohnungRepository.findByLesechallenge_Id(challengeId).isEmpty();
+    }
+
+    // Lädt eine nicht gelöschte Challenge.
+    private Lesechallenge ladeBearbeitbareChallenge(Long challengeId) {
+        Lesechallenge challenge = findeChallenge(challengeId);
+        if (challenge.isGeloescht()) throw new IllegalStateException("Bitte die Challenge zuerst wiederherstellen.");
+        return challenge;
+    }
+
+    // Aktualisiert eine Challenge und schützt bereits vereinbarte Bedingungen.
+    @Transactional
+    public Lesechallenge bearbeiteChallenge(Long id, String titel, String beschreibung,
+                                            ChallengeTyp typ, LocalDate startdatum, LocalDate enddatum, Integer zielWert,
+                                            Integer belohnungPunkte, String abzeichenName) {
+        pruefeAdminBerechtigung();
+        Lesechallenge c = ladeBearbeitbareChallenge(id);
+        validiereChallenge(titel, beschreibung, typ, startdatum, enddatum, zielWert, belohnungPunkte, abzeichenName);
+        if (hatChallengeHistorie(id) && (typ != c.getTyp()
+                || !Objects.equals(startdatum, c.getStartdatum())
+                || !Objects.equals(enddatum, c.getEnddatum())
+                || !Objects.equals(zielWert, c.getZielWert())
+                || !Objects.equals(belohnungPunkte, c.getBelohnungPunkte())
+                || !Objects.equals(abzeichenName, c.getAbzeichenName()))) {
+            throw new IllegalStateException("Bei vorhandenen Teilnahmen oder Belohnungen dürfen nur Titel und Beschreibung geändert werden.");
+        }
+        c.setTitel(titel.trim());
+        c.setBeschreibung(beschreibung);
+        c.setTyp(typ);
+        c.setStartdatum(startdatum);
+        c.setEnddatum(enddatum);
+        c.setZielWert(zielWert);
+        c.setBelohnungPunkte(belohnungPunkte);
+        c.setAbzeichenName(abzeichenName);
+        return challengeRepository.save(c);
+    }
+
+    // Validiert die Daten beim Erstellen und Bearbeiten.
+    private void validiereChallenge(String titel, String beschreibung, ChallengeTyp typ,
+                                    LocalDate startdatum, LocalDate enddatum, Integer zielWert,
+                                    Integer belohnungPunkte, String abzeichenName) {
+        if (titel == null || titel.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Ein Challenge-Titel ist erforderlich."
             );
         }
 
-        challengeRepository.delete(challenge);
-        challengeRepository.flush();
+        if (typ == null) {
+            throw new IllegalArgumentException(
+                    "Bitte einen Challenge-Typ auswählen."
+            );
+        }
+
+        if (startdatum == null || enddatum == null) {
+            throw new IllegalArgumentException(
+                    "Startdatum und Enddatum sind erforderlich."
+            );
+        }
+
+        if (enddatum.isBefore(startdatum)) {
+            throw new IllegalArgumentException(
+                    "Das Enddatum darf nicht vor dem Startdatum liegen."
+            );
+        }
+
+        if (zielWert == null || zielWert <= 0) {
+            throw new IllegalArgumentException(
+                    "Der Zielwert muss größer als null sein."
+            );
+        }
+
+        if (belohnungPunkte == null
+                || belohnungPunkte < 0) {
+
+            throw new IllegalArgumentException(
+                    "Belohnungspunkte dürfen nicht negativ sein."
+            );
+        }
+
+        if ((typ == ChallengeTyp.JAHRESCHALLENGE
+                || typ == ChallengeTyp.MONATSCHALLENGE)
+                && startdatum.getYear() != enddatum.getYear()) {
+
+            throw new IllegalArgumentException(
+                    "Diese Challenge muss innerhalb eines Kalenderjahres liegen."
+            );
+        }
+
+        if (titel.trim().length() > 150 || (beschreibung != null && beschreibung.length() > 2000)
+                || (abzeichenName != null && abzeichenName.length() > 100)) {
+            throw new IllegalArgumentException("Ein Textfeld ist zu lang.");
+        }
     }
 
-// =====================================================
-// 11. BENUTZER-ID PRÜFEN
-// =====================================================
-
+    // Prüft die Identität des angemeldeten Benutzers.
     private void pruefeBenutzerId(Long benutzerId) {
 
         if (benutzerId == null || benutzerId <= 0) {
@@ -600,5 +596,45 @@ public class ChallengeService {
             throw new AccessDeniedException(
                     "Zugriff auf einen anderen Benutzer ist nicht erlaubt.");
         }
+    }
+
+    // Prüft aktive Teilnahmen und speichert verdiente Belohnungen einmalig.
+    @Transactional
+    public int pruefeAbschluesse(Long benutzerId) {
+        pruefeBenutzerId(benutzerId);
+        User benutzer = authenticatedUser.get().orElseThrow();
+        int anzahl = 0;
+        for (ChallengeTeilnahme teilnahme : teilnahmeRepository.findGesperrtByBenutzerId(benutzerId)) {
+            Lesechallenge challenge = teilnahme.getLesechallenge();
+            if (teilnahme.getStatus() != TeilnahmeStatus.AKTIV || challenge.isGeloescht() || !challenge.isAktiv()
+                    || LocalDate.now().isBefore(challenge.getStartdatum())) continue;
+            boolean fertig;
+            if (challenge.getTyp() == ChallengeTyp.TAEGLICHE_CHALLENGE) {
+                long tage = ChronoUnit.DAYS.between(challenge.getStartdatum(), challenge.getEnddatum()) + 1;
+                fertig = berechneTaeglicheStatistik(benutzerId, challenge).erfolgreicheTage() == tage;
+            } else {
+                Integer gelesen = berechneStatistik(benutzer, challenge).geleseneBuecher();
+                fertig = gelesen != null && gelesen >= challenge.getZielWert();
+            }
+            if (fertig) {
+                if (!belohnungRepository.existsByBenutzerIdAndLesechallenge_Id(benutzerId, challenge.getId())) {
+                    belohnungRepository.save(new ChallengeBelohnung(benutzerId, challenge,
+                            challenge.getBelohnungPunkte(), challenge.getAbzeichenName(), LocalDate.now()));
+                    anzahl++;
+                }
+                teilnahme.setStatus(TeilnahmeStatus.ABGESCHLOSSEN);
+            }
+        }
+        return anzahl;
+    }
+
+    // Aktiviert eine deaktivierte Challenge erneut.
+    @Transactional
+    public void aktiviereChallenge(Long challengeId) {
+        pruefeAdminBerechtigung();
+        Lesechallenge challenge = ladeBearbeitbareChallenge(challengeId);
+        if (challenge.getEnddatum().isBefore(LocalDate.now())) throw new IllegalStateException("Die Challenge ist bereits beendet.");
+        challenge.setAktiv(true);
+        challengeRepository.save(challenge);
     }
 }

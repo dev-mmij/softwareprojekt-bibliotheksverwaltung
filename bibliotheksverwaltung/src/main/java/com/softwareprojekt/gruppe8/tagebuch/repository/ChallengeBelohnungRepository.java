@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.repository;
 
 import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeBelohnung;

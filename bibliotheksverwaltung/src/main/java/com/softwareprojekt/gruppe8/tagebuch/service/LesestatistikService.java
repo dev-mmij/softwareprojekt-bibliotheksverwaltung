@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.service;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
@@ -18,14 +20,14 @@ public class LesestatistikService {
     private final BibliothekService bibliothekService;
     private final TagebuchService tagebuchService;
 
-    // KONSTRUKTOR
+    // Initialisiert die benötigten Dienste.
     public LesestatistikService(BibliothekService bibliothekService,
                                 TagebuchService tagebuchService) {
         this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
     }
 
-    // LIEST UND BERECHNET DIE PERSÖNLICHE LESESTATISTIK
+    // Berechnet die persönliche Jahres- und Monatsstatistik.
     @Transactional(readOnly = true)
     public Lesestatistik berechneStatistik(User benutzer) {
         if (benutzer == null || benutzer.getId() == null) {
@@ -85,7 +87,7 @@ public class LesestatistikService {
                 geplant, aktuell, seitenImMonat, seitenProKalendertag, buecherProMonat);
     }
 
-    // DATEN FÜR DIE ANZEIGE, OHNE EIGENE DATENBANKTABELLE
+    // Daten
     public record Lesestatistik(int jahr,
                                 int gelesenImJahr,
                                 int gelesenImMonat,
@@ -94,10 +96,12 @@ public class LesestatistikService {
                                 int seitenImMonat,
                                 double seitenProKalendertag,
                                 int[] buecherProMonat) {
+        // Kopiert die Monatswerte beim Erstellen des Records.
         public Lesestatistik {
             buecherProMonat = buecherProMonat.clone();
         }
 
+        // Gibt eine Kopie der Monatswerte zurück.
         @Override
         public int[] buecherProMonat() {
             return buecherProMonat.clone();

@@ -10,6 +10,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -24,14 +25,19 @@ public class BibliothekService {
     private final BibliothekseintragRepository eintragRepository;
     private final RegalRepository regalRepository;
     private final WunschlisteneintragRepository wunschlisteRepository;
+    private final ChallengeService challengeService;
 
     public BibliothekService(BibliothekseintragRepository eintragRepository,
                              RegalRepository regalRepository,
-                             WunschlisteneintragRepository wunschlisteRepository) {
+                             WunschlisteneintragRepository wunschlisteRepository,
+                             ChallengeService challengeService) {
         this.eintragRepository = eintragRepository;
         this.regalRepository = regalRepository;
         this.wunschlisteRepository = wunschlisteRepository;
+        this.challengeService = challengeService;
     }
+
+
 
     //Lesen
 
@@ -87,6 +93,13 @@ public class BibliothekService {
         if (alterStatus == Lesestatus.MOECHTE_ICH_LESEN) {
             readlistNeuNummerieren(benutzer);
         }
+
+        // Prüft die Challenges nach dem erfolgreichen Abschluss eines Buches.
+        if (neuerStatus == Lesestatus.GELESEN) {
+            eintragRepository.flush();
+            challengeService.pruefeAbschluesse(benutzer.getId());
+        }
+
         return gespeichert;
     }
 

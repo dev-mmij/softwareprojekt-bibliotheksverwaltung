@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.domain;
 
 import jakarta.persistence.*;
@@ -49,11 +51,17 @@ public class Lesechallenge {
     @Column(nullable = false)
     private boolean aktiv;
 
+    // Kennzeichnet logisch gelöschte Challenges.
+    @Column(nullable = false)
+    private boolean geloescht = false;
+
     // Leerer Konstruktor für JPA
+    // Initialisiert Lesechallenge.
     protected Lesechallenge() {
     }
 
     // Konstruktor für neue Challenges
+    // Initialisiert Lesechallenge.
     public Lesechallenge(
             String titel,
             String beschreibung,
@@ -76,80 +84,104 @@ public class Lesechallenge {
     }
 
     // Getter
+    // Gibt Id zurück.
     public Long getId() {
         return id;
     }
 
+    // Gibt Titel zurück.
     public String getTitel() {
         return titel;
     }
 
+    // Gibt Beschreibung zurück.
     public String getBeschreibung() {
         return beschreibung;
     }
 
+    // Gibt Typ zurück.
     public ChallengeTyp getTyp() {
         return typ;
     }
 
+    // Gibt Startdatum zurück.
     public LocalDate getStartdatum() {
         return startdatum;
     }
 
+    // Gibt Enddatum zurück.
     public LocalDate getEnddatum() {
         return enddatum;
     }
 
+    // Gibt ZielWert zurück.
     public Integer getZielWert() {
         return zielWert;
     }
 
+    // Gibt BelohnungPunkte zurück.
     public Integer getBelohnungPunkte() {
         return belohnungPunkte;
     }
 
+    // Gibt AbzeichenName zurück.
     public String getAbzeichenName() {
         return abzeichenName;
     }
 
+    // Gibt den Aktivierungsstatus zurück.
     public boolean isAktiv() {
         return aktiv;
     }
 
     // Setter
+    // Setzt Titel.
     public void setTitel(String titel) {
         this.titel = titel;
     }
 
+    // Setzt Beschreibung.
     public void setBeschreibung(String beschreibung) {
         this.beschreibung = beschreibung;
     }
 
+    // Setzt Typ.
     public void setTyp(ChallengeTyp typ) {
         this.typ = typ;
     }
 
+    // Setzt Startdatum.
     public void setStartdatum(LocalDate startdatum) {
         this.startdatum = startdatum;
     }
 
+    // Setzt Enddatum.
     public void setEnddatum(LocalDate enddatum) {
         this.enddatum = enddatum;
     }
 
+    // Setzt ZielWert.
     public void setZielWert(Integer zielWert) {
         this.zielWert = zielWert;
     }
 
+    // Setzt BelohnungPunkte.
     public void setBelohnungPunkte(Integer belohnungPunkte) {
         this.belohnungPunkte = belohnungPunkte;
     }
 
+    // Setzt AbzeichenName.
     public void setAbzeichenName(String abzeichenName) {
         this.abzeichenName = abzeichenName;
     }
 
+    // Setzt Aktiv.
     public void setAktiv(boolean aktiv) {
         this.aktiv = aktiv;
     }
+    // Gibt den Löschstatus zurück.
+    public boolean isGeloescht() { return geloescht; }
+
+    // Setzt den Löschstatus.
+    public void setGeloescht(boolean geloescht) { this.geloescht = geloescht; }
 }
