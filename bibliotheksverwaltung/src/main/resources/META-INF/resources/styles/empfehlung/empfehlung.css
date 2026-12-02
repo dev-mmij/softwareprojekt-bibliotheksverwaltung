@@ -1,9 +1,9 @@
-.empfehlung-view{
+.empfehlung-view {
     padding: var(--lumo-space-l) var(--lumo-space-xl);
     gap: var(--lumo-space-m);
 }
 
-.empfehlung-view .seitenkopf{
+.empfehlung-view .seitenkopf {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -12,7 +12,7 @@
     gap: var(--lumo-space-m);
 }
 
-.empfehlung-view .kartenbereich{
+.empfehlung-view .kartenbereich {
     width: 100%;
     overflow-y: auto;
     scroll-snap-type: y mandatory;
@@ -26,19 +26,19 @@
     display: none;
 }
 
-.empfehlung-view .seiten-titel{
+.empfehlung-view .seiten-titel {
     margin: 0;
     font-family: var(--readly-schrift-ueberschrift);
     font-size: 2rem;
     font-weight: 600;
 }
 
-.empfehlung-view .seiten-beschreibung{
+.empfehlung-view .seiten-beschreibung {
     margin: 0;
     color: var(--readly-text-sekundaer);
 }
 
-.empfehlung-view .empfehlungskarte{
+.empfehlung-view .empfehlungskarte {
     height: 100%;
     scroll-snap-align: start;
     scroll-snap-stop: always;
@@ -64,7 +64,7 @@
     box-shadow: 0 8px 24px rgba(43, 36, 32, 0.08);
 }
 
-.empfehlung-view .empfehlungskarte .buch-cover{
+.empfehlung-view .empfehlungskarte .buch-cover {
     position: relative;
     overflow: hidden;
     height: 100%;
@@ -94,12 +94,11 @@
     max-width: 100%;
     max-height: 100%;
     border-radius: 3px 6px 6px 3px;
-    box-shadow:
-            0 24px 48px rgba(0, 0, 0, 0.35),
-            0 6px 12px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35),
+    0 6px 12px rgba(0, 0, 0, 0.2);
 }
 
-.empfehlung-view .empfehlungskarte .buch-details{
+.empfehlung-view .empfehlungskarte .buch-details {
     flex: 1;
     min-width: 0;
     padding: var(--lumo-space-l) var(--lumo-space-l) var(--lumo-space-m);
@@ -124,28 +123,32 @@
     margin-right: 2px;
 }
 
-.empfehlung-view .empfehlungskarte .buch-titel{
+.empfehlung-view .empfehlungskarte .buch-titel {
     margin: 0;
     font-family: var(--readly-schrift-ueberschrift);
     font-size: 1.75rem;
     font-weight: 700;
     line-height: 1.2;
 }
-.empfehlung-view .empfehlungskarte .buch-autor{
+
+.empfehlung-view .empfehlungskarte .buch-autor {
     margin: 0;
     color: var(--readly-text-sekundaer);
 }
-.empfehlung-view .empfehlungskarte .genre-leiste{
+
+.empfehlung-view .empfehlungskarte .genre-leiste {
     gap: var(--lumo-space-s);
     flex-wrap: wrap;
 }
-.empfehlung-view .empfehlungskarte .buch-genre{
+
+.empfehlung-view .empfehlungskarte .buch-genre {
     padding: 2px 10px;
     background: var(--lumo-primary-color-10pct);
     border-radius: 16px;
     font-size: var(--lumo-font-size-s);
 }
-.empfehlung-view .empfehlungskarte .grund{
+
+.empfehlung-view .empfehlungskarte .grund {
     width: 100%;
     box-sizing: border-box;
     margin-top: auto;
@@ -157,18 +160,22 @@
     font-size: var(--lumo-font-size-s);
     border-radius: 8px;
 }
-.empfehlung-view .passung-frage{
+
+.empfehlung-view .passung-frage {
     font-size: var(--lumo-font-size-s);
     color: var(--readly-text-sekundaer);
 }
-.empfehlung-view .passung-leiste{
+
+.empfehlung-view .passung-leiste {
     width: 100%;
     align-items: center;
     justify-content: space-between;
 }
-.empfehlung-view .button-leiste{
+
+.empfehlung-view .button-leiste {
     gap: var(--lumo-space-s);
 }
+
 .empfehlung-view .bewerte-button {
     width: 44px;
     height: 44px;
@@ -180,14 +187,17 @@
     color: var(--readly-text-sekundaer);
     cursor: pointer;
 }
+
 .empfehlung-view .bewerte-button:hover {
     background: var(--readly-hintergrund);
 }
+
 .empfehlung-view .daumen-hoch.ausgewaehlt {
     background: var(--readly-primaer);
     border-color: var(--readly-primaer);
     color: white;
 }
+
 .empfehlung-view .daumen-runter.ausgewaehlt {
     background: var(--readly-text);
     border-color: var(--readly-text);
@@ -225,5 +235,36 @@
     .empfehlung-view .empfehlungskarte .buch-titel {
         font-size: 1.4rem;
     }
+
 }
+.bestaetigung-inhalt {
+    width: min(700px, 90vw);
+    margin: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+}
+.bestaetigung-ueberschrift {
+    font-family: var(--readly-schrift-ueberschrift);
+    margin: 0 0 var(--lumo-space-s);
+}
+
+.bestaetigung-text {
+    margin: 0 0 var(--lumo-space-l);
+    color: var(--lumo-secondary-text-color);
+    line-height: 1.6;
+}
+
+.bestaetigung-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lumo-space-s);
+}
+.bestaetigung-inhalt hr {
+    margin: var(--lumo-space-l) 0;
+    border: none;
+    border-top: 1px solid var(--readly-rahmen);
+}
+
 

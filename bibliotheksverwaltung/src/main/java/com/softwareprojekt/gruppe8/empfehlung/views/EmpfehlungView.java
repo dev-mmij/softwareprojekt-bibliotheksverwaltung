@@ -10,10 +10,12 @@ import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.ClientCallable;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -41,6 +43,7 @@ import java.util.*;
 @StyleSheet("styles/empfehlung/empfehlung.css")
 public class EmpfehlungView extends VerticalLayout {
 
+    private static final int NEULADE_POSITION_VOR_ENDE = 2;
     private final EmpfehlungService empfehlungService;
     private final LieblingsgenreService lieblingsgenreService;
     private final Optional<User> benutzer;
@@ -64,7 +67,13 @@ public class EmpfehlungView extends VerticalLayout {
             Button lieblingsgenresAendern = new Button("Lieblingsgenres ändern", new Icon(VaadinIcon.SLIDERS));
             lieblingsgenresAendern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             lieblingsgenresAendern.addClickListener(e -> oeffneLieblingsgenreAenderung());
-            Div seitenkopf = new Div(seitenkopfText, lieblingsgenresAendern);
+            Button verlaufZuruecksetzen = new Button(new Icon(VaadinIcon.TIME_BACKWARD));
+            verlaufZuruecksetzen.setTooltipText("Verlauf zurücksetzen");
+            verlaufZuruecksetzen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            verlaufZuruecksetzen.addClickListener(e -> oeffneVerlaufZuruecksetzen());
+            Div seitenkopfButtons = new Div(lieblingsgenresAendern,  verlaufZuruecksetzen);
+            seitenkopfButtons.addClassName("seitenkopf-buttons");
+            Div seitenkopf = new Div(seitenkopfText, seitenkopfButtons);
             seitenkopf.addClassName("seitenkopf");
 
             //Karten
@@ -117,7 +126,7 @@ public class EmpfehlungView extends VerticalLayout {
         for (int i = 0; i < empfehlungen.size(); i++) {
             Empfehlungsdaten aktuelleEmpfehlung = empfehlungen.get(i);
             Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback));
-            if (i == Math.max(0, empfehlungen.size() - 3)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
+            if (i == Math.max(0, empfehlungen.size() - NEULADE_POSITION_VOR_ENDE)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
                 beobachte(karte);
             }
             kartenbereich.add(karte);
@@ -189,5 +198,39 @@ public class EmpfehlungView extends VerticalLayout {
         } else {
             zeigeKarten(letzteEmpfehlungen);
         }
+    }
+
+    private void oeffneVerlaufZuruecksetzen() {
+        Dialog dialog = new Dialog();
+        H2 ueberschrift = new H2("Verlauf zurücksetzen?");
+        ueberschrift.addClassName("bestaetigung-ueberschrift");
+
+        Paragraph text = new Paragraph("Alle bisherigen Empfehlungen und deine Bewertungen "
+                + "werden gelöscht. Deine Lieblingsgenres bleiben erhalten.");
+        text.addClassName("bestaetigung-text");
+
+        Button abbrechen = new Button("Abbrechen", e -> dialog.close());
+        abbrechen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
+        Button zuruecksetzen = new Button("Zurücksetzen", e -> {
+            dialog.close();
+            verlaufZuruecksetzen();
+        });
+        zuruecksetzen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        Div buttonLeiste = new Div(abbrechen, zuruecksetzen);
+        buttonLeiste.addClassName("bestaetigung-buttons");
+
+        Div inhalt = new Div(ueberschrift, text, new Hr(), buttonLeiste);
+        inhalt.addClassName("bestaetigung-inhalt");
+        dialog.add(inhalt);
+        dialog.open();
+    }
+
+    private void verlaufZuruecksetzen() {
+        empfehlungService.setzeVerlaufZurueck(benutzer.get());
+        kartenbereich.removeAll();
+        kartenZuBuch.clear();
+        zeigeEmpfehlungen();
     }
 }

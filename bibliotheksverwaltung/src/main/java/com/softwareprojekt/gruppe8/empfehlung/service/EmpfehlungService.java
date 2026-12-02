@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 public class EmpfehlungService {
@@ -76,6 +75,11 @@ public class EmpfehlungService {
     public List<Empfehlungsdaten> ladeLetzteEmpfehlungen(User benutzer) {
         List<Empfehlung> letzteEmpfehlungen = empfehlungRepository.findTop10ByBenutzerOrderByPositionDesc(benutzer).reversed();
         return letzteEmpfehlungen.stream().map(this::zuEmpfehlungsdaten).toList();
+    }
+
+    @Transactional
+    public void setzeVerlaufZurueck(User benutzer) {
+        empfehlungRepository.deleteAllByBenutzer(benutzer);
     }
 
     private BuchInfo zuBuchInfo(Buch buch) {
