@@ -28,6 +28,10 @@ public class Freundschaftsanfrage {
         return absender;
     }
 
+    public Long getId() {
+        return id;
+    }
+
     public void setAbsender(User absender) {
         this.absender = absender;
     }
