@@ -94,7 +94,7 @@ public class MarktplatzService {
     }
 
     @Transactional (readOnly = true)
-    public List<Kauf> getMeineKäufe(User kaeufer) {
+    public List<Kauf> getMeineKaeufe(User kaeufer) {
         return kaufRepository.findByKaeufer(kaeufer);
     }
 
