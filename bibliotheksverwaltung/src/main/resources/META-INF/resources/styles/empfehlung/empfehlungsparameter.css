@@ -56,24 +56,41 @@
     color: var(--lumo-error-text-color);
 }
 
-.empfehlungsparameter-view vaadin-grid {
-    --lumo-base-color: var(--readly-flaeche);
-    border: none;
+.empfehlungsparameter-view .parameter-liste {
+    width: 100%;
+    background: var(--readly-flaeche);
     border-radius: 12px;
-    overflow: hidden;
-    scrollbar-color: var(--readly-primaer) transparent;
+    overflow-y: auto; /* Scroll-Bar */
+    flex: 1;
+    min-height: 0;
+    container-type: inline-size; /* Damit Container-Query möglich wird */
+    scrollbar-width: thin;
+    scrollbar-color: var(--readly-rahmen) transparent;
 }
 
-.empfehlungsparameter-view vaadin-grid::part(header-cell) {
+.empfehlungsparameter-view .parameter-zeile {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-l);
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border-bottom: 1px solid var(--readly-rahmen);
+}
+
+.empfehlungsparameter-view .parameter-kopf {
     font-size: var(--lumo-font-size-s);
     font-weight: 600;
     color: var(--readly-text-sekundaer);
 }
 
-
 .empfehlungsparameter-view .parameter-zelle {
     padding: 0;
     gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.empfehlungsparameter-view .parameter-zeile:last-child {
+    border-bottom: none;
 }
 
 .empfehlungsparameter-view .parameter-kennung {
@@ -91,8 +108,9 @@
 }
 
 .empfehlungsparameter-view .wert-eingabe {
-    width: 100%;
     align-items: center;
+    width: 420px;
+    flex-shrink: 0;
     gap: var(--lumo-space-m);
 }
 
@@ -107,7 +125,10 @@
 .empfehlungsparameter-view .button-leiste {
     width: 100%;
     justify-content: flex-end;
+    padding: var(--lumo-space-m);
+    background: var(--readly-hintergrund);
 }
+
 .empfehlungsparameter-view .wert-eingabe vaadin-number-field::part(input-field) {
     background: var(--readly-flaeche);
     border: 1px solid var(--readly-rahmen);
@@ -115,4 +136,36 @@
 
 .empfehlungsparameter-view .wert-eingabe vaadin-number-field > input {
     text-align: center;
+}
+
+/* Kleinere Bildschirmgrößen */
+@media (max-width: 700px) {
+    .empfehlungsparameter-view {
+        padding: var(--lumo-space-m);
+    }
+
+    .empfehlungsparameter-view .button-leiste {
+        flex-wrap: wrap;
+    }
+
+    .empfehlungsparameter-view .statusmeldung {
+        width: 100%;
+    }
+
+}
+
+@container (max-width: 650px) {
+    .empfehlungsparameter-view .parameter-zeile {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--lumo-space-s);
+    }
+
+    .empfehlungsparameter-view .wert-eingabe {
+        width: 100%;
+    }
+
+    .empfehlungsparameter-view .parameter-kopf {
+        display: none;
+    }
 }
