@@ -12,13 +12,10 @@ import jakarta.persistence.*;
 @Entity
 public class Empfehlungsparameter {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long parameterId;
-
     //Definition des gesamten Parameters, Zuordnung in der Datenbank ist als Kennung gespeichert
+    @Id
     @Enumerated(EnumType.STRING)
-    @Column(name = "kennung", nullable = false, unique = true)
+    @Column(name = "kennung")
     private EmpfehlungsparameterDefinition definition;
 
     @Column(nullable = false)
@@ -34,9 +31,6 @@ public class Empfehlungsparameter {
         setWert(this.definition.getStandardwert());
     }
 
-    public Long getParameterId() {
-        return parameterId;
-    }
 
     public EmpfehlungsparameterDefinition getDefinition() {
         return definition;

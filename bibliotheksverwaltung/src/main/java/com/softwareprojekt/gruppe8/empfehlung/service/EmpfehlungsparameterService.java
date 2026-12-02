@@ -26,7 +26,7 @@ public class EmpfehlungsparameterService {
 
     @Transactional
     public void speichern(Map<EmpfehlungsparameterDefinition, Double> parameterWerte) {
-        parameterWerte.forEach((definition, wert) -> empfehlungsparameterRepository.findByDefinition(definition)
+        parameterWerte.forEach((definition, wert) -> empfehlungsparameterRepository.findById(definition)
                 .orElseThrow(() -> new NoSuchElementException("Parameter " + definition + " fehlt in der Datenbank.")).setWert(wert));
     }
 
@@ -38,7 +38,7 @@ public class EmpfehlungsparameterService {
     @Transactional
     public void fehlendeParameterAnlegen() {
         for (EmpfehlungsparameterDefinition definition : EmpfehlungsparameterDefinition.values()) {
-            if (empfehlungsparameterRepository.findByDefinition(definition).isEmpty()) {
+            if (empfehlungsparameterRepository.findById(definition).isEmpty()) {
                 empfehlungsparameterRepository.save(new Empfehlungsparameter(definition));
             }
         }
