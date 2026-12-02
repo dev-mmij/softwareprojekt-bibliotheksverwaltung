@@ -1,6 +1,10 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.service;
 
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
+import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
@@ -12,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
+import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 
 // Geschäftslogik für das Lesetagebuch
 @Service
@@ -20,21 +26,22 @@ public class TagebuchService {
     private final TagebucheintragRepository repository;
     private final AuthenticatedUser authenticatedUser;
     private final BibliothekService bibliothekService;
+    private final ChallengeService challengeService;
 
-    // KONSTRUKTOR
-
+    // Initialisiert die benötigten Dienste und das Repository.
+    // Initialisiert TagebuchService.
     public TagebuchService(
             TagebucheintragRepository repository,
             AuthenticatedUser authenticatedUser,
-            BibliothekService bibliothekService) {
+            BibliothekService bibliothekService, ChallengeService challengeService) {
 
         this.repository = repository;
         this.authenticatedUser = authenticatedUser;
         this.bibliothekService = bibliothekService;
+        this.challengeService = challengeService;
     }
 
-    // NEUEN TAGEBUCHEINTRAG ERSTELLEN
-
+    // Prüft und speichert einen neuen Tagebucheintrag.
     @Transactional
     public Tagebucheintrag erstelleEintrag(
             Long benutzerId, Buch buch, LocalDate datum,
@@ -48,19 +55,19 @@ public class TagebuchService {
         Tagebucheintrag eintrag = new Tagebucheintrag(
                 benutzerId, buch, datum, normalisiereNotiz(notiz), geleseneSeiten);
 
-        return repository.save(eintrag);
+        Tagebucheintrag gespeichert = repository.saveAndFlush(eintrag);
+        challengeService.pruefeAbschluesse(benutzerId);
+        return gespeichert;
     }
 
-    // ALLE EINTRÄGE EINES BENUTZERS
-
+    // Lädt alle Einträge des Benutzers.
     @Transactional(readOnly = true)
     public List<Tagebucheintrag> findeEintraege(Long benutzerId) {
         pruefeBenutzer(benutzerId);
         return repository.findByBenutzerIdOrderByDatumDesc(benutzerId);
     }
 
-    // EINTRÄGE IN EINEM ZEITRAUM
-
+    // Lädt Einträge innerhalb eines gültigen Zeitraums.
     @Transactional(readOnly = true)
     public List<Tagebucheintrag> findeEintraegeImZeitraum(
             Long benutzerId, LocalDate startdatum, LocalDate enddatum) {
@@ -75,8 +82,7 @@ public class TagebuchService {
                 benutzerId, startdatum, enddatum);
     }
 
-    // TAGEBUCHEINTRAG AKTUALISIEREN
-
+    // Prüft und aktualisiert einen vorhandenen Eintrag.
     @Transactional
     public Tagebucheintrag aktualisiereEintrag(
             Long eintragId, Long benutzerId, Buch buch,
@@ -94,19 +100,19 @@ public class TagebuchService {
         eintrag.setNotiz(normalisiereNotiz(notiz));
         eintrag.setGeleseneSeiten(geleseneSeiten);
 
-        return repository.save(eintrag);
+        Tagebucheintrag gespeichert = repository.saveAndFlush(eintrag);
+        challengeService.pruefeAbschluesse(benutzerId);
+        return gespeichert;
     }
 
-    // TAGEBUCHEINTRAG LÖSCHEN
-
+    // Löscht einen eigenen Tagebucheintrag.
     @Transactional
     public void loescheEintrag(Long eintragId, Long benutzerId) {
         pruefeBenutzer(benutzerId);
         repository.delete(findeEigenenEintrag(eintragId, benutzerId));
     }
 
-    // EINTRÄGE FÜR EIN BESTIMMTES BUCH
-
+    // Lädt die Einträge zu einem bestimmten Buch.
     @Transactional(readOnly = true)
     public List<Tagebucheintrag> findeEintraegeFuerBuch(Long benutzerId, Long buchId) {
         pruefeBenutzer(benutzerId);
@@ -119,16 +125,36 @@ public class TagebuchService {
                 .toList();
     }
 
-    // GESAMTSEITEN FÜR EIN BUCH
-
+    // Summiert alle gelesenen Seiten eines Buches.
     @Transactional(readOnly = true)
     public int berechneGesamtseitenFuerBuch(Long benutzerId, Long buchId) {
         return Math.toIntExact(summiereSeiten(
                 findeEintraegeFuerBuch(benutzerId, buchId)));
     }
 
-    // HEUTE GELESENE SEITEN FÜR ALLE BÜCHER
+    // Markiert ein vollständig gelesenes Buch in der eigenen Bibliothek als gelesen.
+    @Transactional
+    public void markiereBuchAlsGelesen(Long benutzerId, Long buchId) {
+        User benutzer = pruefeBenutzer(benutzerId);
+        pruefeBuchId(buchId);
+        Bibliothekseintrag eintrag = bibliothekService.getBibliothek(benutzer).stream()
+                .filter(e -> e.getBuch() != null && buchId.equals(e.getBuch().getId()))
+                .findFirst()
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Dieses Buch gehört nicht zu deiner Bibliothek."));
+        Integer gesamtseiten = eintrag.getBuch().getSeitenzahl();
+        if (gesamtseiten == null || gesamtseiten <= 0
+                || berechneGesamtseitenFuerBuch(benutzerId, buchId) != gesamtseiten) {
+            throw new IllegalStateException("Das Buch muss vollständig gelesen sein.");
+        }
+        if (eintrag.getLesestatus() != Lesestatus.GELESEN) {
+            bibliothekService.lesestatusAendern(benutzer, eintrag.getId(), Lesestatus.GELESEN);
+        }
+        // Prüft auch dann die Belohnungen, wenn die Bibliothek bereits aktualisiert wurde.
+        challengeService.pruefeAbschluesse(benutzerId);
+    }
 
+    // Berechnet die heute gelesenen Seiten aller Bücher.
     @Transactional(readOnly = true)
     public int berechneTagesseiten(Long benutzerId) {
         LocalDate heute = LocalDate.now();
@@ -136,8 +162,7 @@ public class TagebuchService {
                 findeEintraegeImZeitraum(benutzerId, heute, heute)));
     }
 
-    // HEUTE GELESENE SEITEN FÜR EIN BUCH
-
+    // Berechnet die heute gelesenen Seiten eines Buches.
     @Transactional(readOnly = true)
     public int berechneTagesseitenFuerBuch(Long benutzerId, Long buchId) {
         pruefeBuchId(buchId);
@@ -152,8 +177,7 @@ public class TagebuchService {
                 .toList()));
     }
 
-    // ANGEMELDETEN BENUTZER UND SEINE ID PRÜFEN
-
+    // Prüft die Identität des angemeldeten Benutzers.
     private User pruefeBenutzer(Long benutzerId) {
         if (benutzerId == null || benutzerId <= 0) {
             throw new IllegalArgumentException(
@@ -171,16 +195,14 @@ public class TagebuchService {
         return benutzer;
     }
 
-    // BUCH MUSS ZUR BIBLIOTHEK DES BENUTZERS GEHÖREN
-
+    // Prüft die Zugehörigkeit des Buches zur Bibliothek.
     private void pruefeBuchzugriff(User benutzer, Buch buch) {
         if (!bibliothekService.istInBibliothek(benutzer, buch)) {
             throw new AccessDeniedException("Dieses Buch gehört nicht zu deiner Bibliothek.");
         }
     }
 
-    // EIGENTÜMER EINES VORHANDENEN EINTRAGS PRÜFEN
-
+    // Lädt einen Eintrag und prüft seinen Eigentümer.
     private Tagebucheintrag findeEigenenEintrag(Long eintragId, Long benutzerId) {
         if (eintragId == null || eintragId <= 0) {
             throw new IllegalArgumentException("Eine gültige Eintrag-ID ist erforderlich.");
@@ -197,8 +219,7 @@ public class TagebuchService {
         return eintrag;
     }
 
-    // EINGABEN VALIDIEREN
-
+    // Validiert Buch, Datum, Notiz und Seitenzahl.
     private void pruefeEingaben(Buch buch, LocalDate datum,
                                 String notiz, Integer geleseneSeiten) {
         if (buch == null || buch.getId() == null || buch.getId() <= 0) {
@@ -215,8 +236,7 @@ public class TagebuchService {
         }
     }
 
-    // BUCHLÄNGE BEIM SPEICHERN BERÜCKSICHTIGEN
-
+    // Verhindert das Überschreiten der Buchlänge.
     private void pruefeSeitenlimit(Long benutzerId, Buch buch, int neueSeiten,
                                    Tagebucheintrag bisherigerEintrag) {
         Integer buchseiten = buch.getSeitenzahl();
@@ -240,14 +260,14 @@ public class TagebuchService {
         }
     }
 
-    // HILFSMETHODEN
-
+    // Prüft die Gültigkeit der Buch-ID.
     private void pruefeBuchId(Long buchId) {
         if (buchId == null || buchId <= 0) {
             throw new IllegalArgumentException("Eine gültige Buch-ID ist erforderlich.");
         }
     }
 
+    // Summiert die Seiten aller übergebenen Einträge.
     private long summiereSeiten(List<Tagebucheintrag> eintraege) {
         return eintraege.stream()
                 .mapToLong(eintrag -> eintrag.getGeleseneSeiten() == null
@@ -255,7 +275,26 @@ public class TagebuchService {
                 .sum();
     }
 
+    // Entfernt überflüssige Leerzeichen aus der Notiz.
     private String normalisiereNotiz(String notiz) {
         return notiz == null ? null : notiz.trim();
+    }
+    // Lädt die Autorennamen innerhalb einer Transaktion.
+    @Transactional(readOnly = true)
+    public String ermittleAutoren(Long benutzerId, Long buchId) {
+        User benutzer = pruefeBenutzer(benutzerId);
+        pruefeBuchId(buchId);
+        Buch buch = bibliothekService.getBibliothek(benutzer).stream()
+                .map(eintrag -> eintrag.getBuch())
+                .filter(b -> b != null && buchId.equals(b.getId()))
+                .findFirst()
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Dieses Buch gehört nicht zu deiner Bibliothek."));
+        String autoren = buch.getAutoren().stream()
+                .map(Autor::getName)
+                .filter(name -> name != null && !name.isBlank())
+                .sorted()
+                .collect(Collectors.joining(", "));
+        return autoren.isBlank() ? "Unbekannt" : autoren;
     }
 }

@@ -22,7 +22,6 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
-import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -38,7 +37,6 @@ import java.util.stream.Collectors;
 
 @PageTitle("Meine Bibliothek")
 @Route(value = "bibliothek", layout = MainLayout.class)
-@Menu(title = "Meine Bibliothek", order = 200)
 @PermitAll
 
 public class BibliothekView extends VerticalLayout {
@@ -68,7 +66,7 @@ public class BibliothekView extends VerticalLayout {
     }
 
     private HorizontalLayout createKopfzeile() {
-        H2 titel = new H2("Meine Bibliothek");
+        H2 titel = new H2("Alle Bücher");
         anzahl.getStyle().set("color", "var(--readly-text-sekundaer)");
 
         Button hinzufuegen = new Button("Buch hinzufügen", VaadinIcon.PLUS.create());
@@ -88,6 +86,7 @@ public class BibliothekView extends VerticalLayout {
         grid.addColumn(eintrag -> eintrag.getBuch().getAutoren().stream().map(Autor::getName)
                 .collect(Collectors.joining(", "))).setHeader("Autoren");
         grid.addColumn(eintrag -> eintrag.getLesestatus() != null ? eintrag.getLesestatus()
+                // Bücher ohne Status bekommen einen Strich
                 .getAnzeigename() : "-").setHeader("Lesestatus").setSortable(true);
         grid.addColumn(eintrag -> eintrag.getHinzugefuegtAm().format(DATUM)).setHeader("Hinzugefügt am")
                 .setComparator(Bibliothekseintrag::getHinzugefuegtAm);
@@ -147,6 +146,7 @@ public class BibliothekView extends VerticalLayout {
                     erfolg.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                     dialog.close();
                     updateList();
+                // z.B. wenn das Buch schon in der Bibliothek ist
                 } catch (IllegalStateException fehler) {
                     Notification hinweis = Notification.show(
                             fehler.getMessage(), 4000, Notification.Position.MIDDLE);
@@ -185,6 +185,7 @@ public class BibliothekView extends VerticalLayout {
         regalAuswahl.setItems(alleRegale);
         regalAuswahl.setItemLabelGenerator(Regal::getName);
         regalAuswahl.setValue(alleRegale.stream().filter(regal -> regal.getEintraege().stream()
+                // die Regale vorher anhaken in denen das Buch schon steht (Vergleich über die ID)
                 .anyMatch(e -> e.getId().equals(eintrag.getId()))).collect(Collectors.toSet()));
         VerticalLayout inhalt = new VerticalLayout(buchTitel, statusAuswahl);
         inhalt.setPadding(false);
@@ -202,6 +203,7 @@ public class BibliothekView extends VerticalLayout {
         entfernen.getStyle().set("margin-right", "auto");
 
         Button abbrechen = new Button("Abbrechen", event -> dialog.close());
+        // erst beim Speichern wird alles an die Datenbank geschickt, nicht bei jeder Änderung
         Button speichern = new Button("Speichern", event -> {
             try {
                 bibliothekService.lesestatusAendern(user, eintrag.getId(), statusAuswahl.getValue());

@@ -21,6 +21,7 @@ import java.time.LocalDate;
         uniqueConstraints = @UniqueConstraint(columnNames = {"benutzer_id", "buch_id"}))
 public class Wunschlisteneintrag {
 
+    // eigene ID statt zusammengesetztem Schlüssel aus Benutzer und Buch
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "wunsch_id")

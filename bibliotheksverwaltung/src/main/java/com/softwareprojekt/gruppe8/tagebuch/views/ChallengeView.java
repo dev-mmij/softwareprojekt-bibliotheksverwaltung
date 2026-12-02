@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
@@ -16,6 +18,7 @@ import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
+import com.softwareprojekt.gruppe8.tagebuch.domain.TeilnahmeStatus;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
@@ -25,9 +28,13 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Locale;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Set;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Route(value = "challenges", layout = MainLayout.class)
@@ -45,7 +52,12 @@ public class ChallengeView extends VerticalLayout {
     private final Tab challengesTab = new Tab("Challenges");
     private final Tab erfolgeTab = new Tab("Meine Erfolge");
 
-    // KONSTRUKTOR
+    private boolean abgeschlosseneAnzeigen = false;
+    private int erfolgeZeitraum = 0;
+    private YearMonth erfolgeMonat = YearMonth.now();
+    private LocalDate erfolgeTag;
+
+    // Initialisiert ChallengeView.
     public ChallengeView(ChallengeService challengeService,
                          BelohnungService belohnungService,
                          AuthenticatedUser authenticatedUser) {
@@ -83,7 +95,7 @@ public class ChallengeView extends VerticalLayout {
         ladeAktivenTab();
     }
 
-    // AKTIVEN TAB LADEN
+    // Aktiven Tab
     private void ladeAktivenTab() {
         inhalt.removeAll();
         User benutzer = authenticatedUser.get().orElse(null);
@@ -96,6 +108,9 @@ public class ChallengeView extends VerticalLayout {
         aktualisieren.getStyle().set("color", "var(--readly-primaer)");
         inhalt.add(aktualisieren);
 
+        try {
+            if (challengeService.pruefeAbschluesse(benutzer.getId()) > 0) zeigeErfolg("Challenge abgeschlossen! Belohnung erhalten.");
+        } catch (RuntimeException e) { zeigeFehler(e.getMessage()); }
         if (erfolgeTab.isSelected()) {
             ladeErfolge(benutzer);
         } else {
@@ -103,42 +118,70 @@ public class ChallengeView extends VerticalLayout {
         }
     }
 
-    // VERFÜGBARE CHALLENGES LADEN
+    // Zeigt die Untertabs und lädt die ausgewählte Challenge-Liste
     private void ladeChallenges(User benutzer) {
+        Tab aktive = new Tab("Aktive Challenges");
+        Tab abgeschlossene = new Tab("Abgeschlossene Challenges");
+        Tabs untertabs = new Tabs(aktive, abgeschlossene);
+        untertabs.setWidthFull();
+        untertabs.setSelectedTab(abgeschlosseneAnzeigen ? abgeschlossene : aktive);
+        VerticalLayout liste = new VerticalLayout();
+        liste.setPadding(false);
+        liste.setWidthFull();
+        untertabs.addSelectedChangeListener(event -> {
+            abgeschlosseneAnzeigen = event.getSelectedTab() == abgeschlossene;
+            ladeChallengeListe(benutzer, liste);
+        });
+        inhalt.add(untertabs, liste);
+        ladeChallengeListe(benutzer, liste);
+    }
+
+    // Lädt verfügbare Challenges und die persönliche Teilnahmehistorie.
+    private void ladeChallengeListe(User benutzer, VerticalLayout liste) {
+        liste.removeAll();
         try {
-            Set<Long> meineChallengeIds = challengeService
-                    .findeMeineTeilnahmen(benutzer.getId()).stream()
-                    .map(ChallengeTeilnahme::getLesechallenge)
-                    .filter(challenge -> challenge != null && challenge.getId() != null)
-                    .map(Lesechallenge::getId)
-                    .collect(Collectors.toSet());
-
+            List<ChallengeTeilnahme> teilnahmen =
+                    challengeService.findeMeineTeilnahmen(benutzer.getId());
+            Map<Long, TeilnahmeStatus> statusNachId = teilnahmen.stream()
+                    .collect(Collectors.toMap(t -> t.getLesechallenge().getId(),
+                            ChallengeTeilnahme::getStatus));
+            Map<Long, Lesechallenge> challenges = new LinkedHashMap<>();
+            challengeService.findeAlleChallenges().forEach(c -> challenges.put(c.getId(), c));
+            teilnahmen.forEach(t -> challenges.putIfAbsent(
+                    t.getLesechallenge().getId(), t.getLesechallenge()));
             LocalDate heute = LocalDate.now();
-            List<Lesechallenge> challenges = challengeService.findeAlleChallenges().stream()
-                    .filter(Lesechallenge::isAktiv)
-                    .filter(challenge -> challenge.getEnddatum() != null)
-                    .filter(challenge -> !challenge.getEnddatum().isBefore(heute))
-                    .toList();
-
-            if (challenges.isEmpty()) {
-                inhalt.add(new Paragraph("Derzeit sind keine Lesechallenges verfügbar."));
-                return;
-            }
-
-            for (Lesechallenge challenge : challenges) {
-                inhalt.add(erstelleChallengeKarte(
-                        benutzer, challenge, meineChallengeIds.contains(challenge.getId())));
+            challenges.values().stream()
+                    .filter(c -> {
+                        TeilnahmeStatus status = statusNachId.get(c.getId());
+                        boolean verfuegbar = istVerfuegbar(c, heute);
+                        return abgeschlosseneAnzeigen
+                                ? status != null && (status == TeilnahmeStatus.ABGESCHLOSSEN || !verfuegbar)
+                                : verfuegbar && status != TeilnahmeStatus.ABGESCHLOSSEN;
+                    })
+                    .sorted(Comparator.comparing(Lesechallenge::getId).reversed())
+                    .forEach(c -> liste.add(erstelleChallengeKarte(
+                            benutzer, c, statusNachId.get(c.getId()))));
+            if (liste.getComponentCount() == 0) {
+                liste.add(new Paragraph(abgeschlosseneAnzeigen
+                        ? "Du hast noch keine abgeschlossenen Challenges."
+                        : "Derzeit sind keine Lesechallenges verfügbar."));
             }
         } catch (RuntimeException exception) {
-            inhalt.add(new Paragraph("Challenges konnten nicht geladen werden: "
-                    + exception.getMessage()));
+            zeigeFehler("Challenges konnten nicht geladen werden: " + exception.getMessage());
         }
     }
 
-    // EINZELNE CHALLENGE ANZEIGEN
+    // Prüft, ob eine Challenge noch zur Teilnahme verfügbar ist.
+    private boolean istVerfuegbar(Lesechallenge challenge, LocalDate heute) {
+        return challenge.isAktiv() && !challenge.isGeloescht()
+                && challenge.getEnddatum() != null
+                && !challenge.getEnddatum().isBefore(heute);
+    }
+
+    // Einzelne challenge anzeigen
     private Div erstelleChallengeKarte(User benutzer,
                                        Lesechallenge challenge,
-                                       boolean angemeldet) {
+                                       TeilnahmeStatus status) {
         Div karte = erstelleKarte();
 
         H3 titel = new H3(challenge.getTitel());
@@ -168,33 +211,78 @@ public class ChallengeView extends VerticalLayout {
             karte.add(new Paragraph("Abzeichen: " + challenge.getAbzeichenName()));
         }
 
-        if (angemeldet) {
+        if (status == TeilnahmeStatus.ABGESCHLOSSEN) {
+            Span erfolg = new Span("Erfolgreich abgeschlossen – Belohnung erhalten");
+            erfolg.getStyle().set("color", "var(--lumo-success-text-color)");
+            karte.add(erfolg);
+        } else if (!istVerfuegbar(challenge, LocalDate.now())) {
+            boolean abgelaufen = challenge.getEnddatum() != null
+                    && challenge.getEnddatum().isBefore(LocalDate.now());
+            String text = status == TeilnahmeStatus.ABGEBROCHEN
+                    ? "Teilnahme beendet – keine Belohnung"
+                    : abgelaufen ? "Nicht erfolgreich abgeschlossen – Ziel nicht erreicht"
+                    : "Challenge derzeit nicht verfügbar – keine Belohnung";
+            Span hinweis = new Span(text);
+            hinweis.getStyle().set("color", abgelaufen || status == TeilnahmeStatus.ABGEBROCHEN
+                    ? "var(--lumo-error-text-color)" : "var(--readly-text-sekundaer)");
+            karte.add(hinweis);
+        } else if (status == TeilnahmeStatus.ABGEBROCHEN) {
+            karte.add(new Span("Teilnahme beendet"));
+            karte.add(new HorizontalLayout(erstelleTeilnahmeButton(benutzer, challenge, true)));
+        } else if (status == TeilnahmeStatus.AKTIV) {
             Span teilnahme = new Span("Du nimmst bereits teil");
             teilnahme.getStyle().set("font-weight", "600")
                     .set("color", "var(--readly-primaer)");
             karte.add(teilnahme);
             zeigeFortschritt(karte, benutzer, challenge);
-        } else {
-            Button teilnehmen = new Button("Teilnehmen");
-            teilnehmen.getStyle()
-                    .set("background", "var(--readly-primaer)")
-                    .set("color", "white")
-                    .set("border-radius", "8px");
-            teilnehmen.addClickListener(event -> {
-                try {
-                    challengeService.treteChallengeBei(benutzer.getId(), challenge.getId());
-                    Notification.show("Du nimmst jetzt an der Challenge teil!");
-                    ladeAktivenTab();
-                } catch (RuntimeException exception) {
-                    Notification.show("Teilnahme fehlgeschlagen: " + exception.getMessage());
-                }
+            Button beenden = new Button("Teilnahme beenden", event -> {
+                var dialog = new com.vaadin.flow.component.confirmdialog.ConfirmDialog();
+                dialog.setHeader("Teilnahme beenden?");
+                dialog.setText("Deine Leseeinträge bleiben erhalten.");
+                dialog.setCancelable(true);
+                dialog.setCancelText("Abbrechen");
+                dialog.setConfirmText("Teilnahme beenden");
+                dialog.addConfirmListener(e -> {
+                    try {
+                        challengeService.aendereTeilnahmeStatus(benutzer.getId(), challenge.getId(), TeilnahmeStatus.ABGEBROCHEN);
+                        zeigeErfolg("Teilnahme erfolgreich beendet.");
+                        ladeAktivenTab();
+                    } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
+                });
+                dialog.open();
             });
-            karte.add(new HorizontalLayout(teilnehmen));
+            karte.add(beenden);
+        } else {
+            karte.add(new HorizontalLayout(erstelleTeilnahmeButton(benutzer, challenge, false)));
         }
         return karte;
     }
 
-    // LESEFORTSCHRITT ANZEIGEN
+    // Erstellt die Schaltfläche für den erstmaligen oder erneuten Beitritt
+    private Button erstelleTeilnahmeButton(User benutzer, Lesechallenge challenge,
+                                           boolean erneut) {
+        Button button = new Button(erneut ? "Erneut teilnehmen" : "Teilnehmen");
+        button.getStyle()
+                .set("background", "var(--readly-primaer)")
+                .set("color", "white")
+                .set("border-radius", "8px");
+        button.addClickListener(event -> {
+            try {
+                ChallengeTeilnahme teilnahme = challengeService.treteChallengeBei(
+                        benutzer.getId(), challenge.getId());
+                zeigeErfolg(teilnahme.getStatus() == TeilnahmeStatus.ABGESCHLOSSEN
+                        ? "Challenge abgeschlossen! Belohnung erhalten."
+                        : erneut ? "Du nimmst wieder an der Challenge teil!"
+                        : "Du nimmst jetzt an der Challenge teil!");
+                ladeAktivenTab();
+            } catch (RuntimeException exception) {
+                zeigeFehler("Teilnahme fehlgeschlagen: " + exception.getMessage());
+            }
+        });
+        return button;
+    }
+
+    // Lesefortschritt
     private void zeigeFortschritt(Div karte, User benutzer, Lesechallenge challenge) {
         try {
             if (challenge.getTyp() == ChallengeTyp.TAEGLICHE_CHALLENGE) {
@@ -236,71 +324,155 @@ public class ChallengeView extends VerticalLayout {
         }
     }
 
-    // BELOHNUNGEN UND ABZEICHEN ANZEIGEN
+    // Lädt die Belohnungen und zeigt die gewählte Kalenderansicht an
     private void ladeErfolge(User benutzer) {
         try {
-            Long benutzerId = benutzer.getId();
-            List<ChallengeBelohnung> belohnungen =
-                    belohnungService.findeBelohnungen(benutzerId);
-
-            int punkte = belohnungService.berechneGesamtpunkte(benutzerId);
-            long anzahlAbzeichen = belohnungService.zaehleAbzeichen(benutzerId);
-
-            Div uebersicht = erstelleKarte();
-            H3 titel = new H3("Meine Erfolge");
-            titel.getStyle()
-                    .set("font-family", "var(--readly-schrift-ueberschrift)")
-                    .set("margin-top", "0");
-            uebersicht.add(titel,
-                    new Paragraph("Gesammelte Punkte: " + punkte),
-                    new Paragraph("Erhaltene Abzeichen: " + anzahlAbzeichen));
-            inhalt.add(uebersicht);
-
-            Div abzeichenKarte = erstelleKarte();
-            H3 abzeichenTitel = new H3("Meine Abzeichen");
-            abzeichenTitel.getStyle()
-                    .set("font-family", "var(--readly-schrift-ueberschrift)")
-                    .set("margin-top", "0");
-            abzeichenKarte.add(abzeichenTitel);
-
-            Div abzeichenRaster = new Div();
-            abzeichenRaster.setWidthFull();
-            abzeichenRaster.getStyle()
-                    .set("display", "grid")
-                    .set("grid-template-columns", "repeat(auto-fit, minmax(180px, 1fr))")
-                    .set("gap", "16px");
-
-            for (ChallengeBelohnung belohnung : belohnungen) {
-                String name = belohnung.getAbzeichenName();
-                if (name != null && !name.isBlank()) {
-                    abzeichenRaster.add(erstelleAbzeichenKarte(name));
-                }
+            List<ChallengeBelohnung> belohnungen = belohnungService.findeBelohnungen(benutzer.getId())
+                    .stream().sorted(Comparator.comparing(ChallengeBelohnung::getVergebenAm)
+                            .thenComparing(ChallengeBelohnung::getId).reversed()).toList();
+            Tab gesamt = new Tab("Gesamt");
+            Tab jahr = new Tab("Jahr");
+            Tab monat = new Tab("Monat");
+            Tabs zeitraum = new Tabs(gesamt, jahr, monat);
+            zeitraum.setSelectedIndex(erfolgeZeitraum);
+            zeitraum.addSelectedChangeListener(event -> {
+                erfolgeZeitraum = zeitraum.getSelectedIndex();
+                erfolgeTag = null;
+                ladeAktivenTab();
+            });
+            inhalt.add(zeitraum);
+            if (erfolgeZeitraum != 0) {
+                inhalt.add(erstelleKalender(belohnungen));
             }
-
-            if (abzeichenRaster.getComponentCount() == 0) {
-                Paragraph hinweis = new Paragraph(
-                        "Du hast noch keine Abzeichen erhalten.");
-                hinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
-                abzeichenKarte.add(hinweis);
-            } else {
-                abzeichenKarte.add(abzeichenRaster);
-            }
-            inhalt.add(abzeichenKarte);
-
-            if (belohnungen.isEmpty()) {
-                Paragraph hinweis = new Paragraph(
-                        "Nimm an einer Challenge teil und erreiche ihr Ziel, "
-                                + "um Punkte und Abzeichen zu sammeln!");
-                hinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
-                inhalt.add(hinweis);
-            }
+            List<ChallengeBelohnung> auswahl = belohnungen.stream()
+                    .filter(b -> erfolgeZeitraum == 0 || (erfolgeZeitraum == 1
+                            ? b.getVergebenAm().getYear() == erfolgeMonat.getYear()
+                            : YearMonth.from(b.getVergebenAm()).equals(erfolgeMonat)))
+                    .toList();
+            zeigeBelohnungsUebersicht(auswahl);
+            zeigeBelohnungsKarten(auswahl.stream().filter(b -> erfolgeZeitraum != 2
+                    || erfolgeTag == null || erfolgeTag.equals(b.getVergebenAm())).toList());
         } catch (RuntimeException exception) {
-            inhalt.add(new Paragraph(
-                    "Erfolge konnten nicht geladen werden: " + exception.getMessage()));
+            zeigeFehler("Erfolge konnten nicht geladen werden: " + exception.getMessage());
         }
     }
 
-    // EIN ERHALTENES ABZEICHEN ALS KARTE
+    // Erstellt die Kalendernavigation und die Monats- oder Jahresübersicht
+    private Div erstelleKalender(List<ChallengeBelohnung> belohnungen) {
+        Div karte = erstelleKarte();
+        Button zurueck = new Button("‹", event -> verschiebeKalender(-1));
+        Button weiter = new Button("›", event -> verschiebeKalender(1));
+        zurueck.getElement().setAttribute("aria-label", "Vorheriger Zeitraum");
+        weiter.getElement().setAttribute("aria-label", "Nächster Zeitraum");
+        String titel = erfolgeZeitraum == 1 ? String.valueOf(erfolgeMonat.getYear())
+                : erfolgeMonat.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN));
+        HorizontalLayout navigation = new HorizontalLayout(zurueck, new H3(titel), weiter);
+        navigation.setAlignItems(Alignment.CENTER);
+        karte.add(navigation);
+        Div raster = new Div();
+        raster.getStyle().set("display", "grid").set("gap", "6px")
+                .set("grid-template-columns", erfolgeZeitraum == 1
+                        ? "repeat(3, minmax(0, 1fr))" : "repeat(7, minmax(0, 1fr))");
+        if (erfolgeZeitraum == 1) {
+            for (int i = 1; i <= 12; i++) {
+                YearMonth monat = YearMonth.of(erfolgeMonat.getYear(), i);
+                long punkte = summierePunkte(belohnungen.stream()
+                        .filter(b -> YearMonth.from(b.getVergebenAm()).equals(monat)).toList());
+                Button feld = new Button(monat.format(DateTimeFormatter.ofPattern("MMM", Locale.GERMAN))
+                        + " · " + punkte, event -> {
+                    erfolgeMonat = monat;
+                    erfolgeZeitraum = 2;
+                    erfolgeTag = null;
+                    ladeAktivenTab();
+                });
+                feld.setWidthFull();
+                raster.add(feld);
+            }
+        } else {
+            for (String tag : List.of("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")) {
+                Span kopf = new Span(tag);
+                kopf.getStyle().set("text-align", "center");
+                raster.add(kopf);
+            }
+            for (int i = 1; i < erfolgeMonat.atDay(1).getDayOfWeek().getValue(); i++) {
+                raster.add(new Div());
+            }
+            for (int i = 1; i <= erfolgeMonat.lengthOfMonth(); i++) {
+                LocalDate datum = erfolgeMonat.atDay(i);
+                boolean hatBelohnung = belohnungen.stream().anyMatch(b -> datum.equals(b.getVergebenAm()));
+                Button feld = new Button(String.valueOf(i) + (hatBelohnung ? " •" : ""), event -> {
+                    erfolgeTag = datum.equals(erfolgeTag) ? null : datum;
+                    ladeAktivenTab();
+                });
+                feld.setWidthFull();
+                feld.getStyle().set("min-width", "0").set("padding", "0");
+                if (hatBelohnung) feld.getStyle().set("color", "#27864B");
+                if (datum.equals(erfolgeTag)) feld.getStyle().set("border", "2px solid var(--readly-primaer)");
+                feld.getElement().setAttribute("aria-pressed", String.valueOf(datum.equals(erfolgeTag)));
+                raster.add(feld);
+            }
+        }
+        karte.add(raster);
+        if (erfolgeTag != null && erfolgeZeitraum == 2) {
+            karte.add(new Button("Ganzen Monat anzeigen", event -> {
+                erfolgeTag = null;
+                ladeAktivenTab();
+            }));
+        }
+        return karte;
+    }
+
+    // Wechselt zum vorherigen oder nächsten Kalenderzeitraum.
+    private void verschiebeKalender(int richtung) {
+        erfolgeMonat = erfolgeZeitraum == 1 ? erfolgeMonat.plusYears(richtung)
+                : erfolgeMonat.plusMonths(richtung);
+        erfolgeTag = null;
+        ladeAktivenTab();
+    }
+
+    // Summiert die tatsächlich vergebenen Punkte im ausgewählten Zeitraum
+    private long summierePunkte(List<ChallengeBelohnung> belohnungen) {
+        return belohnungen.stream().mapToLong(b -> b.getPunkte() == null ? 0 : b.getPunkte()).sum();
+    }
+
+    // Prüft, ob die Belohnung ein Abzeichen enthält
+    private boolean hatAbzeichen(ChallengeBelohnung belohnung) {
+        return belohnung.getAbzeichenName() != null && !belohnung.getAbzeichenName().isBlank();
+    }
+
+    // Zeigt die Punkte und Abzeichen des gewählten Zeitraums an.
+    private void zeigeBelohnungsUebersicht(List<ChallengeBelohnung> belohnungen) {
+        Div karte = erstelleKarte();
+        String zeitraum = erfolgeZeitraum == 0 ? "Gesamt" : erfolgeZeitraum == 1
+                ? String.valueOf(erfolgeMonat.getYear())
+                : erfolgeMonat.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN));
+        karte.add(new H3("Meine Erfolge – " + zeitraum),
+                new Paragraph("Gesammelte Punkte: " + summierePunkte(belohnungen)),
+                new Paragraph("Erhaltene Abzeichen: " + belohnungen.stream().filter(this::hatAbzeichen).count()));
+        inhalt.add(karte);
+    }
+
+    // Zeigt alle vergebenen Belohnungen einschließlich reiner Punktebelohnungen an.
+    private void zeigeBelohnungsKarten(List<ChallengeBelohnung> belohnungen) {
+        Div karte = erstelleKarte();
+        karte.add(new H3("Meine Belohnungen" + (erfolgeZeitraum == 2 && erfolgeTag != null
+                ? " – " + erfolgeTag.format(DATUM_FORMAT) : "")));
+        Div raster = new Div();
+        raster.getStyle().set("display", "grid")
+                .set("grid-template-columns", "repeat(auto-fit, minmax(min(180px, 100%), 1fr))")
+                .set("gap", "16px");
+        for (ChallengeBelohnung belohnung : belohnungen) {
+            Div feld = erstelleAbzeichenKarte(hatAbzeichen(belohnung)
+                    ? belohnung.getAbzeichenName() : "Punktebelohnung");
+            feld.add(new Span("+" + summierePunkte(List.of(belohnung)) + " Punkte"),
+                    new Span(belohnung.getVergebenAm().format(DATUM_FORMAT)));
+            raster.add(feld);
+        }
+        if (belohnungen.isEmpty()) karte.add(new Paragraph("Keine Belohnungen in diesem Zeitraum."));
+        else karte.add(raster);
+        inhalt.add(karte);
+    }
+
     private Div erstelleAbzeichenKarte(String name) {
         Div karte = new Div();
         karte.getStyle()
@@ -333,7 +505,7 @@ public class ChallengeView extends VerticalLayout {
         return karte;
     }
 
-    // SYMBOL PASSEND ZUM ABZEICHENNAMEN
+    // Symbole hinzufügen
     private String abzeichenSymbol(String name) {
         return switch (name) {
             case "Lesekönig" -> "👑";
@@ -343,6 +515,7 @@ public class ChallengeView extends VerticalLayout {
         };
     }
 
+    // Liefert die lesbare Bezeichnung des Challenge-Typs.
     private String typBezeichnung(ChallengeTyp typ) {
         if (typ == null) {
             return "Lesechallenge";
@@ -354,7 +527,6 @@ public class ChallengeView extends VerticalLayout {
         };
     }
 
-    // READLY-KARTENSTIL
     private Div erstelleKarte() {
         Div karte = new Div();
         karte.setWidthFull();
@@ -365,5 +537,14 @@ public class ChallengeView extends VerticalLayout {
                 .set("padding", "24px")
                 .set("box-sizing", "border-box");
         return karte;
+    }
+    // Zeigt eine grüne Erfolgsmeldung an.
+    private void zeigeErfolg(String nachricht) {
+        Notification.show(nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_SUCCESS);
+    }
+
+    // Zeigt eine rote Fehlermeldung an.
+    private void zeigeFehler(String nachricht) {
+        Notification.show(nachricht == null ? "Ein Fehler ist aufgetreten." : nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
     }
 }

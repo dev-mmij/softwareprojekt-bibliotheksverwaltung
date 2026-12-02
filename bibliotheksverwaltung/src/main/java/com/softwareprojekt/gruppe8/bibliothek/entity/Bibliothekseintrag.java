@@ -18,8 +18,10 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDate;
 
 @Entity
+// jedes Buch kann pro Benutzer nur einmal in der Bibliothek sein
 @Table(name = "bibliothekseintrag",
         uniqueConstraints = @UniqueConstraint(columnNames = {"benutzer_id", "buch_id"}))
+
 public class Bibliothekseintrag {
 
     @Id
@@ -27,7 +29,7 @@ public class Bibliothekseintrag {
     @Column(name = "eintrag_id")
     private Long id;
 
-    // Beziehung "fuehrt" (User 1:n Bibliothekseintrag)
+    // Beziehung "führt" (User 1:n Bibliothekseintrag)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "benutzer_id", nullable = false)
     private User benutzer;
@@ -37,6 +39,7 @@ public class Bibliothekseintrag {
     @JoinColumn(name = "buch_id", nullable = false)
     private Buch buch;
 
+    // als Text speichern und nicht als Zahl, sonst stimmt es nicht mehr wenn man die Reihenfolge im Enum ändert
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
     private Lesestatus lesestatus;
@@ -53,6 +56,7 @@ public class Bibliothekseintrag {
     @Column(name = "beendet_am")
     private LocalDate beendetAm;
 
+    // leerer Konstruktor braucht JPA
     public Bibliothekseintrag() {}
 
     // Getter & Setter

@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.domain;
 
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
@@ -34,11 +36,11 @@ public class Tagebucheintrag {
     @Column(nullable = false)
     private Integer geleseneSeiten;
 
-    // Leerer Konstruktor für JPA
+    // Initialisiert einen leeren Eintrag für JPA.
     protected Tagebucheintrag() {
     }
 
-    // Konstruktor für neue Tagebucheinträge
+    // Initialisiert einen neuen Tagebucheintrag.
     public Tagebucheintrag(Long benutzerId,
                            Buch buch,
                            LocalDate datum,
@@ -51,48 +53,57 @@ public class Tagebucheintrag {
         this.geleseneSeiten = geleseneSeiten;
     }
 
-    // Getter
+    // Gibt den Wert für ID zurück.
     public Long getId() {
         return id;
     }
 
+    // Gibt den Wert für Benutzer-ID zurück.
     public Long getBenutzerId() {
         return benutzerId;
     }
 
+    // Gibt den Wert für Buch zurück.
     public Buch getBuch() {
         return buch;
     }
 
+    // Gibt den Wert für Datum zurück.
     public LocalDate getDatum() {
         return datum;
     }
 
+    // Gibt den Wert für Notiz zurück.
     public String getNotiz() {
         return notiz;
     }
 
+    // Gibt den Wert für Seitenzahl zurück.
     public Integer getGeleseneSeiten() {
         return geleseneSeiten;
     }
 
-    // Setter
+    // Setzt den Wert für Benutzer-ID.
     public void setBenutzerId(Long benutzerId) {
         this.benutzerId = benutzerId;
     }
 
+    // Setzt den Wert für Buch.
     public void setBuch(Buch buch) {
         this.buch = buch;
     }
 
+    // Setzt den Wert für Datum.
     public void setDatum(LocalDate datum) {
         this.datum = datum;
     }
 
+    // Setzt den Wert für Notiz.
     public void setNotiz(String notiz) {
         this.notiz = notiz;
     }
 
+    // Setzt den Wert für Seitenzahl.
     public void setGeleseneSeiten(Integer geleseneSeiten) {
         this.geleseneSeiten = geleseneSeiten;
     }

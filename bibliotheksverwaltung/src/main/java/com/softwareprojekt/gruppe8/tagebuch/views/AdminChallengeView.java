@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
@@ -27,7 +29,11 @@ import jakarta.annotation.security.RolesAllowed;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.component.dialog.Dialog;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTeilnahme;
 
 @Route(value = "admin/challenges/new", layout = MainLayout.class)
 @Menu(title = "Challenge erstellen", order = 910)
@@ -36,11 +42,17 @@ public class AdminChallengeView extends VerticalLayout {
 
     private final ChallengeService challengeService;
 
-    // Erstellung von Challenges aktivieren
-    private static final boolean SPEICHERN_AKTIVIERT = true;
+    private final Tab erstellenTab = new Tab("Neue Challenge erstellen");
+    private final Tab verwaltenTab = new Tab("Challenges verwalten");
+    private final Tab aktivTab = new Tab("Aktive Challenges");
+    private final Tab inaktivTab = new Tab("Deaktivierte Challenges");
+    private final Tab geloeschtTab = new Tab("Gelöschte Challenges");
+    private final Tabs hauptTabs = new Tabs(erstellenTab, verwaltenTab);
+    private final Tabs statusTabs = new Tabs(aktivTab, inaktivTab, geloeschtTab);
+    private final Button speichern = new Button();
+    private final Button abbrechen = new Button("Abbrechen");
+    private Long bearbeitungsId;
 
-    // Deaktivierung aktivieren
-    private static final boolean DEAKTIVIEREN_AKTIVIERT = true;
 
     private static final DateTimeFormatter DATUM_FORMAT =
             DateTimeFormatter.ofPattern("dd.MM.yyyy");
@@ -73,11 +85,7 @@ public class AdminChallengeView extends VerticalLayout {
     private final Grid<Lesechallenge> challengeGrid =
             new Grid<>(Lesechallenge.class, false);
 
-
-// =====================================================
-// KONSTRUKTOR
-// =====================================================
-
+    // Initialisiert AdminChallengeView.
     public AdminChallengeView(ChallengeService challengeService) {
 
         this.challengeService = challengeService;
@@ -88,7 +96,7 @@ public class AdminChallengeView extends VerticalLayout {
         setSpacing(true);
         getStyle().set("margin", "0 auto");
 
-        H1 titel = new H1("Neue Challenge erstellen");
+        H1 titel = new H1("Challenge-Verwaltung");
 
         titel.getStyle()
                 .set("font-family",
@@ -105,19 +113,19 @@ public class AdminChallengeView extends VerticalLayout {
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("margin-top", "0");
 
-        add(
-                titel,
-                beschreibung,
-                erstelleFormularKarte(),
-                erstelleVerwaltungsKarte()
-        );
+        Div formular = erstelleFormularKarte();
+        Div verwaltung = erstelleVerwaltungsKarte();
+        verwaltung.setVisible(false);
+        hauptTabs.addSelectedChangeListener(event -> {
+            boolean erstellen = event.getSelectedTab() == erstellenTab;
+            formular.setVisible(erstellen);
+            verwaltung.setVisible(!erstellen);
+            if (!erstellen) ladeAktiveChallenges();
+        });
+        add(titel, beschreibung, hauptTabs, formular, verwaltung);
     }
 
-
-// =====================================================
-// 1. FORMULAR ZUM ERSTELLEN
-// =====================================================
-
+    // Erstellt das gemeinsame Formular.
     private Div erstelleFormularKarte() {
 
         Div karte = erstelleKarte();
@@ -218,37 +226,35 @@ public class AdminChallengeView extends VerticalLayout {
 
         formular.setColspan(challengeBeschreibung, 2);
 
-        Button speichern = new Button(
-                "Challenge erstellen",
-                event -> speichereChallenge()
-        );
+        speichern.setText("Challenge erstellen");
+        speichern.addClickListener(event -> speichereChallenge());
+        abbrechen.setVisible(false);
+        abbrechen.addClickListener(event -> {
+            formularZuruecksetzen();
+            hauptTabs.setSelectedTab(verwaltenTab);
+        });
 
         speichern.getStyle()
                 .set("background", "var(--readly-primaer)")
                 .set("color", "white")
                 .set("border-radius", "8px");
 
-        speichern.setEnabled(SPEICHERN_AKTIVIERT);
+
 
         Paragraph hinweis = new Paragraph(
-                "Challenges werden gespeichert. Bereits genutzte Challenges können " +
-                        "deaktiviert, ungenutzte auch gelöscht werden."
+                "Gelöschte Challenges können wiederhergestellt werden. Teilnahmen und Belohnungen bleiben erhalten."
         );
 
         hinweis.getStyle()
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("font-size", "0.875rem");
 
-        karte.add(formular, speichern, hinweis);
+        karte.add(formular, new HorizontalLayout(speichern, abbrechen), hinweis);
 
         return karte;
     }
 
-
-// =====================================================
-// 2. CHALLENGES VERWALTEN
-// =====================================================
-
+    // Erstellt die Verwaltung mit Statusfiltern.
     private Div erstelleVerwaltungsKarte() {
 
         Div karte = erstelleKarte();
@@ -261,8 +267,7 @@ public class AdminChallengeView extends VerticalLayout {
                 .set("color", "var(--readly-text)");
 
         Paragraph beschreibung = new Paragraph(
-                "Hier kannst du Challenges ansehen, deaktivieren " +
-                        "oder ungenutzte Challenges endgültig löschen."
+                "Hier kannst du Challenges bearbeiten und verwalten."
         );
 
         beschreibung.getStyle()
@@ -270,7 +275,7 @@ public class AdminChallengeView extends VerticalLayout {
 
         challengeGrid.setWidthFull();
         challengeGrid.setAllRowsVisible(true);
-        challengeGrid.addColumn(challenge -> challenge.isAktiv()
+        challengeGrid.addColumn(challenge -> challenge.isGeloescht() ? "Gelöscht" : challenge.isAktiv()
                 ? "Aktiv" : "Deaktiviert").setHeader("Status");
 
 // Titel
@@ -348,43 +353,9 @@ public class AdminChallengeView extends VerticalLayout {
                 .setHeader("Punkte")
                 .setAutoWidth(true);
 
-// Aktion: Challenge deaktivieren
-        challengeGrid.addComponentColumn(challenge -> {
-
-            Button deaktivieren =
-                    new Button("Deaktivieren");
-
-            deaktivieren.getStyle()
-                    .set("color", "#B42318")
-                    .set("border", "1px solid #B42318")
-                    .set("border-radius", "8px")
-                    .set("background", "transparent");
-
-            deaktivieren.setEnabled(
-                    DEAKTIVIEREN_AKTIVIERT && challenge.isAktiv()
-            );
-
-            deaktivieren.addClickListener(event ->
-                    zeigeDeaktivierenDialog(challenge)
-            );
-
-            Button loeschen = new Button("Löschen", event ->
-                    zeigeLoeschenDialog(challenge));
-            loeschen.getStyle()
-                    .set("color", "#B42318")
-                    .set("border", "1px solid #B42318")
-                    .set("border-radius", "8px")
-                    .set("background", "transparent");
-
-            com.vaadin.flow.component.orderedlayout.HorizontalLayout aktionen =
-                    new com.vaadin.flow.component.orderedlayout.HorizontalLayout(
-                            deaktivieren, loeschen);
-            aktionen.setSpacing(true);
-            return aktionen;
-
-        }).setHeader("Aktionen").setAutoWidth(true);
-
-// Alle Challenges laden
+        challengeGrid.addComponentColumn(this::erstelleAktionen)
+                .setHeader("Aktionen").setWidth("360px").setFlexGrow(0);
+        statusTabs.addSelectedChangeListener(event -> ladeAktiveChallenges());
         ladeAktiveChallenges();
 
         Button aktualisieren = new Button(
@@ -398,6 +369,7 @@ public class AdminChallengeView extends VerticalLayout {
         karte.add(
                 titel,
                 beschreibung,
+                statusTabs,
                 challengeGrid,
                 aktualisieren
         );
@@ -405,118 +377,122 @@ public class AdminChallengeView extends VerticalLayout {
         return karte;
     }
 
-
-// =====================================================
-// 3. AKTIVE CHALLENGES LADEN
-// =====================================================
-
+    // Lädt die Challenges der ausgewählten Statusgruppe.
     private void ladeAktiveChallenges() {
-
-        challengeGrid.setItems(challengeService.findeAlleChallenges());
+        try {
+            Tab tab = statusTabs.getSelectedTab();
+            challengeGrid.setItems(challengeService.findeAdminChallenges().stream()
+                    .filter(c -> tab == geloeschtTab ? c.isGeloescht()
+                            : !c.isGeloescht() && (tab == aktivTab ? c.isAktiv() : !c.isAktiv()))
+                    .toList());
+        } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
     }
 
-
-// =====================================================
-// 4. BESTÄTIGUNGSDIALOG
-// =====================================================
-
-    private void zeigeDeaktivierenDialog(
-            Lesechallenge challenge) {
-
-        if (!DEAKTIVIEREN_AKTIVIERT) {
-            Notification.show(
-                    "Deaktivieren ist noch nicht freigeschaltet."
-            );
-            return;
+    // Erstellt die zum Status passenden Aktionen.
+    private HorizontalLayout erstelleAktionen(Lesechallenge c) {
+        HorizontalLayout aktionen = new HorizontalLayout();
+        aktionen.getStyle().set("flex-wrap", "wrap");
+        aktionen.add(new Button("Teilnehmer", e -> zeigeTeilnehmer(c)));
+        if (c.isGeloescht()) {
+            aktionen.add(new Button("Wiederherstellen", e -> bestaetige("Wiederherstellen", c,
+                    "Die Challenge wird als deaktiviert wiederhergestellt.",
+                    () -> challengeService.stelleChallengeWiederHer(c.getId()))));
+        } else {
+            aktionen.add(new Button("Bearbeiten", e -> ladeBearbeitung(c)));
+            String aktion = c.isAktiv() ? "Deaktivieren" : "Aktivieren";
+            aktionen.add(new Button(aktion, e -> bestaetige(aktion, c,
+                    "Teilnahmen und Belohnungen bleiben erhalten.", () -> {
+                        if (c.isAktiv()) challengeService.deaktiviereChallenge(c.getId());
+                        else challengeService.aktiviereChallenge(c.getId());
+                    })));
+            Button loeschen = new Button("Löschen", e -> bestaetige("Löschen", c,
+                    "Die Challenge wird ausgeblendet. Teilnahmen und Belohnungen bleiben erhalten.",
+                    () -> challengeService.loescheChallenge(c.getId())));
+            loeschen.getStyle().set("color", "#B42318");
+            aktionen.add(loeschen);
         }
-
-        ConfirmDialog dialog = new ConfirmDialog();
-
-        dialog.setHeader("Challenge deaktivieren?");
-
-        dialog.setText(
-                "Möchtest du die Challenge \"" +
-                        challenge.getTitel() +
-                        "\" wirklich deaktivieren? " +
-                        "Die bisherigen Teilnahmen und " +
-                        "Belohnungen bleiben erhalten."
-        );
-
-        dialog.setCancelable(true);
-        dialog.setCancelText("Abbrechen");
-
-        dialog.setConfirmText("Deaktivieren");
-        dialog.setConfirmButtonTheme("error primary");
-
-        dialog.addConfirmListener(event -> {
-
-            try {
-
-                challengeService.deaktiviereChallenge(
-                        challenge.getId()
-                );
-
-                Notification.show(
-                        "Challenge wurde deaktiviert."
-                );
-
-                ladeAktiveChallenges();
-
-            } catch (RuntimeException exception) {
-
-                Notification.show(
-                        "Deaktivieren fehlgeschlagen: " +
-                                exception.getMessage()
-                );
-            }
-        });
-
-        dialog.open();
+        return aktionen;
     }
 
-
-// =====================================================
-// CHALLENGE LÖSCHEN
-// =====================================================
-
-    private void zeigeLoeschenDialog(Lesechallenge challenge) {
+    // Zeigt einen einheitlichen Bestätigungsdialog an.
+    private void bestaetige(String aktion, Lesechallenge c, String hinweis, Runnable operation) {
         ConfirmDialog dialog = new ConfirmDialog();
-        dialog.setHeader("Challenge endgültig löschen?");
-        dialog.setText("Die Challenge \"" + challenge.getTitel() +
-                "\" wird unwiderruflich gelöscht. " +
-                "Das ist nur möglich, solange keine Teilnahmen oder Belohnungen existieren.");
+        dialog.setHeader("Challenge: " + aktion + "?");
+        dialog.setText(c.getTitel() + " — " + hinweis);
         dialog.setCancelable(true);
         dialog.setCancelText("Abbrechen");
-        dialog.setConfirmText("Endgültig löschen");
-        dialog.setConfirmButtonTheme("error primary");
-
-        dialog.addConfirmListener(event -> {
+        dialog.setConfirmText(aktion);
+        dialog.setConfirmButtonTheme(aktion.equals("Löschen") ? "error primary" : "primary");
+        dialog.addConfirmListener(e -> {
             try {
-                challengeService.loescheChallenge(challenge.getId());
-                Notification.show("Challenge wurde gelöscht.");
+                operation.run();
+                zeigeErfolg("Änderung erfolgreich gespeichert.");
                 ladeAktiveChallenges();
-            } catch (RuntimeException exception) {
-                Notification.show("Löschen fehlgeschlagen: " + exception.getMessage());
-            }
+            } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
         });
         dialog.open();
     }
 
-// =====================================================
-// 5. NEUE CHALLENGE SPEICHERN
-// =====================================================
+    // Zeigt die gespeicherten Teilnahmen einer Challenge an.
+    private void zeigeTeilnehmer(Lesechallenge c) {
+        try {
+            Grid<ChallengeTeilnahme> grid = new Grid<>(ChallengeTeilnahme.class, false);
+            grid.addColumn(ChallengeTeilnahme::getBenutzerId).setHeader("Benutzer-ID");
+            grid.addColumn(t -> formatiereDatum(t.getBeitrittsdatum())).setHeader("Beitritt");
+            grid.addColumn(ChallengeTeilnahme::getStatus).setHeader("Status");
+            grid.setItems(challengeService.findeChallengeTeilnahmen(c.getId()));
+            Dialog dialog = new Dialog();
+            dialog.setHeaderTitle("Teilnehmer: " + c.getTitel());
+            dialog.setWidth("700px");
+            dialog.add(grid);
+            dialog.getFooter().add(new Button("Schließen", e -> dialog.close()));
+            dialog.open();
+        } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
+    }
 
+    // Lädt eine Challenge in das gemeinsame Erstellungs- und Bearbeitungsformular.
+    private void ladeBearbeitung(Lesechallenge c) {
+        try {
+            boolean historie = challengeService.hatChallengeHistorie(c.getId());
+            formularZuruecksetzen();
+            bearbeitungsId = c.getId();
+            typ.setValue(c.getTyp());
+            challengeTitel.setValue(c.getTitel());
+            challengeBeschreibung.setValue(c.getBeschreibung() == null ? "" : c.getBeschreibung());
+            startdatum.setValue(c.getStartdatum());
+            enddatum.setValue(c.getEnddatum());
+            zielWert.setValue(c.getZielWert());
+            belohnungPunkte.setValue(c.getBelohnungPunkte());
+            if (c.getAbzeichenName() != null) {
+                abzeichenName.setItems(java.util.stream.Stream.of("Lesekönig", "Monatsheld", "Leseroutine", c.getAbzeichenName()).distinct().toList());
+                abzeichenName.setValue(c.getAbzeichenName());
+            } else abzeichenName.clear();
+            setzeBedingungenGesperrt(historie);
+            speichern.setText("Änderungen speichern");
+            abbrechen.setVisible(true);
+            hauptTabs.setSelectedTab(erstellenTab);
+        } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
+    }
+
+    // Sperrt Bedingungen, sobald eine Teilnahme oder Belohnung existiert.
+    private void setzeBedingungenGesperrt(boolean gesperrt) {
+        typ.setReadOnly(gesperrt);
+        startdatum.setReadOnly(gesperrt);
+        enddatum.setReadOnly(gesperrt);
+        zielWert.setReadOnly(gesperrt);
+        belohnungPunkte.setReadOnly(gesperrt);
+        abzeichenName.setReadOnly(gesperrt);
+    }
+
+    // Speichert eine neue oder bearbeitete Challenge.
     private void speichereChallenge() {
 
-        if (!SPEICHERN_AKTIVIERT) {
-
-            Notification.show(
-                    "Speichern ist noch nicht freigeschaltet."
-            );
-
-            return;
-        }
-
+        typ.setInvalid(typ.getValue() == null);
+        challengeTitel.setInvalid(challengeTitel.getValue().isBlank());
+        startdatum.setInvalid(startdatum.isEmpty());
+        enddatum.setInvalid(enddatum.isEmpty() || (!startdatum.isEmpty() && enddatum.getValue().isBefore(startdatum.getValue())));
+        zielWert.setInvalid(zielWert.isEmpty() || zielWert.getValue() <= 0);
+        belohnungPunkte.setInvalid(belohnungPunkte.isEmpty() || belohnungPunkte.getValue() < 0);
         if (typ.getValue() == null
                 || challengeTitel.isEmpty()
                 || challengeTitel.getValue().isBlank()
@@ -525,7 +501,7 @@ public class AdminChallengeView extends VerticalLayout {
                 || zielWert.isEmpty()
                 || belohnungPunkte.isEmpty()) {
 
-            Notification.show(
+            zeigeFehler(
                     "Bitte alle Pflichtfelder ausfüllen."
             );
 
@@ -537,7 +513,7 @@ public class AdminChallengeView extends VerticalLayout {
 
         if (ende.isBefore(start)) {
 
-            Notification.show(
+            zeigeFehler(
                     "Das Enddatum darf nicht vor " +
                             "dem Startdatum liegen."
             );
@@ -547,7 +523,7 @@ public class AdminChallengeView extends VerticalLayout {
 
         if (zielWert.getValue() <= 0) {
 
-            Notification.show(
+            zeigeFehler(
                     "Der Zielwert muss größer als null sein."
             );
 
@@ -556,7 +532,7 @@ public class AdminChallengeView extends VerticalLayout {
 
         if (belohnungPunkte.getValue() < 0) {
 
-            Notification.show(
+            zeigeFehler(
                     "Belohnungspunkte dürfen nicht negativ sein."
             );
 
@@ -565,39 +541,42 @@ public class AdminChallengeView extends VerticalLayout {
 
         try {
 
-            challengeService.erstelleChallenge(
-                    challengeTitel.getValue(),
-                    challengeBeschreibung.getValue(),
-                    typ.getValue(),
-                    start,
-                    ende,
-                    zielWert.getValue(),
-                    belohnungPunkte.getValue(),
-                    abzeichenName.getValue()
-            );
-
-            Notification.show(
-                    "Challenge wurde erfolgreich erstellt!"
-            );
-
+            boolean bearbeiten = bearbeitungsId != null;
+            if (bearbeiten) {
+                challengeService.bearbeiteChallenge(bearbeitungsId, challengeTitel.getValue(),
+                        challengeBeschreibung.getValue(), typ.getValue(), start, ende,
+                        zielWert.getValue(), belohnungPunkte.getValue(), abzeichenName.getValue());
+            } else {
+                challengeService.erstelleChallenge(challengeTitel.getValue(), challengeBeschreibung.getValue(),
+                        typ.getValue(), start, ende, zielWert.getValue(), belohnungPunkte.getValue(), abzeichenName.getValue());
+            }
+            zeigeErfolg(bearbeiten ? "Änderungen gespeichert." : "Challenge wurde erfolgreich erstellt!");
             formularZuruecksetzen();
+            if (bearbeiten) hauptTabs.setSelectedTab(verwaltenTab);
             ladeAktiveChallenges();
 
         } catch (RuntimeException exception) {
 
-            Notification.show(
-                    "Erstellen fehlgeschlagen: " +
+            zeigeFehler(
+                    "Speichern fehlgeschlagen: " +
                             exception.getMessage()
             );
         }
     }
 
-
-// =====================================================
-// 6. FORMULAR ZURÜCKSETZEN
-// =====================================================
-
+    // Setzt Formular, Bearbeitungsmodus und Validierung zurück.
     private void formularZuruecksetzen() {
+        bearbeitungsId = null;
+        setzeBedingungenGesperrt(false);
+        speichern.setText("Challenge erstellen");
+        abbrechen.setVisible(false);
+        abzeichenName.setItems("Lesekönig", "Monatsheld", "Leseroutine");
+        typ.setInvalid(false);
+        challengeTitel.setInvalid(false);
+        startdatum.setInvalid(false);
+        enddatum.setInvalid(false);
+        zielWert.setInvalid(false);
+        belohnungPunkte.setInvalid(false);
 
         typ.clear();
         challengeTitel.clear();
@@ -612,11 +591,7 @@ public class AdminChallengeView extends VerticalLayout {
         abzeichenName.clear();
     }
 
-
-// =====================================================
-// 7. DATUM FORMATIEREN
-// =====================================================
-
+    // Formatiert ein Datum.
     private String formatiereDatum(LocalDate datum) {
 
         if (datum == null) {
@@ -626,11 +601,7 @@ public class AdminChallengeView extends VerticalLayout {
         return datum.format(DATUM_FORMAT);
     }
 
-
-// =====================================================
-// 8. READLY-DESIGN
-// =====================================================
-
+    // Erstellt eine Karte im Readly-Design.
     private Div erstelleKarte() {
 
         Div karte = new Div();
@@ -646,5 +617,14 @@ public class AdminChallengeView extends VerticalLayout {
                 .set("box-sizing", "border-box");
 
         return karte;
+    }
+    // Zeigt eine grüne Erfolgsmeldung an.
+    private void zeigeErfolg(String nachricht) {
+        Notification.show(nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_SUCCESS);
+    }
+
+    // Zeigt eine rote Fehlermeldung an.
+    private void zeigeFehler(String nachricht) {
+        Notification.show(nachricht == null ? "Ein Fehler ist aufgetreten." : nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
     }
 }

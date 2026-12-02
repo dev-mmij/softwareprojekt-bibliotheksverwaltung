@@ -3,17 +3,50 @@ package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
 import java.util.Optional;
 
+/**
+ * Ermittelt für einen Vorschlag den Grund, aus dem er empfohlen wird.
+ * Geliefert wird kein fertiger Text, sondern eine strukturierte Begründung aus Art und Bezug
+ * (Name des Genres oder Autors).
+ *
+ * @author Niklas Prell
+ */
+
 public class BegruendungsErmittlung {
-    private final Interessenprofil profil;
+    private final Interessenprofil interessenprofil;
     private final AlgorithmusInput input;
     private final double anteilAutor;
 
-    public BegruendungsErmittlung(Interessenprofil profil, AlgorithmusInput input, double anteilAutor) {
-        this.profil = profil;
+    /**
+     * Erzeugt eine Begründungsermittlung für eine Empfehlungsrunde.
+     *
+     * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
+     * @param input            Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
+     * @param anteilAutor      Faktor, mit dem der Beitrag der Autoren gewichtet wird (Parameter ANTEIL_AUTOR)
+     */
+    public BegruendungsErmittlung(Interessenprofil interessenprofil, AlgorithmusInput input, double anteilAutor) {
+        this.interessenprofil = interessenprofil;
         this.input = input;
         this.anteilAutor = anteilAutor;
     }
 
+    /**
+     * Ermittelt die Begründung bestehend aus der Art der Begründung und dem Bezug. Die Erstellung erfolgt regelbasiert, wobei
+     * die Regeln einer Prioritätsreihenfolge folgen:
+     * <ol>
+     *     <li>Entdeckungsplatz: {@code Begruendungsart.ENTDECKUNG}</li>
+     *     <li>Bereits gelikt: {@code Begruendungsart.BEREITS_GEMOCHT}</li>
+     *     <li>Weder Genre noch Autor mit positivem Gewicht: {@code Begruendungsart.ALLGEMEIN}</li>
+     *     <li>Autor mit positivem Gewicht: {@code Begruendungsart.GEFOLGTER_AUTOR}, wenn der Benutzer dem Autor folgt,
+     *     sonst {@code Begruendungsart.GEMOCHTER_AUTOR}</li>
+     *     <li>Sonst das stärkste Genre: {@code Begruendungsart.LIEBLINGSGENRE}, wenn es ein Lieblingsgenre ist,
+     *     sonst {@code Begruendungsart.GEMOCHTES_GENRE}</li>
+     * </ol>
+     * Der Autor hat Vorrang vor dem Genre, weil er eine konkretere Verbindung darstellt, auch wenn das Genre rechnerisch stärker gewichtet ist.
+     *
+     * @param kandidat       der Kandidat, für den die Begründung ermittelt wird
+     * @param istExploration ob der Kandidat auf einem Entdeckungsplatz steht
+     * @return Begründung aus Art und Bezug; der Bezug ist leer, wenn die Art keinen Namen benötigt
+     */
     public Begruendung bestimme(Kandidat kandidat, boolean istExploration) {
         if (istExploration) {
             return new Begruendung(Begruendungsart.ENTDECKUNG, "");
@@ -23,10 +56,10 @@ public class BegruendungsErmittlung {
         }
 
         BuchInfo buch = kandidat.buch();
-        Optional<Long> staerkstesGenreId = profil.getStaerkstesGenre(buch);
-        Optional<Long> staerksterAutorId = profil.getStaerkstenAutor(buch);
-        double gewichtStaerkstesGenre = staerkstesGenreId.map(profil::getGenreGewicht).orElse(0.0);
-        double gewichtStaerksterAutor = staerksterAutorId.map(profil::getAutorGewicht).orElse(0.0) * anteilAutor;
+        Optional<Long> staerkstesGenreId = interessenprofil.getStaerkstesGenre(buch);
+        Optional<Long> staerksterAutorId = interessenprofil.getStaerkstenAutor(buch);
+        double gewichtStaerkstesGenre = staerkstesGenreId.map(interessenprofil::getGenreGewicht).orElse(0.0);
+        double gewichtStaerksterAutor = staerksterAutorId.map(interessenprofil::getAutorGewicht).orElse(0.0) * anteilAutor;
 
         if (gewichtStaerksterAutor <= 0 && gewichtStaerkstesGenre <= 0) {
             return new Begruendung(Begruendungsart.ALLGEMEIN, "");

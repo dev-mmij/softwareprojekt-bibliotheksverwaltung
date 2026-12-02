@@ -40,6 +40,7 @@ public class WunschlisteService {
     //Hinzufuegen / Entfernen
 
     public Wunschlisteneintrag buchHinzufuegen(User benutzer, Buch buch) {
+        // Bücher die man schon besitzt sollen nicht auf die Wunschliste
         if (bibliothekService.istInBibliothek(benutzer, buch)) {
             throw new IllegalStateException("Dieses Buch besitzt du bereits.");
         }

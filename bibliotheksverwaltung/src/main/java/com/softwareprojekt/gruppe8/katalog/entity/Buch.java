@@ -55,7 +55,6 @@ public class Buch {
     public Long getId() {
         return id;
     }
-
     public void setId(Long id) {
         this.id = id;
     }
@@ -63,7 +62,6 @@ public class Buch {
     public String getTitel() {
         return titel;
     }
-
     public void setTitel(String titel) {
         this.titel = titel;
     }
@@ -71,7 +69,6 @@ public class Buch {
     public String getIsbn() {
         return isbn;
     }
-
     public void setIsbn(String isbn) {
         this.isbn = isbn;
     }
@@ -79,7 +76,6 @@ public class Buch {
     public Integer getSeitenzahl() {
         return seitenzahl;
     }
-
     public void setSeitenzahl(Integer seitenzahl) {
         this.seitenzahl = seitenzahl;
     }
@@ -87,7 +83,6 @@ public class Buch {
     public Verlag getVerlag() {
         return verlag;
     }
-
     public void setVerlag(Verlag verlag) {
         this.verlag = verlag;
     }
@@ -95,7 +90,6 @@ public class Buch {
     public Set<Autor> getAutoren() {
         return autoren;
     }
-
     public void setAutoren(Set<Autor> autoren) {
         this.autoren = autoren;
     }
@@ -103,7 +97,6 @@ public class Buch {
     public Set<Genre> getGenres() {
         return genres;
     }
-
     public void setGenres(Set<Genre> genres) {
         this.genres = genres;
     }

@@ -17,6 +17,8 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Configuration
 public class KatalogDataInitializer {
@@ -27,16 +29,24 @@ public class KatalogDataInitializer {
                                     GenreRepository genreRepo,
                                     VerlagRepository verlagRepo) {
         return args -> {
-            // Nur importieren, wenn die Datenbank noch leer ist
-            if (buchRepo.count() > 0) {
-                return;
-            }
+            // 1. Bereits vorhandene Daten einmalig in den Arbeitsspeicher laden
+            Set<String> vorhandeneIsbns = buchRepo.findAll().stream()
+                    .map(Buch::getIsbn)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet());
 
-            Map<String, Verlag> verlagCache = new HashMap<>();
-            Map<String, Autor> autorCache = new HashMap<>();
-            Map<String, Genre> genreCache = new HashMap<>();
-            List<Buch> buecher = new ArrayList<>();
+            Map<String, Verlag> verlagCache = verlagRepo.findAll().stream()
+                    .collect(Collectors.toMap(Verlag::getName, Function.identity(), (a, b) -> a));
 
+            Map<String, Autor> autorCache = autorRepo.findAll().stream()
+                    .collect(Collectors.toMap(Autor::getName, Function.identity(), (a, b) -> a));
+
+            Map<String, Genre> genreCache = genreRepo.findAll().stream()
+                    .collect(Collectors.toMap(Genre::getBezeichnung, Function.identity(), (a, b) -> a));
+
+            List<Buch> neueBuecher = new ArrayList<>();
+
+            // 2. CSV komplett durchgehen und nur neue Bücher ergänzen
             ClassPathResource resource = new ClassPathResource("buecher_seed.csv");
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
@@ -50,19 +60,25 @@ public class KatalogDataInitializer {
                     String[] parts = line.split(";");
                     String titel = parts[0].trim();
                     String isbn = parts[1].trim();
+
+                    // Überspringen, falls das Buch schon in der DB (oder in dieser CSV doppelt) ist
+                    if (vorhandeneIsbns.contains(isbn)) {
+                        continue;
+                    }
+
                     int seitenzahl = Integer.parseInt(parts[2].trim());
                     String verlagName = parts[3].trim();
                     String[] autorNamen = parts[4].split("\\|");
                     String[] genreNamen = parts[5].split("\\|");
 
-                    // Verlag holen oder neu anlegen
+                    // Vorhandenen Verlag nutzen oder neu anlegen
                     Verlag verlag = verlagCache.computeIfAbsent(verlagName, name -> {
                         Verlag v = new Verlag();
                         v.setName(name);
                         return verlagRepo.save(v);
                     });
 
-                    // Autoren holen oder neu anlegen
+                    // Vorhandene Autoren nutzen oder neu anlegen
                     Set<Autor> autoren = new HashSet<>();
                     for (String aName : autorNamen) {
                         String cleanName = aName.trim();
@@ -74,7 +90,7 @@ public class KatalogDataInitializer {
                         autoren.add(autor);
                     }
 
-                    // Genres holen oder neu anlegen
+                    // Vorhandene Genres nutzen oder neu anlegen
                     Set<Genre> genres = new HashSet<>();
                     for (String gName : genreNamen) {
                         String cleanGenre = gName.trim();
@@ -94,12 +110,17 @@ public class KatalogDataInitializer {
                     buch.setAutoren(autoren);
                     buch.setGenres(genres);
 
-                    buecher.add(buch);
+                    neueBuecher.add(buch);
+                    vorhandeneIsbns.add(isbn);
                 }
             }
 
-            buchRepo.saveAll(buecher);
-            System.out.println("✅ " + buecher.size() + " echte Bücher erfolgreich aus CSV importiert!");
+            if (!neueBuecher.isEmpty()) {
+                buchRepo.saveAll(neueBuecher);
+                System.out.println(neueBuecher.size() + " neue Bücher aus CSV importiert!");
+            } else {
+                System.out.println("Katalog ist bereits auf dem aktuellen Stand der CSV.");
+            }
         };
     }
 }

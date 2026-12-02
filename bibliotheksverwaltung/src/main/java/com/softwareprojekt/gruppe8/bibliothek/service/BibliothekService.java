@@ -10,6 +10,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -24,14 +25,19 @@ public class BibliothekService {
     private final BibliothekseintragRepository eintragRepository;
     private final RegalRepository regalRepository;
     private final WunschlisteneintragRepository wunschlisteRepository;
+    private final ChallengeService challengeService;
 
     public BibliothekService(BibliothekseintragRepository eintragRepository,
                              RegalRepository regalRepository,
-                             WunschlisteneintragRepository wunschlisteRepository) {
+                             WunschlisteneintragRepository wunschlisteRepository,
+                             ChallengeService challengeService) {
         this.eintragRepository = eintragRepository;
         this.regalRepository = regalRepository;
         this.wunschlisteRepository = wunschlisteRepository;
+        this.challengeService = challengeService;
     }
+
+
 
     //Lesen
 
@@ -87,21 +93,30 @@ public class BibliothekService {
         if (alterStatus == Lesestatus.MOECHTE_ICH_LESEN) {
             readlistNeuNummerieren(benutzer);
         }
+
+        // Prüft die Challenges nach dem erfolgreichen Abschluss eines Buches.
+        if (neuerStatus == Lesestatus.GELESEN) {
+            eintragRepository.flush();
+            challengeService.pruefeAbschluesse(benutzer.getId());
+        }
+
         return gespeichert;
     }
 
     //Readlist-Reihenfolge
-
+    // bekommt von der View die IDs in der neuen Reihenfolge und vergibt die Positionen neu
     public void readlistReihenfolgeAendern(User benutzer, List<Long> eintragIdsInNeuerReihenfolge) {
         List<Bibliothekseintrag> readlist = getReadlist(benutzer);
         Map<Long, Bibliothekseintrag> nachId = readlist.stream()
                 .collect(Collectors.toMap(Bibliothekseintrag::getId, Function.identity()));
 
+        // sicherheitshalber prüfen ob die IDs auch wirklich alle zur Readlist gehören
         if (nachId.size() != eintragIdsInNeuerReihenfolge.size()
                 || !nachId.keySet().containsAll(eintragIdsInNeuerReihenfolge)) {
             throw new IllegalArgumentException("Die neue Reihenfolge passt nicht zur Readlist.");
         }
 
+        // kein save() nötig, Hibernate merkt die Änderung selbst und speichert am Ende
         for (int i = 0; i < eintragIdsInNeuerReihenfolge.size(); i++) {
             nachId.get(eintragIdsInNeuerReihenfolge.get(i)).setReadlistPosition(i + 1);
         }
@@ -127,6 +142,8 @@ public class BibliothekService {
 
     //Hilfsmethoden
 
+    // lädt den Eintrag und prüft ob er wirklich dem eingeloggten Benutzer gehört
+    // public weil der RegalService die Methode auch braucht
     public Bibliothekseintrag eintragDesBenutzersLaden(User benutzer, Long eintragId) {
         Bibliothekseintrag eintrag = eintragRepository.findById(eintragId)
                 .orElseThrow(() -> new IllegalArgumentException("Bibliothekseintrag nicht gefunden."));
@@ -164,6 +181,7 @@ public class BibliothekService {
         }
     }
 
+    // wenn ein Buch von der Readlist weg ist, die Nummern wieder lückenlos auf 1, 2, 3, usw. setzen
     private void readlistNeuNummerieren(User benutzer) {
         List<Bibliothekseintrag> readlist = getReadlist(benutzer);
         for (int i = 0; i < readlist.size(); i++) {

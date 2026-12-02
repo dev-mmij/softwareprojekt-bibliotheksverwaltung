@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.repository;
 
 import com.softwareprojekt.gruppe8.tagebuch.domain.Tagebucheintrag;
@@ -13,7 +15,7 @@ public interface TagebucheintragRepository
         extends JpaRepository<Tagebucheintrag, Long> {
 
     // Findet alle Tagebucheinträge eines Benutzers.
-// Sortiert nach Datum: neueste Einträge zuerst.
+    // Sortiert nach Datum: neueste Einträge zuerst.
     List<Tagebucheintrag> findByBenutzerIdOrderByDatumDesc(
             Long benutzerId
     );

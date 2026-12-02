@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 @Entity
+// ein Benutzer kann nicht zwei Regale mit dem gleichen Namen haben
 @Table(name = "regal",
         uniqueConstraints = @UniqueConstraint(columnNames = {"benutzer_id", "name"}))
 public class Regal {
@@ -42,6 +43,7 @@ public class Regal {
     private LocalDate erstelltAm;
 
     // Beziehung "enthaelt" (Regal m:n Bibliothekseintrag)
+    // ein Buch kann in mehreren Regalen stehen, deshalb Zwischentabelle regal_eintrag
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "regal_eintrag",

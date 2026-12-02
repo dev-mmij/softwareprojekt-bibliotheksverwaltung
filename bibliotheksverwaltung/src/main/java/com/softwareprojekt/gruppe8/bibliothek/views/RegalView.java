@@ -19,7 +19,6 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteParameters;
@@ -31,7 +30,6 @@ import java.util.List;
 
 @PageTitle("Meine Regale")
 @Route(value = "regale", layout = MainLayout.class)
-@Menu(title = "Meine Regale", order = 202)
 @PermitAll
 public class RegalView extends VerticalLayout{
 
@@ -57,7 +55,7 @@ public class RegalView extends VerticalLayout{
 
     //Aufbau der Seite
     private HorizontalLayout createKopfzeile() {
-        H2 titel = new H2("Meine Regale");
+        H2 titel = new H2("Regale");
 
         anzahl.getStyle().set("color", "var(--readly-text-sekundaer)");
 
@@ -85,6 +83,7 @@ public class RegalView extends VerticalLayout{
         grid.addColumn(regal -> regal.getBeschreibung() != null ? regal.getBeschreibung() : "")
                 .setHeader("Beschreibung");
 
+        // wie viele Bücher im Regal stehen
         grid.addColumn(regal -> regal.getEintraege().size())
                 .setHeader("Bücher")
                 .setSortable(true);
@@ -122,6 +121,7 @@ public class RegalView extends VerticalLayout{
 
     //Neues Regal/ Regal bearbeiten
 
+    // derselbe Dialog für beides: null = neues Regal, sonst wird das Regal bearbeitet
     private void oeffneRegalDialog(Regal regal) {
         boolean neu = regal == null;
 
@@ -151,6 +151,7 @@ public class RegalView extends VerticalLayout{
         Button speichern = new Button(neu ? "Anlegen" : "Speichern", event -> {
             authenticatedUser.get().ifPresent(user -> {
                 try {
+                    // leere Beschreibung als null speichern
                     String text = beschreibung.getValue().isBlank() ? null : beschreibung.getValue().trim();
 
                     if (neu) {

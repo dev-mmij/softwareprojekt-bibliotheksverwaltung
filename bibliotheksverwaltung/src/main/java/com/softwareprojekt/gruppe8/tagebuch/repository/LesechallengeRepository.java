@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.repository;
 
 import com.softwareprojekt.gruppe8.tagebuch.domain.Lesechallenge;
@@ -11,18 +13,9 @@ import org.springframework.stereotype.Repository;
 public interface LesechallengeRepository
         extends JpaRepository<Lesechallenge, Long> {
 
-// save(challenge)
-// Speichert eine neue Challenge oder aktualisiert eine bestehende.
-
-// findById(id)
-// Sucht eine Challenge anhand ihrer ID.
-
-// findAll()
-// Gibt alle gespeicherten Challenges zurück.
-
-// deleteById(id)
-// Löscht eine Challenge anhand ihrer ID.
-
-// count()
-// Zählt alle gespeicherten Challenges.
+    // Sperrt eine Challenge während einer Änderung oder eines Beitritts.
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select c from Lesechallenge c where c.id = :id")
+    java.util.Optional<Lesechallenge> findGesperrtById(
+            @org.springframework.data.repository.query.Param("id") Long id);
 }

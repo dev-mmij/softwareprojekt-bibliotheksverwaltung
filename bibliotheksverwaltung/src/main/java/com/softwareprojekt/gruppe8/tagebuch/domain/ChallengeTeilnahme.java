@@ -1,3 +1,5 @@
+//@author Daniil Ovetckii
+
 package com.softwareprojekt.gruppe8.tagebuch.domain;
 
 import jakarta.persistence.*;
@@ -31,10 +33,12 @@ public class ChallengeTeilnahme {
     private TeilnahmeStatus status;
 
     // Leerer Konstruktor für JPA
+    // Initialisiert ChallengeTeilnahme.
     protected ChallengeTeilnahme() {
     }
 
     // Konstruktor für eine neue Teilnahme
+    // Initialisiert ChallengeTeilnahme.
     public ChallengeTeilnahme(Long benutzerId,
                               Lesechallenge lesechallenge,
                               LocalDate beitrittsdatum,
@@ -46,39 +50,48 @@ public class ChallengeTeilnahme {
     }
 
     // Getter
+    // Gibt Id zurück.
     public Long getId() {
         return id;
     }
 
+    // Gibt BenutzerId zurück.
     public Long getBenutzerId() {
         return benutzerId;
     }
 
+    // Gibt Lesechallenge zurück.
     public Lesechallenge getLesechallenge() {
         return lesechallenge;
     }
 
+    // Gibt Beitrittsdatum zurück.
     public LocalDate getBeitrittsdatum() {
         return beitrittsdatum;
     }
 
+    // Gibt Status zurück.
     public TeilnahmeStatus getStatus() {
         return status;
     }
 
     // Setter
+    // Setzt BenutzerId.
     public void setBenutzerId(Long benutzerId) {
         this.benutzerId = benutzerId;
     }
 
+    // Setzt Lesechallenge.
     public void setLesechallenge(Lesechallenge lesechallenge) {
         this.lesechallenge = lesechallenge;
     }
 
+    // Setzt Beitrittsdatum.
     public void setBeitrittsdatum(LocalDate beitrittsdatum) {
         this.beitrittsdatum = beitrittsdatum;
     }
 
+    // Setzt Status.
     public void setStatus(TeilnahmeStatus status) {
         this.status = status;
     }
