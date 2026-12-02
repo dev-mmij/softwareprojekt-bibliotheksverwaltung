@@ -18,4 +18,6 @@ public interface UserRepository
     boolean existsByEmail(String email);
 
     Optional<User> findByEmailIgnoreCase(String email);
+
+    Optional<User> findByUsernameIgnoreCase(String username);
 }
