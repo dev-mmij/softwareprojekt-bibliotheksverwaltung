@@ -51,11 +51,13 @@ public class EmpfehlungView extends VerticalLayout {
     private final Optional<User> benutzer;
     private Div kartenbereich;
     private final Map<Long, List<Empfehlungskarte>> kartenZuBuch = new HashMap<>();
+    private boolean nachladenErlaubt;
 
     public EmpfehlungView(EmpfehlungService empfehlungService, LieblingsgenreService lieblingsgenreService, AuthenticatedUser authenticatedUser) {
         this.empfehlungService = empfehlungService;
         this.lieblingsgenreService = lieblingsgenreService;
         benutzer = authenticatedUser.get();
+        nachladenErlaubt = false;
         setSizeFull();
         addClassName("empfehlung-view");
 
@@ -122,7 +124,7 @@ public class EmpfehlungView extends VerticalLayout {
         }
     }
 
-    @ClientCallable
+
     private void ladeNaechsteRunde() {
         List<Empfehlungsdaten> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
         if (!empfehlungen.isEmpty()) {
@@ -132,12 +134,21 @@ public class EmpfehlungView extends VerticalLayout {
         }
     }
 
+    @ClientCallable
+    private void fordereNaechsteRundeAn() {
+        if(nachladenErlaubt) {
+            nachladenErlaubt = false;
+            ladeNaechsteRunde();
+        }
+    }
+
     private void beobachte(Empfehlungskarte karte) {
+        nachladenErlaubt = true;
         String javaScriptMethode = "const view = $0;" //Speichern der als Parameter uebergebenen EmpfehlungView (festgelegeter Name)
                 + "new IntersectionObserver((eintraege, beobachter) => {"
                 + "if (eintraege[0].isIntersecting) {"
                 + "beobachter.disconnect();"    //Deaktivieren des Observers, damit nicht jede Karte eine neue Empfehlungsrunde generiert
-                + "view.$server.ladeNaechsteRunde();"
+                + "view.$server.fordereNaechsteRundeAn();"
                 + "}"
                 + "}).observe(this);";
         karte.getElement().executeJs(javaScriptMethode, getElement());
