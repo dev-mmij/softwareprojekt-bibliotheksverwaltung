@@ -12,8 +12,38 @@
     gap: var(--lumo-space-m);
 }
 
-.empfehlung-view .kartenbereich {
+.empfehlung-view .inhalt {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-m);
+    flex: 1;
+    min-height: 0;
     width: 100%;
+    justify-content: center;
+}
+
+.empfehlung-view .navigationsleiste {
+    display: flex;
+    flex-direction: column; /* Buttons untereinander */
+    justify-content: center;
+    gap: var(--lumo-space-s);
+    align-self: stretch;
+    padding: var(--lumo-space-m) 0 110px 0;
+    box-sizing: border-box;
+}
+
+.empfehlung-view .navigation-button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+}
+
+.empfehlung-view .kartenbereich {
+    flex: 0 1 1100px;
+    min-width: 0;
+    height: 100%;
     overflow-y: auto;
     scroll-snap-type: y mandatory;
     scroll-behavior: smooth;
@@ -207,6 +237,9 @@
 @media (max-width: 700px) {
     .empfehlung-view {
         padding: var(--lumo-space-m);
+    }
+    .navigationsleiste {
+        display: none;
     }
 }
 

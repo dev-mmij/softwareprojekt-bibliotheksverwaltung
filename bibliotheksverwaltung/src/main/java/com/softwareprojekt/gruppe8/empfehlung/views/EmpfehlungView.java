@@ -80,9 +80,29 @@ public class EmpfehlungView extends VerticalLayout {
             kartenbereich = new Div();
             kartenbereich.addClassName("kartenbereich");
 
+            //Navigationsbutton
+            Button scrollNachOben = new Button(new Icon(VaadinIcon.CHEVRON_UP));
+            scrollNachOben.addThemeVariants(ButtonVariant.LUMO_ICON);
+            scrollNachOben.addClassName("navigation-button");
+            scrollNachOben.setTooltipText("Vorheriges Buch");
+            scrolltBeiKlick(scrollNachOben, -1);
+
+            Button scrollNachUnten = new Button(new Icon(VaadinIcon.CHEVRON_DOWN));
+            scrollNachUnten.addThemeVariants(ButtonVariant.LUMO_ICON);
+            scrollNachUnten.addClassName("navigation-button");
+            scrollNachUnten.setTooltipText("Nächstes Buch");
+            scrolltBeiKlick(scrollNachUnten, 1);
+
+            Div navigationsleiste = new Div(scrollNachOben, scrollNachUnten);
+            navigationsleiste.addClassName("navigationsleiste");
+
+            //Inhaltsbereich
+            Div inhalt = new Div(kartenbereich, navigationsleiste);
+            inhalt.addClassName("inhalt");
+
             //Hinzufuegen aller Elemente
-            add(seitenkopf, kartenbereich);
-            setFlexGrow(1, kartenbereich);
+            add(seitenkopf, inhalt);
+            setFlexGrow(1, inhalt);
 
             if (lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get()).isEmpty()) {
                 oeffneLieblingsgenreOnboarding();
@@ -232,5 +252,11 @@ public class EmpfehlungView extends VerticalLayout {
         kartenbereich.removeAll();
         kartenZuBuch.clear();
         zeigeEmpfehlungen();
+    }
+
+    private void scrolltBeiKlick(Button button, int richtung) {
+        String javaScriptMethode = "this.addEventListener('click', () => "
+            + "$0.scrollBy({top: $1 * $0.clientHeight, behavior: 'smooth'}))"; //ClientHeight entspricht der Höhe einer Karte
+        button.getElement().executeJs(javaScriptMethode, kartenbereich.getElement(), richtung);
     }
 }
