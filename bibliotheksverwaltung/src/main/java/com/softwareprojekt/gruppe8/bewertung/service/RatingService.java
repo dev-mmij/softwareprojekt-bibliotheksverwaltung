@@ -5,6 +5,8 @@ import com.softwareprojekt.gruppe8.bewertung.entity.Rating;
 import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -15,20 +17,29 @@ public class RatingService {
 
     private final RatingRepository ratingRepository;
     private final AuthenticatedUser authenticatedUser;
+    private final EntityManager entityManager;
 
     public RatingService(RatingRepository ratingRepository,
-                         AuthenticatedUser authenticatedUser) {
+                         AuthenticatedUser authenticatedUser,
+                         EntityManager entityManager) {
         this.ratingRepository = ratingRepository;
         this.authenticatedUser = authenticatedUser;
+        this.entityManager = entityManager;
     }
 
     @Transactional
-    public Rating saveRating(Buch buch, int stars) {
+    public Rating saveRating(Long buchId, int stars) {
         User currentUser = authenticatedUser.get()
                 .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
 
-        if (buch == null || buch.getId() == null) {
-            throw new IllegalArgumentException("Buch unbekannt.");
+        if (buchId == null) {
+            throw new IllegalArgumentException("Buch-ID fehlt.");
+        }
+
+        // Buch laden und bis zum Ende der Transaktion fuer Schreibzugriffe sperren.
+        Buch buch = entityManager.find(Buch.class, buchId, LockModeType.PESSIMISTIC_WRITE);
+        if (buch == null) {
+            throw new IllegalArgumentException("Buch nicht gefunden.");
         }
 
         Optional<Rating> existingRating =
@@ -45,5 +56,50 @@ public class RatingService {
 
         rating.setStars(stars);
         return ratingRepository.save(rating);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Double> getAverageRating(Long buchId) {
+        if (buchId == null) {
+            throw new IllegalArgumentException("Buch-ID fehlt.");
+        }
+        return ratingRepository.findAverageStarsByBuchId(buchId);
+    }
+
+    @Transactional(readOnly = true)
+    public long getRatingCount(Long buchId) {
+        if (buchId == null) {
+            throw new IllegalArgumentException("Buch-ID fehlt.");
+        }
+        return ratingRepository.countRatingsByBuchId(buchId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Integer> getOwnStars(Long buchId) {
+        User currentUser = authenticatedUser.get()
+                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+
+        if (buchId == null) {
+            throw new IllegalArgumentException("Buch-ID fehlt.");
+        }
+
+        return ratingRepository.findRating(currentUser.getId(), buchId)
+                .map(Rating::getStars);
+    }
+
+    @Transactional
+    public void deleteOwnRating(Long buchId) {
+        User currentUser = authenticatedUser.get()
+                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        if (buchId == null) {
+            throw new IllegalArgumentException("Buch-ID fehlt.");
+        }
+
+        Buch buch = entityManager.find(Buch.class, buchId, LockModeType.PESSIMISTIC_WRITE);
+        if (buch == null) {
+            return;
+        }
+        ratingRepository.findRating(currentUser.getId(), buchId)
+                .ifPresent(ratingRepository::delete);
     }
 }

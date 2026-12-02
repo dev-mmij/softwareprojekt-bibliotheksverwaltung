@@ -12,4 +12,16 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
             nativeQuery = true
     )
     Optional<Rating> findRating(@Param("userId") Long userId, @Param("buchId") Long buchId);
+
+    @Query(
+            value = "SELECT CAST(AVG(sterne) AS DOUBLE PRECISION) FROM bewertung WHERE buch_id = :buchId",
+            nativeQuery = true
+    )
+    Optional<Double> findAverageStarsByBuchId(@Param("buchId") Long buchId);
+
+    @Query(
+            value = "SELECT COUNT(*) FROM bewertung WHERE buch_id = :buchId",
+            nativeQuery = true
+    )
+    long countRatingsByBuchId(@Param("buchId") Long buchId);
 }
