@@ -5,7 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.Modifying;
 
+// Sucht den Like eines bestimmten Benutzers auf einen bestimmten Kommentar.
 public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> {
     @Query(
             value = "SELECT * FROM kommentar_gefaellt_mir WHERE benutzer_id = :userId AND kommentar_id = :commentId",
@@ -13,9 +15,19 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> 
     )
     Optional<CommentLike> findLike(@Param("userId") Long userId, @Param("commentId") Long commentId);
 
+    // Zählt, wie viele Benutzer einen Kommentar mit "Gefällt mir" markiert haben.
     @Query(
             value = "SELECT COUNT(*) FROM kommentar_gefaellt_mir WHERE kommentar_id = :commentId",
             nativeQuery = true
     )
     long countLikesByCommentId(@Param("commentId") Long commentId);
+
+    // Löscht alle Likes eines Kommentars, z. B. bevor der Kommentar selbst gelöscht wird.
+    // Offene Änderungen werden vorher in die Datenbank geschrieben (flushAutomatically).
+    @Modifying(flushAutomatically = true)
+    @Query(
+            value = "DELETE FROM kommentar_gefaellt_mir WHERE kommentar_id = :commentId",
+            nativeQuery = true
+    )
+    int deleteLikesByCommentId(@Param("commentId") Long commentId);
 }

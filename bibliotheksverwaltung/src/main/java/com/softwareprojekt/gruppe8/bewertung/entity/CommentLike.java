@@ -16,14 +16,14 @@ import java.time.Instant;
 public class CommentLike extends AbstractEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "comment_id", nullable = false)
+    @JoinColumn(name = "kommentar_id", nullable = false)
     private Comment comment;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "benutzer_id", nullable = false)
     private User user;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "erstellt_am", nullable = false, updatable = false)
     private Instant createdAt;
 
     public CommentLike() {
