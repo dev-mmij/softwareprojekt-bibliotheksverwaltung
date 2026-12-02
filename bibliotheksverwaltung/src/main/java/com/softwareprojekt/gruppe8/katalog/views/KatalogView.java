@@ -357,7 +357,7 @@ public class KatalogView extends VerticalLayout {
         star.setSize("15px");
         star.getStyle().set("color", "var(--readly-akzent)");
 
-        Span ratingInfo = new Span("Im Katalog verfügbar");
+        Span ratingInfo = new Span("Keine Bewertungen vorhanden");
         ratingInfo.getStyle().set("font-size", "0.85rem").set("color", "var(--readly-text)");
 
         bottomMeta.add(star, ratingInfo);
