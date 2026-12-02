@@ -54,7 +54,7 @@ public class MainLayout extends AppLayout {
         DrawerToggle toggle = new DrawerToggle();
         toggle.setAriaLabel("Menu toggle");
 
-        addToNavbar(true, toggle, createLogo(), createUserMenu());
+        addToNavbar(toggle, createLogo(), createUserMenu());
     }
 
     private void addDrawerContent() {
