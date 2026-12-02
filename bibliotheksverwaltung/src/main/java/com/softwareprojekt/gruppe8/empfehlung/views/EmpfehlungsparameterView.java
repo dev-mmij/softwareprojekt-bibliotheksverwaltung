@@ -40,7 +40,7 @@ import java.util.NoSuchElementException;
 public class EmpfehlungsparameterView extends VerticalLayout {
 
     private final EmpfehlungsparameterService empfehlungsparameterService;
-    private final Grid<Empfehlungsparameter> empfehlungsparameterGrid;
+    private final Div parameterListe;
     private final Map<Empfehlungsparameter, DecimalSlider> empfehlungsparameterFelder = new HashMap<>();
     private final Div statusBalken;
 
@@ -65,12 +65,9 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         statusBalken.addClassName("statusmeldung");
 
         //Tabelle der Empfehlungsparameter
-        empfehlungsparameterGrid = new Grid<>();
-        empfehlungsparameterGrid.addComponentColumn(this::parameterMitBeschreibung).setHeader("Parameter & Beschreibung").setFlexGrow(1);
-        empfehlungsparameterGrid.addComponentColumn(this::wertEingabe).setHeader("Wert").setWidth("420px").setFlexGrow(0);
-        empfehlungsparameterGrid.setItems(empfehlungsparameterService.getEmpfehlungsparameter());
-        empfehlungsparameterGrid.addClassName("empfehlungsparameter-grid");
-        setFlexGrow(1.0, empfehlungsparameterGrid);
+        parameterListe = new Div();
+        ladeParameter();
+        setFlexGrow(1.0, parameterListe);
 
         //Button zum Speichern und Zuruecksetzen
         Button zuruecksetzButton = new Button("Zurücksetzen");
@@ -83,7 +80,7 @@ public class EmpfehlungsparameterView extends VerticalLayout {
 
 
         //Hinzufuegen aller Elemente
-        add(ueberschrift, seitenBeschreibung, empfehlungsparameterGrid, buttonLeiste);
+        add(ueberschrift, seitenBeschreibung, parameterListe, buttonLeiste);
     }
 
     /**
@@ -148,6 +145,28 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         return wertEingabe;
     }
 
+    private void ladeParameter() {
+        parameterListe.removeAll();
+        empfehlungsparameterFelder.clear();
+
+        //Kopfzeile
+        Span kopfParameter = new Span("Parameter & Beschreibung");
+        kopfParameter.addClassName("parameter-zelle");
+        Span kopfWert = new Span("Wert");
+        kopfWert.addClassName("wert-eingabe");
+        Div kopfzeile = new Div(kopfParameter, kopfWert);
+        parameterListe.add(kopfzeile);
+
+        //Parameterzeilen
+        kopfzeile.addClassNames("parameter-zeile", "parameter-kopf");
+        for(Empfehlungsparameter parameter : empfehlungsparameterService.getEmpfehlungsparameter()){
+            Div zeile = new Div(parameterMitBeschreibung(parameter), wertEingabe(parameter));
+            zeile.addClassName("parameter-zeile");
+            parameterListe.add(zeile);
+        }
+        parameterListe.addClassNames("parameter-liste");
+    }
+
     private void aktualisiereAenderungsstatus() {
         if (gibtUngespeicherteAenderungen()) {
             zeigeStatus(Statusart.HINWEIS, "Ungespeicherte Änderungen");
@@ -176,8 +195,7 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         try {
             empfehlungsparameterService.speichern(neueParameterWerte);
             zeigeStatus(Statusart.ERFOLG, "Die Änderungen wurden erfolgreich gespeichert.");
-            empfehlungsparameterFelder.clear();
-            empfehlungsparameterGrid.setItems(empfehlungsparameterService.getEmpfehlungsparameter());
+            ladeParameter();
         } catch (IllegalArgumentException | NoSuchElementException e) {
             zeigeStatus(Statusart.FEHLER, e.getMessage());
         }
@@ -187,8 +205,7 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         try {
             empfehlungsparameterService.zuruecksetzen();
             zeigeStatus(Statusart.ERFOLG, "Die Empfehlungsparameter wurden erfolgreich zurückgesetzt.");
-            empfehlungsparameterFelder.clear();
-            empfehlungsparameterGrid.setItems(empfehlungsparameterService.getEmpfehlungsparameter());
+           ladeParameter();
         } catch (IllegalArgumentException e) {
             zeigeStatus(Statusart.FEHLER, e.getMessage());
         }
