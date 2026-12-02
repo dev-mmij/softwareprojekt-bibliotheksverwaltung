@@ -10,6 +10,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -46,6 +47,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @PageTitle("Buchkatalog")
@@ -58,6 +60,7 @@ public class KatalogView extends VerticalLayout {
     private final Map<Long, Long> buchIdZuEintragId = new HashMap<>();
     private final BibliothekService bibliothekService;
     private final AuthenticatedUser authenticatedUser;
+    private final RatingService ratingService;
 
     private final TextField searchField = new TextField();
     private final CheckboxGroup<String> genreFilter = new CheckboxGroup<>();
@@ -72,10 +75,12 @@ public class KatalogView extends VerticalLayout {
 
     public KatalogView(BuchService buchService,
                     BibliothekService bibliothekService,
-                    AuthenticatedUser authenticatedUser) {
+                    AuthenticatedUser authenticatedUser,
+                    RatingService ratingService) {
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
         this.alleBuecher = buchService.searchByTitel("");
+        this.ratingService = ratingService;
 
         authenticatedUser.get().ifPresent(user -> {
             for (Bibliothekseintrag eintrag : bibliothekService.getBibliothek(user)) {
@@ -353,12 +358,24 @@ public class KatalogView extends VerticalLayout {
         bottomMeta.setSpacing(false);
         bottomMeta.getStyle().set("gap", "0.4rem").set("margin-top", "0.65rem");
 
-        Icon star = VaadinIcon.STAR.create();
-        star.setSize("15px");
-        star.getStyle().set("color", "var(--readly-akzent)");
+        Optional<Double> avgOpt = ratingService.getAverageRating(buch.getId());
+        long ratingCount = ratingService.getRatingCount(buch.getId());
 
-        Span ratingInfo = new Span("Keine Bewertungen vorhanden");
+        Icon star = (ratingCount > 0 ? VaadinIcon.STAR : VaadinIcon.STAR_O).create();
+        star.setSize("15px");
+        star.getStyle().set("color", ratingCount > 0 ? "#c59b27" : "var(--readly-akzent)");
+
+        Span ratingInfo = new Span();
         ratingInfo.getStyle().set("font-size", "0.85rem").set("color", "var(--readly-text)");
+
+        if (ratingCount == 0 || avgOpt.isEmpty()) {
+            ratingInfo.setText("Keine Bewertungen vorhanden");
+            ratingInfo.getStyle().set("color", "var(--readly-text-sekundaer)");
+        } else {
+            String avgFormatted = String.format(java.util.Locale.GERMAN, "%.1f", avgOpt.get());
+            ratingInfo.setText(avgFormatted + " (" + ratingCount
+                    + (ratingCount == 1 ? " Bewertung)" : " Bewertungen)"));
+        }
 
         bottomMeta.add(star, ratingInfo);
         infoCol.add(topInfo, bottomMeta);

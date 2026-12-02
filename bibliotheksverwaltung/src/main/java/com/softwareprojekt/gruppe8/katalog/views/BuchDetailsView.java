@@ -1,5 +1,6 @@
 package com.softwareprojekt.gruppe8.katalog.views;
 
+import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
@@ -37,18 +38,24 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
     private final BuchRepository buchRepository;
     private final BibliothekService bibliothekService;
     private final AuthenticatedUser authenticatedUser;
+    private final RatingService ratingService;
 
     private Buch buch;
     private Long aktuellerEintragId;
 
     private final Div tabContentContainer = new Div();
+    private final Span heroSterneSpan = new Span("☆☆☆☆☆");
+    private final Span heroRatingTextSpan = new Span("Noch keine Bewertungen");
+    private final Tab tabBewertungen = new Tab("Bewertungen (0)");
 
     public BuchDetailsView(BuchRepository buchRepository,
                         BibliothekService bibliothekService,
-                        AuthenticatedUser authenticatedUser) {
+                        AuthenticatedUser authenticatedUser,
+                        RatingService ratingService) {
         this.buchRepository = buchRepository;
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
+        this.ratingService = ratingService;
 
         setSizeFull();
         setSpacing(true);
@@ -78,6 +85,8 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
                 .findFirst()
                 .ifPresent(e -> this.aktuellerEintragId = e.getId())
         );
+
+        updateRatingHeader();
 
         add(
             createTopBar(),
@@ -205,11 +214,11 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         HorizontalLayout ratingRow = new HorizontalLayout();
         ratingRow.setAlignItems(FlexComponent.Alignment.CENTER);
         ratingRow.getStyle().set("gap", "0.4rem").set("margin", "0.2rem 0");
-        Span sterne = new Span("☆☆☆☆☆");
-        sterne.getStyle().set("color", "#c59b27").set("font-size", "1.05rem");
-        Span ratingText = new Span("Noch keine Bewertungen");
-        ratingText.getStyle().set("color", "var(--readly-text-sekundaer)").set("font-size", "0.85rem");
-        ratingRow.add(sterne, ratingText);
+
+        heroSterneSpan.getStyle().set("color", "#c59b27").set("font-size", "1.05rem");
+        heroRatingTextSpan.getStyle().set("color", "var(--readly-text-sekundaer)").set("font-size", "0.85rem");
+
+        ratingRow.add(heroSterneSpan, heroRatingTextSpan);
 
         // Kurzbeschreibung / Teaser
         Paragraph teaser = new Paragraph(
@@ -375,7 +384,6 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         wrapper.getStyle().set("margin-top", "0.5rem");
 
         Tab tabUeber = new Tab("Über das Buch");
-        Tab tabBewertungen = new Tab("Bewertungen (0)");
         Tab tabKommentare = new Tab("Kommentare (0)");
 
         Tabs tabs = new Tabs(tabUeber, tabBewertungen, tabKommentare);
@@ -458,22 +466,115 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
     private Component createBewertungenContent() {
         VerticalLayout card = createWhiteCard();
         card.setWidthFull();
+        refreshBewertungen(card);
+        return card;
+    }
+
+    private void refreshBewertungen(VerticalLayout card) {
+        card.removeAll();
+
+        updateRatingHeader();
+        Long buchId = buch.getId();
+        Optional<Double> avgOpt = ratingService.getAverageRating(buchId);
+        long count = ratingService.getRatingCount(buchId);
+        Optional<Integer> ownStarsOpt = ratingService.getOwnStars(buchId);
 
         H3 headline = new H3("Bewertungen");
-        headline.getStyle().set("margin", "0 0 0.5rem 0");
+        headline.getStyle().set("margin", "0 0 0.5rem 0").set("color", "var(--readly-text)");
 
-        Paragraph info = new Paragraph("Für dieses Buch wurden noch keine Bewertungen abgegeben.");
-        info.getStyle().set("color", "var(--readly-text-sekundaer)");
+        // 1. Gesamtdurchschnitt anzeigen
+        Paragraph statsInfo = new Paragraph();
+        statsInfo.getStyle().set("color", "var(--readly-text-sekundaer)").set("margin", "0 0 1rem 0");
 
-        Button bewertenBtn = new Button("Bewertung schreiben", VaadinIcon.STAR.create(),
-            e -> Notification.show("Bewertungs-Funktion folgt."));
-        bewertenBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        bewertenBtn.getStyle()
-            .set("background-color", "var(--readly-primaer)")
-            .set("color", "#ffffff");
+        if (count == 0 || avgOpt.isEmpty()) {
+            statsInfo.setText("Für dieses Buch wurden noch keine Bewertungen abgegeben.");
+        } else {
+            String avgFormatted = String.format(java.util.Locale.GERMAN, "%.1f", avgOpt.get());
+            statsInfo.setText("Durchschnitt: ★ " + avgFormatted + " von 5 (" + count
+                    + (count == 1 ? " Bewertung)" : " Bewertungen)"));
+        }
 
-        card.add(headline, info, bewertenBtn);
-        return card;
+        // 2. Eigene Bewertung abgeben / ändern (1–5 Sterne)
+        Span eigeneLabel = new Span(
+            ownStarsOpt.isPresent()
+                ? "Deine Bewertung (" + ownStarsOpt.get() + " von 5 Sternen) – klicken zum Ändern:"
+                : "Deine Bewertung abgeben:"
+        );
+        eigeneLabel.getStyle()
+            .set("font-weight", "600")
+            .set("font-size", "0.92rem")
+            .set("color", "var(--readly-text)");
+
+        HorizontalLayout sterneRow = new HorizontalLayout();
+        sterneRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        sterneRow.getStyle().set("gap", "0.25rem").set("margin", "0.25rem 0 0.75rem 0");
+
+        int aktuelleSterne = ownStarsOpt.orElse(0);
+
+        for (int i = 1; i <= 5; i++) {
+            final int sternWert = i;
+            boolean ausgewaehlt = sternWert <= aktuelleSterne;
+
+            Button sternBtn = new Button(ausgewaehlt ? "★" : "☆");
+            sternBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+            sternBtn.getStyle()
+                .set("font-size", "1.75rem")
+                .set("color", ausgewaehlt ? "#c59b27" : "var(--readly-text-sekundaer)")
+                .set("cursor", "pointer")
+                .set("padding", "0 0.15rem");
+
+            sternBtn.addClickListener(e -> {
+                try {
+                    ratingService.saveRating(buchId, sternWert);
+                    Notification.show("Bewertung (" + sternWert + " Sterne) gespeichert.");
+                    refreshBewertungen(card);
+                } catch (Exception ex) {
+                    Notification.show(ex.getMessage() != null ? ex.getMessage() : "Bewertung konnte nicht gespeichert werden.");
+                }
+            });
+
+            sterneRow.add(sternBtn);
+        }
+
+        card.add(headline, statsInfo, eigeneLabel, sterneRow);
+
+        // 3. Eigene Bewertung löschen (nur anzeigen, wenn bereits bewertet)
+        if (ownStarsOpt.isPresent()) {
+            Button loeschenBtn = new Button("Eigene Bewertung löschen", VaadinIcon.TRASH.create(), e -> {
+                try {
+                    ratingService.deleteOwnRating(buchId);
+                    Notification.show("Deine Bewertung wurde gelöscht.");
+                    refreshBewertungen(card);
+                } catch (Exception ex) {
+                    Notification.show(ex.getMessage() != null ? ex.getMessage() : "Fehler beim Löschen.");
+                }
+            });
+            loeschenBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
+            loeschenBtn.getStyle().set("cursor", "pointer");
+            card.add(loeschenBtn);
+        }
+    }
+
+    private void updateRatingHeader() {
+        Long buchId = buch.getId();
+        Optional<Double> avgOpt = ratingService.getAverageRating(buchId);
+        long count = ratingService.getRatingCount(buchId);
+
+        tabBewertungen.setLabel("Bewertungen (" + count + ")");
+
+        if (count == 0 || avgOpt.isEmpty()) {
+            heroSterneSpan.setText("☆☆☆☆☆");
+            heroRatingTextSpan.setText("Noch keine Bewertungen");
+        } else {
+            double avg = avgOpt.get();
+            int gefuellteSterne = (int) Math.round(avg);
+            String sterneText = "★".repeat(gefuellteSterne) + "☆".repeat(5 - gefuellteSterne);
+            String avgFormatted = String.format(java.util.Locale.GERMAN, "%.1f", avg);
+
+            heroSterneSpan.setText(sterneText);
+            heroRatingTextSpan.setText(avgFormatted + " · " + count
+                    + (count == 1 ? " Bewertung" : " Bewertungen"));
+        }
     }
 
     private Component createKommentareContent() {
