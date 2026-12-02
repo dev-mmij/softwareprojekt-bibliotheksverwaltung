@@ -1,5 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
+import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
 import com.softwareprojekt.gruppe8.empfehlung.service.Empfehlungsdaten;
@@ -61,18 +63,24 @@ public class EmpfehlungView extends VerticalLayout {
             //Ueberschrift
             H2 ueberschrift = new H2("Für dich");
             ueberschrift.addClassName("seiten-titel");
+
             Paragraph seitenBeschreibung = new Paragraph("Entdecke Bücher, die dir gefallen könnten!");
             seitenBeschreibung.addClassName("seiten-beschreibung");
+
             Div seitenkopfText = new Div(ueberschrift, seitenBeschreibung);
+
             Button lieblingsgenresAendern = new Button("Lieblingsgenres ändern", new Icon(VaadinIcon.SLIDERS));
             lieblingsgenresAendern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             lieblingsgenresAendern.addClickListener(e -> oeffneLieblingsgenreAenderung());
+
             Button verlaufZuruecksetzen = new Button(new Icon(VaadinIcon.TIME_BACKWARD));
             verlaufZuruecksetzen.setTooltipText("Verlauf zurücksetzen");
             verlaufZuruecksetzen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
             verlaufZuruecksetzen.addClickListener(e -> oeffneVerlaufZuruecksetzen());
+
             Div seitenkopfButtons = new Div(lieblingsgenresAendern,  verlaufZuruecksetzen);
             seitenkopfButtons.addClassName("seitenkopf-buttons");
+
             Div seitenkopf = new Div(seitenkopfText, seitenkopfButtons);
             seitenkopf.addClassName("seitenkopf");
 
@@ -145,7 +153,10 @@ public class EmpfehlungView extends VerticalLayout {
     private void zeigeKarten(List<Empfehlungsdaten> empfehlungen) {
         for (int i = 0; i < empfehlungen.size(); i++) {
             Empfehlungsdaten aktuelleEmpfehlung = empfehlungen.get(i);
-            Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback));
+            Empfehlungskarte karte = new Empfehlungskarte(
+                    aktuelleEmpfehlung,
+                    feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback),
+                    speichernKlick -> {});
             if (i == Math.max(0, empfehlungen.size() - NEULADE_POSITION_VOR_ENDE)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
                 beobachte(karte);
             }

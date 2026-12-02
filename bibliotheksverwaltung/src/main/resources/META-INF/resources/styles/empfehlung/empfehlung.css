@@ -153,12 +153,31 @@
     margin-right: 2px;
 }
 
+.empfehlung-view .empfehlungskarte .titel-zeile {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--lumo-space-m);
+    width: 100%;
+}
+
 .empfehlung-view .empfehlungskarte .buch-titel {
     margin: 0;
     font-family: var(--readly-schrift-ueberschrift);
     font-size: 1.75rem;
     font-weight: 700;
     line-height: 1.2;
+}
+
+.empfehlung-view .empfehlungskarte .speichern-button {
+    flex-shrink: 0;
+    margin: 0;
+    color: var(--lumo-primary-color);
+}
+
+.empfehlung-view .empfehlungskarte .speichern-button vaadin-icon {
+    width: 34px;
+    height: 34px;
 }
 
 .empfehlung-view .empfehlungskarte .buch-autor {
@@ -238,7 +257,7 @@
     .empfehlung-view {
         padding: var(--lumo-space-m);
     }
-    .navigationsleiste {
+    .empfehlung-view .navigationsleiste {
         display: none;
     }
 }
