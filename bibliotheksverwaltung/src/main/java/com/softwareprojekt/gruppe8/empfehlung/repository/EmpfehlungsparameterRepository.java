@@ -13,8 +13,6 @@ import java.util.Optional;
  * @author Niklas Prell
  */
 
-public interface EmpfehlungsparameterRepository extends ListCrudRepository<Empfehlungsparameter, Long> {
-    Optional<Empfehlungsparameter> findByDefinition(EmpfehlungsparameterDefinition definition);
-
+public interface EmpfehlungsparameterRepository extends ListCrudRepository<Empfehlungsparameter, EmpfehlungsparameterDefinition> {
     List<Empfehlungsparameter> findAllByOrderByDefinitionAsc();
 }
