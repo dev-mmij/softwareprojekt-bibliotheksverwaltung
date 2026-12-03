@@ -8,7 +8,6 @@ import java.util.List;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -18,11 +17,13 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
+import com.vaadin.flow.component.dependency.StyleSheet;
 
 @Route(value = "newsfeed", layout = MainLayout.class)
 @PageTitle("Newsfeed | Readly")
 @Menu(title = "Newsfeed", order = 190, icon = LineAwesomeIconUrl.NEWSPAPER)
 @PermitAll
+@StyleSheet("styles/empfehlung/empfehlung.css")
 public class NewsfeedView extends VerticalLayout {
 
     private final String burgunder = "#7A2E3A";
@@ -35,8 +36,8 @@ public class NewsfeedView extends VerticalLayout {
         setWidthFull();
         setPadding(true);
         setSpacing(true);
-        getStyle().set("max-width", "850px").set("margin", "0 auto")
-                .set("box-sizing", "border-box").set("min-width", "0");
+        addClassName("empfehlung-view");
+        getStyle().set("box-sizing", "border-box").set("min-width", "0");
         add(erstelleKopfbereich());
 
         List<Buch> buecher = buchService.searchByTitel("");
@@ -60,6 +61,7 @@ public class NewsfeedView extends VerticalLayout {
 
         Div feed = new Div();
         feed.setWidthFull();
+        feed.getStyle().set("max-width", "850px").set("margin", "0 auto");
         feed.getStyle().set("background", flaeche).set("border", "1px solid " + rahmen)
                 .set("border-radius", "12px").set("box-sizing", "border-box");
         feed.add(
@@ -76,11 +78,10 @@ public class NewsfeedView extends VerticalLayout {
     }
 
     private Component erstelleKopfbereich() {
-        H1 titel = new H1("Newsfeed");
-        titel.getStyle().set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", text).set("margin", "0");
+        H2 titel = new H2("Newsfeed");
+        titel.addClassName("seiten-titel");
         Paragraph beschreibung = new Paragraph("Bewertungen, Kommentare und Likes aus deinem Freundeskreis.");
-        beschreibung.getStyle().set("color", sekundaer).set("margin", "8px 0 0");
+        beschreibung.addClassName("seiten-beschreibung");
         Paragraph demo = new Paragraph("TEST: Bücher und Cover stammen aus dem Katalog. "
                 + "Personen, Bewertungen, Kommentare, Likes und Zeitangaben sind Testdaten.");
         demo.getStyle().set("color", sekundaer).set("font-size", "0.85rem").set("margin", "10px 0 0");
