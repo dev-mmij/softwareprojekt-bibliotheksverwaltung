@@ -1,6 +1,8 @@
 package com.softwareprojekt.gruppe8.bewertung.service;
 
 import java.util.Optional;
+import java.util.List;
+import com.softwareprojekt.gruppe8.bewertung.dto.RatingSummaryDto;
 import com.softwareprojekt.gruppe8.bewertung.entity.Rating;
 import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -72,6 +74,20 @@ public class RatingService {
             throw new IllegalArgumentException("Buch-ID fehlt.");
         }
         return ratingRepository.countRatingsByBuchId(buchId);
+    }
+
+    // Lädt Bewertungsanzahl und Durchschnitt für alle Bücher mit einer SQL-Abfrage.
+    // Für den Katalog einmal laden und anhand der Buch-ID zuordnen,
+
+    @Transactional(readOnly = true)
+    public List<RatingSummaryDto> getAllRatingSummaries() {
+        return ratingRepository.findAllRatingSummaries().stream()
+                .map(row -> new RatingSummaryDto(
+                        row.getBuchId(),
+                        row.getRatingCount(),
+                        row.getAverageRating()
+                ))
+                .toList();
     }
 
     @Transactional(readOnly = true)

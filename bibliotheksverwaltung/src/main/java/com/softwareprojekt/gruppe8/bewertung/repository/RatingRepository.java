@@ -5,8 +5,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Optional;
+import java.util.List;
 
 public interface RatingRepository extends JpaRepository<Rating, Long> {
+
     @Query(
             value = "SELECT * FROM bewertung WHERE benutzer_id = :userId AND buch_id = :buchId",
             nativeQuery = true
@@ -24,4 +26,26 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
             nativeQuery = true
     )
     long countRatingsByBuchId(@Param("buchId") Long buchId);
+
+    // Eine Ergebniszeile enthält die Bewertungsübersicht für ein Buch.
+    interface RatingSummaryRow {
+        Long getBuchId();
+        Long getRatingCount();
+        Double getAverageRating();
+    }
+
+    // Alle Bücher mit einer einzigen Abfrage auswerten.
+    @Query(
+            value = """
+                    SELECT b.buch_id AS "buchId",
+                           COUNT(r.id) AS "ratingCount",
+                           CAST(AVG(r.sterne) AS DOUBLE PRECISION) AS "averageRating"
+                    FROM buch b
+                    LEFT JOIN bewertung r ON r.buch_id = b.buch_id
+                    GROUP BY b.buch_id
+                    ORDER BY b.buch_id
+                    """,
+            nativeQuery = true
+    )
+    List<RatingSummaryRow> findAllRatingSummaries();
 }
