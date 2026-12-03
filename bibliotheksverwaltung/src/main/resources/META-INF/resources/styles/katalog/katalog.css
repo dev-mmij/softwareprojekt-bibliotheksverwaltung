@@ -1,0 +1,99 @@
+.katalog-view {
+    padding: 2rem 2.5rem;
+    overflow-y: auto;
+}
+
+.katalog-header {
+    margin-bottom: 0.5rem;
+}
+
+.katalog-title {
+    margin: 0;
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 2.1rem;
+    color: var(--readly-text);
+}
+
+.katalog-subtitle {
+    margin: 0.35rem 0 0 0;
+    color: var(--readly-text-sekundaer);
+    font-size: 0.95rem;
+}
+
+.katalog-search-field {
+    --vaadin-input-field-background: var(--readly-flaeche);
+    --vaadin-input-field-border-width: 1px;
+    --vaadin-input-field-border-color: var(--readly-rahmen);
+    --vaadin-input-field-border-radius: 10px;
+}
+
+.katalog-search-btn {
+    border-radius: 10px;
+    padding: 0 1.5rem;
+    height: 42px;
+    cursor: pointer;
+}
+
+.katalog-main {
+    gap: 1.75rem;
+    margin-top: 0.75rem;
+}
+
+.katalog-sidebar {
+    width: 260px;
+    min-width: 260px;
+    max-width: 260px;
+    flex-shrink: 0;
+    background-color: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(43, 36, 32, 0.04);
+}
+
+/* Buchkarte */
+.buch-card {
+    background-color: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 14px;
+    padding: 1.1rem 1.35rem;
+    gap: 1.25rem;
+    box-shadow: 0 2px 6px rgba(43, 36, 32, 0.03);
+}
+
+.buch-card__cover {
+    width: 88px;
+    height: 132px;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 3px 8px rgba(43, 36, 32, 0.12);
+    flex-shrink: 0;
+}
+
+.buch-card__title {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--readly-text);
+}
+
+.buch-card__meta {
+    color: var(--readly-primaer);
+    font-size: 0.88rem;
+    font-weight: 500;
+    margin-top: 0.2rem;
+}
+
+.buch-card__desc {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.9rem;
+    margin: 0.55rem 0 0 0;
+}
+
+.buch-card__details-btn {
+    background-color: transparent;
+    color: var(--readly-text);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    cursor: pointer;
+}
