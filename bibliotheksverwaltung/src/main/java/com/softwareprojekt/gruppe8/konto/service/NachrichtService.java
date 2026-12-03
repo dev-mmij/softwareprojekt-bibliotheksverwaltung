@@ -39,7 +39,9 @@ public class NachrichtService {
             );
         }
         if (inhalt == null || inhalt.isBlank()) {
-            throw new IllegalArgumentException("Die Nachricht darf nicht leer sein.");
+            throw new IllegalArgumentException(
+                    "Die Nachricht darf nicht leer sein."
+            );
         }
 
         User absender = userRepository.findById(absenderId)
@@ -52,11 +54,11 @@ public class NachrichtService {
         List<Freundschaft> freundschaften =
                 freundschaftRepository.findByNutzer1OrNutzer2(absender, absender);
 
-        boolean sindFreunde = freundschaften.stream().anyMatch(f ->
-                (f.getNutzer1().getId().equals(absenderId)
-                        && f.getNutzer2().getId().equals(empfaengerId))
-                        || (f.getNutzer2().getId().equals(absenderId)
-                        && f.getNutzer1().getId().equals(empfaengerId))
+        boolean sindFreunde = freundschaften.stream().anyMatch(freundschaft ->
+                (freundschaft.getNutzer1().getId().equals(absenderId)
+                        && freundschaft.getNutzer2().getId().equals(empfaengerId))
+                        || (freundschaft.getNutzer2().getId().equals(absenderId)
+                        && freundschaft.getNutzer1().getId().equals(empfaengerId))
         );
 
         if (!sindFreunde) {
@@ -88,26 +90,17 @@ public class NachrichtService {
 
         return nachrichtRepository
                 .findByAbsenderAndEmpfaengerOrAbsenderAndEmpfaengerOrderByGesendetAmAsc(
-                        eigenerUser, freund, freund, eigenerUser
+                        eigenerUser,
+                        freund,
+                        freund,
+                        eigenerUser
                 )
                 .stream()
                 .map(nachricht -> new NachrichtAnzeige(
                         nachricht.getInhalt(),
-                        nachricht.getAbsender().getId().equals(eigenerUserId)
+                        nachricht.getAbsender().getId().equals(eigenerUserId),
+                        nachricht.getGesendetAm()
                 ))
                 .toList();
-    }
-
-    private User ermittleAnderenNutzer(Freundschaft freundschaft) {
-        if (freundschaft.getNutzer1() == null
-                || freundschaft.getNutzer2() == null) {
-            throw new IllegalStateException(
-                    "Eine Freundschaft enthält keinen vollständigen Nutzer."
-            );
-        }
-
-        // Die Abfrage liefert Freundschaften, bei denen nutzer1 der Absender ist
-        // oder nutzer2 der Absender ist. Hier wird jeweils der andere Nutzer gewählt.
-        return freundschaft.getNutzer1();
     }
 }

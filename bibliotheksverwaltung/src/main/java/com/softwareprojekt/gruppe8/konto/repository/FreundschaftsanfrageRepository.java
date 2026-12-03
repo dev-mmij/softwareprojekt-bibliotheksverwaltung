@@ -15,6 +15,11 @@ public interface FreundschaftsanfrageRepository
             Anfragestatus status
     );
 
+    List<Freundschaftsanfrage> findByAbsenderAndStatus(
+            User absender,
+            Anfragestatus status
+    );
+
     boolean existsByAbsenderAndEmpfaengerAndStatus(
             User absender,
             User empfaenger,

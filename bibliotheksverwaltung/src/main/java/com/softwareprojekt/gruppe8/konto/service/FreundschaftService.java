@@ -87,6 +87,14 @@ public class FreundschaftService {
     }
 
     @Transactional(readOnly = true)
+    public List<Freundschaftsanfrage> findeAusgehendeAnfragen(User absender) {
+        return anfrageRepository.findByAbsenderAndStatus(
+                absender,
+                Anfragestatus.AUSSTEHEND
+        );
+    }
+
+    @Transactional(readOnly = true)
     public List<Freundschaft> findeFreunde(User user) {
         return freundschaftRepository.findByNutzer1OrNutzer2(user, user);
     }
@@ -96,7 +104,8 @@ public class FreundschaftService {
         return freundschaftRepository.findByNutzer1OrNutzer2(user, user)
                 .stream()
                 .map(freundschaft -> {
-                    User freund = gleicherBenutzer(freundschaft.getNutzer1(), user)
+                    User freund = freundschaft.getNutzer1().getUsername()
+                            .equals(user.getUsername())
                             ? freundschaft.getNutzer2()
                             : freundschaft.getNutzer1();
 
@@ -104,10 +113,18 @@ public class FreundschaftService {
                             ? null
                             : freund.getProfil().getAnzeigename();
 
+                    byte[] profilbild = freund.getProfil() == null
+                            ? null
+                            : freund.getProfil().getProfilbild();
+
                     return new FreundAnzeige(
-                            userId(freund),
+                            userRepository.findByUsername(freund.getUsername())
+                                    .orElseThrow()
+                                    .getId(),
                             freund.getUsername(),
-                            anzeigename
+                            anzeigename,
+                            profilbild,
+                            freundschaft.getSeit()
                     );
                 })
                 .toList();
