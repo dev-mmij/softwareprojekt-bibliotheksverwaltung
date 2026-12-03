@@ -604,6 +604,29 @@ public class FreundeView extends VerticalLayout {
         zeile.setAlignItems(Alignment.CENTER);
         zeile.setSpacing(true);
 
+        long ungelesen = freund.ungeleseneNachrichten();
+
+        if (ungelesen > 0) {
+            Span badge = new Span(
+                    ungelesen > 99 ? "99+" : String.valueOf(ungelesen)
+            );
+            badge.getStyle()
+                    .set("display", "flex")
+                    .set("align-items", "center")
+                    .set("justify-content", "center")
+                    .set("min-width", "20px")
+                    .set("height", "20px")
+                    .set("padding", "0 6px")
+                    .set("box-sizing", "border-box")
+                    .set("border-radius", "999px")
+                    .set("background", burgunder)
+                    .set("color", "white")
+                    .set("font-size", "0.7rem")
+                    .set("font-weight", "600");
+
+            zeile.add(badge);
+        }
+
         Div eintrag = new Div(zeile);
         eintrag.setWidthFull();
         eintrag.getStyle()
@@ -613,13 +636,28 @@ public class FreundeView extends VerticalLayout {
 
         eintrag.addClickListener(event -> {
             ausgewaehlterFreundId = freund.userId();
+
+            try {
+                nachrichtService.markiereAlsGelesen(
+                        aktuellerUser.getId(),
+                        ausgewaehlterFreundId
+                );
+            } catch (RuntimeException e) {
+                Notification.show(
+                        "Nachrichten konnten nicht als gelesen markiert werden: "
+                                + e.getMessage()
+                );
+            }
+
             chatTitel.setText(nameFuerAnzeige);
             nachrichtFeld.setEnabled(true);
             sendenButton.setEnabled(true);
             profilAnsehenButton.setEnabled(true);
             stummschaltenButton.setEnabled(true);
             blockierenButton.setEnabled(true);
+
             ladeUnterhaltung();
+            ladeFreunde();
         });
 
         return eintrag;

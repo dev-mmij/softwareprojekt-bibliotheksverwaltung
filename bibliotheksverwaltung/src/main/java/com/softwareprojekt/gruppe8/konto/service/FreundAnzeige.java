@@ -7,6 +7,7 @@ public record FreundAnzeige(
         String username,
         String anzeigename,
         byte[] profilbild,
-        LocalDateTime befreundetSeit
+        LocalDateTime befreundetSeit,
+        long ungeleseneNachrichten
 ) {
 }

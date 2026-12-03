@@ -20,15 +20,18 @@ public class FreundschaftService {
     private final FreundschaftRepository freundschaftRepository;
     private final FreundschaftsanfrageRepository anfrageRepository;
     private final UserRepository userRepository;
+    private final NachrichtService nachrichtService;
 
     public FreundschaftService(
             FreundschaftRepository freundschaftRepository,
             FreundschaftsanfrageRepository anfrageRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            NachrichtService nachrichtService
     ) {
         this.freundschaftRepository = freundschaftRepository;
         this.anfrageRepository = anfrageRepository;
         this.userRepository = userRepository;
+        this.nachrichtService = nachrichtService;
     }
 
     public Freundschaftsanfrage sendeAnfrage(User absender, User empfaenger) {
@@ -117,20 +120,28 @@ public class FreundschaftService {
                             ? null
                             : freund.getProfil().getProfilbild();
 
+                    long ungeleseneNachrichten =
+                            nachrichtService.zaehleUngeleseneNachrichten(
+                                    user.getId(),
+                                    freund.getId()
+                            );
+
                     return new FreundAnzeige(
-                            userRepository.findByUsername(freund.getUsername())
-                                    .orElseThrow()
-                                    .getId(),
+                            freund.getId(),
                             freund.getUsername(),
                             anzeigename,
                             profilbild,
-                            freundschaft.getSeit()
+                            freundschaft.getSeit(),
+                            ungeleseneNachrichten
                     );
                 })
                 .toList();
     }
 
-    public Freundschaft akzeptiereAnfrage(Long anfrageId, User angemeldeterUser) {
+    public Freundschaft akzeptiereAnfrage(
+            Long anfrageId,
+            User angemeldeterUser
+    ) {
         Freundschaftsanfrage anfrage = anfrageRepository.findById(anfrageId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("Anfrage nicht gefunden."));

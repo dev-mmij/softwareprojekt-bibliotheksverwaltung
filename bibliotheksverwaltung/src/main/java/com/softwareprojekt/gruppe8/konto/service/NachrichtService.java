@@ -103,4 +103,43 @@ public class NachrichtService {
                 ))
                 .toList();
     }
+
+    @Transactional(readOnly = true)
+    public long zaehleUngeleseneNachrichten(Long eigenerUserId, Long freundId) {
+        if (eigenerUserId == null || freundId == null) {
+            throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
+        }
+
+        User eigenerUser = userRepository.findById(eigenerUserId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Benutzer nicht gefunden."));
+        User freund = userRepository.findById(freundId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Freund nicht gefunden."));
+
+        // Zählt nur Nachrichten, die der Freund an den angemeldeten Nutzer
+        // gesendet hat und die noch nicht gelesen wurden.
+        return nachrichtRepository
+                .countByAbsenderAndEmpfaengerAndGelesenFalse(freund, eigenerUser);
+    }
+
+    @Transactional
+    public void markiereAlsGelesen(Long eigenerUserId, Long freundId) {
+        if (eigenerUserId == null || freundId == null) {
+            throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
+        }
+
+        User eigenerUser = userRepository.findById(eigenerUserId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Benutzer nicht gefunden."));
+        User freund = userRepository.findById(freundId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Freund nicht gefunden."));
+
+        List<Nachricht> ungeleseneNachrichten = nachrichtRepository
+                .findByAbsenderAndEmpfaengerAndGelesenFalse(freund, eigenerUser);
+
+        ungeleseneNachrichten.forEach(nachricht -> nachricht.setGelesen(true));
+        nachrichtRepository.saveAll(ungeleseneNachrichten);
+    }
 }
