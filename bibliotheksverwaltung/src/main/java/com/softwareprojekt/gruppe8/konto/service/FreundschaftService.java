@@ -6,6 +6,7 @@ import com.softwareprojekt.gruppe8.konto.entity.Freundschaftsanfrage;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,22 +19,29 @@ public class FreundschaftService {
 
     private final FreundschaftRepository freundschaftRepository;
     private final FreundschaftsanfrageRepository anfrageRepository;
+    private final UserRepository userRepository;
 
     public FreundschaftService(
             FreundschaftRepository freundschaftRepository,
-            FreundschaftsanfrageRepository anfrageRepository
+            FreundschaftsanfrageRepository anfrageRepository,
+            UserRepository userRepository
     ) {
         this.freundschaftRepository = freundschaftRepository;
         this.anfrageRepository = anfrageRepository;
+        this.userRepository = userRepository;
     }
 
     public Freundschaftsanfrage sendeAnfrage(User absender, User empfaenger) {
         if (absender == null || empfaenger == null) {
-            throw new IllegalArgumentException("Absender und Empfänger müssen angegeben sein.");
+            throw new IllegalArgumentException(
+                    "Absender und Empfänger müssen angegeben sein."
+            );
         }
 
         if (absender.equals(empfaenger)) {
-            throw new IllegalArgumentException("Du kannst dir selbst keine Anfrage senden.");
+            throw new IllegalArgumentException(
+                    "Du kannst dir selbst keine Anfrage senden."
+            );
         }
 
         boolean bereitsFreunde =
@@ -42,13 +50,23 @@ public class FreundschaftService {
                 );
 
         if (bereitsFreunde) {
-            throw new IllegalStateException("Diese Nutzer sind bereits befreundet.");
+            throw new IllegalStateException(
+                    "Diese Nutzer sind bereits befreundet."
+            );
         }
 
-        if (anfrageRepository.existsByAbsenderAndEmpfaengerAndStatus(
-                absender, empfaenger, Anfragestatus.AUSSTEHEND
-        )) {
-            throw new IllegalStateException("Eine Anfrage wurde bereits gesendet.");
+        boolean anfrageVorhanden =
+                anfrageRepository.existsByAbsenderAndEmpfaengerAndStatus(
+                        absender, empfaenger, Anfragestatus.AUSSTEHEND
+                )
+                        || anfrageRepository.existsByAbsenderAndEmpfaengerAndStatus(
+                        empfaenger, absender, Anfragestatus.AUSSTEHEND
+                );
+
+        if (anfrageVorhanden) {
+            throw new IllegalStateException(
+                    "Zwischen diesen Nutzern besteht bereits eine offene Anfrage."
+            );
         }
 
         Freundschaftsanfrage anfrage = new Freundschaftsanfrage();
@@ -63,7 +81,8 @@ public class FreundschaftService {
     @Transactional(readOnly = true)
     public List<Freundschaftsanfrage> findeEingehendeAnfragen(User empfaenger) {
         return anfrageRepository.findByEmpfaengerAndStatus(
-                empfaenger, Anfragestatus.AUSSTEHEND
+                empfaenger,
+                Anfragestatus.AUSSTEHEND
         );
     }
 
@@ -72,16 +91,43 @@ public class FreundschaftService {
         return freundschaftRepository.findByNutzer1OrNutzer2(user, user);
     }
 
+    @Transactional(readOnly = true)
+    public List<FreundAnzeige> findeFreundeFuerAnzeige(User user) {
+        return freundschaftRepository.findByNutzer1OrNutzer2(user, user)
+                .stream()
+                .map(freundschaft -> {
+                    User freund = gleicherBenutzer(freundschaft.getNutzer1(), user)
+                            ? freundschaft.getNutzer2()
+                            : freundschaft.getNutzer1();
+
+                    String anzeigename = freund.getProfil() == null
+                            ? null
+                            : freund.getProfil().getAnzeigename();
+
+                    return new FreundAnzeige(
+                            userId(freund),
+                            freund.getUsername(),
+                            anzeigename
+                    );
+                })
+                .toList();
+    }
+
     public Freundschaft akzeptiereAnfrage(Long anfrageId, User angemeldeterUser) {
         Freundschaftsanfrage anfrage = anfrageRepository.findById(anfrageId)
-                .orElseThrow(() -> new IllegalArgumentException("Anfrage nicht gefunden."));
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Anfrage nicht gefunden."));
 
-        if (!anfrage.getEmpfaenger().equals(angemeldeterUser)) {
-            throw new IllegalStateException("Du darfst diese Anfrage nicht annehmen.");
+        if (!gleicherBenutzer(anfrage.getEmpfaenger(), angemeldeterUser)) {
+            throw new IllegalStateException(
+                    "Du darfst diese Anfrage nicht annehmen."
+            );
         }
 
         if (anfrage.getStatus() != Anfragestatus.AUSSTEHEND) {
-            throw new IllegalStateException("Diese Anfrage ist nicht mehr offen.");
+            throw new IllegalStateException(
+                    "Diese Anfrage ist nicht mehr offen."
+            );
         }
 
         anfrage.setStatus(Anfragestatus.ANGENOMMEN);
@@ -97,17 +143,35 @@ public class FreundschaftService {
 
     public void lehneAnfrageAb(Long anfrageId, User angemeldeterUser) {
         Freundschaftsanfrage anfrage = anfrageRepository.findById(anfrageId)
-                .orElseThrow(() -> new IllegalArgumentException("Anfrage nicht gefunden."));
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Anfrage nicht gefunden."));
 
-        if (!anfrage.getEmpfaenger().equals(angemeldeterUser)) {
-            throw new IllegalStateException("Du darfst diese Anfrage nicht ablehnen.");
+        if (!gleicherBenutzer(anfrage.getEmpfaenger(), angemeldeterUser)) {
+            throw new IllegalStateException(
+                    "Du darfst diese Anfrage nicht ablehnen."
+            );
         }
 
         if (anfrage.getStatus() != Anfragestatus.AUSSTEHEND) {
-            throw new IllegalStateException("Diese Anfrage ist nicht mehr offen.");
+            throw new IllegalStateException(
+                    "Diese Anfrage ist nicht mehr offen."
+            );
         }
 
         anfrage.setStatus(Anfragestatus.ABGELEHNT);
         anfrageRepository.save(anfrage);
+    }
+
+    private boolean gleicherBenutzer(User user1, User user2) {
+        return user1 != null
+                && user2 != null
+                && userId(user1).equals(userId(user2));
+    }
+
+    private Long userId(User user) {
+        return userRepository.findByUsername(user.getUsername())
+                .orElseThrow(() ->
+                        new IllegalStateException("Benutzer wurde nicht gefunden."))
+                .getId();
     }
 }
