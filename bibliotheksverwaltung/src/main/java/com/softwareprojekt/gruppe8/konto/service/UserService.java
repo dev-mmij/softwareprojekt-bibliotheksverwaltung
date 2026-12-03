@@ -29,6 +29,15 @@ public class UserService {
         return repository.findByUsername(username);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<User> findeNachEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+
+        return repository.findByEmailIgnoreCase(email.trim());
+    }
+
     @Transactional
     public User save(User entity) {
         return repository.save(entity);
