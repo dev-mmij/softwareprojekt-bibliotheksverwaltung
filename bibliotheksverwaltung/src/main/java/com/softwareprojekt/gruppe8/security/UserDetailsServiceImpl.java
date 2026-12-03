@@ -25,10 +25,12 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
 
-        User user = userRepository.findByUsername(username)
+        String login = username == null ? "" : username.trim();
+
+        User user = userRepository.findByUsernameIgnoreCase(login)
                 .orElseThrow(() ->
                         new UsernameNotFoundException(
-                                "Kein Benutzer mit dem Benutzernamen vorhanden: " + username
+                                "Kein Benutzer mit diesem Benutzernamen oder dieser E-Mail vorhanden."
                         )
                 );
 
