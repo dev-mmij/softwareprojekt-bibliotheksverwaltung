@@ -17,6 +17,7 @@ public final class KatalogFilterHelper {
                                         String query,
                                         Set<String> selectedGenres,
                                         String bewertungFilter,
+                                        boolean nurMitLeseprobe,
                                         Map<Long, RatingSummaryDto> ratings,
                                         String sortOption) {
         String lowerQuery = query == null ? "" : query.trim().toLowerCase();
@@ -26,6 +27,7 @@ public final class KatalogFilterHelper {
                 .filter(b -> selectedGenres.isEmpty()
                         || b.getGenres().stream().map(Genre::getBezeichnung).anyMatch(selectedGenres::contains))
                 .filter(b -> matchesRating(b, bewertungFilter, ratings))
+                .filter(b -> !nurMitLeseprobe || (b.getLeseprobe() != null && !b.getLeseprobe().isBlank()))
                 .sorted(getComparator(sortOption))
                 .toList();
     }

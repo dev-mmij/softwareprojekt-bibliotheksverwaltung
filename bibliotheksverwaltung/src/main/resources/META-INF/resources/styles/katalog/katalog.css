@@ -40,6 +40,12 @@
 }
 
 .katalog-sidebar {
+    position: sticky;
+    top: 2rem;
+    align-self: flex-start;
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+
     width: 260px;
     min-width: 260px;
     max-width: 260px;
