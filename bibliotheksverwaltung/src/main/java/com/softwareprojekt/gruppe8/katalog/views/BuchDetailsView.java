@@ -194,13 +194,10 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         H3 headline = new H3("Über „" + buch.getTitel() + "“");
         headline.getStyle().set("margin", "0 0 0.5rem 0").set("color", "var(--readly-text)");
 
-        Paragraph text = new Paragraph(
-                "Ausführliche Buchbeschreibung folgt. Dieses Werk umfasst "
-                + (buch.getSeitenzahl() != null ? buch.getSeitenzahl() + " Seiten" : "mehrere Kapitel")
-                + " und ist im Verlag "
-                + (buch.getVerlag() != null ? buch.getVerlag().getName() : "Unbekannt")
-                + " erschienen."
-        );
+        String beschreibungText = (buch.getBeschreibung() != null && !buch.getBeschreibung().isBlank())
+        ? buch.getBeschreibung()
+        : "Für dieses Buch ist noch keine Beschreibung hinterlegt.";
+        Paragraph text = new Paragraph(beschreibungText);
         text.getStyle().set("color", "var(--readly-text)").set("line-height", "1.6");
 
         Span footerMeta = new Span("Ausgabe: Gebunden · ISBN " + (buch.getIsbn() != null ? buch.getIsbn() : "-"));

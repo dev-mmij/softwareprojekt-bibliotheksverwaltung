@@ -21,6 +21,9 @@ public class Buch {
 
     private Integer seitenzahl;
 
+    @Column(columnDefinition = "TEXT")
+    private String beschreibung;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "verlag_id")
     private Verlag verlag;
@@ -78,6 +81,14 @@ public class Buch {
     }
     public void setSeitenzahl(Integer seitenzahl) {
         this.seitenzahl = seitenzahl;
+    }
+
+    public String getBeschreibung() {
+        return beschreibung;
+    }
+
+    public void setBeschreibung(String beschreibung) {
+        this.beschreibung = beschreibung;
     }
 
     public Verlag getVerlag() {
