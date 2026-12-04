@@ -10,6 +10,7 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -188,9 +189,28 @@ public class BuchDetailsCard extends HorizontalLayout {
             }
         });
 
-        Button leseprobeBtn = new Button("Leseprobe lesen", VaadinIcon.BOOK.create(),
-                e -> Notification.show("Für dieses Buch ist aktuell keine Leseprobe hinterlegt."));
-        leseprobeBtn.addClassName("buchdetails-secondary-btn");
+        Button leseprobeBtn = new Button("Leseprobe lesen", VaadinIcon.BOOK.create(), e -> {
+            if (buch.getLeseprobe() == null || buch.getLeseprobe().isBlank()) {
+                Notification.show("Für dieses Buch ist aktuell keine Leseprobe hinterlegt.");
+                return;
+            }
+            Dialog dialog = new Dialog();
+            dialog.setHeaderTitle("Leseprobe: " + buch.getTitel());
+            dialog.setWidth("620px");
+
+            Paragraph content = new Paragraph(buch.getLeseprobe());
+            content.getStyle()
+                    .set("white-space", "pre-wrap")
+                    .set("line-height", "1.7")
+                    .set("color", "var(--readly-text)");
+
+            Button schliessenBtn = new Button("Schließen", ev -> dialog.close());
+            schliessenBtn.addClassName("readly-dialog-cancel-btn");
+
+            dialog.add(content);
+            dialog.getFooter().add(schliessenBtn);
+            dialog.open();
+        });
 
         actions.add(bibliothekBtn, leseprobeBtn);
         return actions;
