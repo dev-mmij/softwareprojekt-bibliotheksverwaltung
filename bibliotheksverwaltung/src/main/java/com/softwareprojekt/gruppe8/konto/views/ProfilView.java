@@ -25,9 +25,11 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
-@Menu(title = "Mein Profil", order = 500)
+@Menu(title = "Mein Profil", order = 500, icon = LineAwesomeIconUrl.USER_SOLID)
+
 @PermitAll
 public class ProfilView extends VerticalLayout {
 

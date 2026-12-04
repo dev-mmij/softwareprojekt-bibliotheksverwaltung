@@ -16,4 +16,14 @@ public interface NachrichtRepository extends JpaRepository<Nachricht, Long> {
             User absender2,
             User empfaenger2
     );
+
+    long countByAbsenderAndEmpfaengerAndGelesenFalse(
+            User absender,
+            User empfaenger
+    );
+
+    List<Nachricht> findByAbsenderAndEmpfaengerAndGelesenFalse(
+            User absender,
+            User empfaenger
+    );
 }

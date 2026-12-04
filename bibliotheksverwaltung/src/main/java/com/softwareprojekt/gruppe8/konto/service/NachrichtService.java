@@ -17,15 +17,18 @@ public class NachrichtService {
     private final NachrichtRepository nachrichtRepository;
     private final UserRepository userRepository;
     private final FreundschaftRepository freundschaftRepository;
+    private final BlockierungService blockierungService;
 
     public NachrichtService(
             NachrichtRepository nachrichtRepository,
             UserRepository userRepository,
-            FreundschaftRepository freundschaftRepository
+            FreundschaftRepository freundschaftRepository,
+            BlockierungService blockierungService
     ) {
         this.nachrichtRepository = nachrichtRepository;
         this.userRepository = userRepository;
         this.freundschaftRepository = freundschaftRepository;
+        this.blockierungService = blockierungService;
     }
 
     @Transactional
@@ -39,7 +42,9 @@ public class NachrichtService {
             );
         }
         if (inhalt == null || inhalt.isBlank()) {
-            throw new IllegalArgumentException("Die Nachricht darf nicht leer sein.");
+            throw new IllegalArgumentException(
+                    "Die Nachricht darf nicht leer sein."
+            );
         }
 
         User absender = userRepository.findById(absenderId)
@@ -49,14 +54,20 @@ public class NachrichtService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Empfänger nicht gefunden."));
 
+        if (blockierungService.blockiertEinerVonBeiden(absenderId, empfaengerId)) {
+            throw new IllegalStateException(
+                    "Nachrichten können zwischen diesen Nutzern nicht gesendet werden."
+            );
+        }
+
         List<Freundschaft> freundschaften =
                 freundschaftRepository.findByNutzer1OrNutzer2(absender, absender);
 
-        boolean sindFreunde = freundschaften.stream().anyMatch(f ->
-                (f.getNutzer1().getId().equals(absenderId)
-                        && f.getNutzer2().getId().equals(empfaengerId))
-                        || (f.getNutzer2().getId().equals(absenderId)
-                        && f.getNutzer1().getId().equals(empfaengerId))
+        boolean sindFreunde = freundschaften.stream().anyMatch(freundschaft ->
+                (freundschaft.getNutzer1().getId().equals(absenderId)
+                        && freundschaft.getNutzer2().getId().equals(empfaengerId))
+                        || (freundschaft.getNutzer2().getId().equals(absenderId)
+                        && freundschaft.getNutzer1().getId().equals(empfaengerId))
         );
 
         if (!sindFreunde) {
@@ -88,26 +99,54 @@ public class NachrichtService {
 
         return nachrichtRepository
                 .findByAbsenderAndEmpfaengerOrAbsenderAndEmpfaengerOrderByGesendetAmAsc(
-                        eigenerUser, freund, freund, eigenerUser
+                        eigenerUser,
+                        freund,
+                        freund,
+                        eigenerUser
                 )
                 .stream()
                 .map(nachricht -> new NachrichtAnzeige(
                         nachricht.getInhalt(),
-                        nachricht.getAbsender().getId().equals(eigenerUserId)
+                        nachricht.getAbsender().getId().equals(eigenerUserId),
+                        nachricht.getGesendetAm()
                 ))
                 .toList();
     }
 
-    private User ermittleAnderenNutzer(Freundschaft freundschaft) {
-        if (freundschaft.getNutzer1() == null
-                || freundschaft.getNutzer2() == null) {
-            throw new IllegalStateException(
-                    "Eine Freundschaft enthält keinen vollständigen Nutzer."
-            );
+    @Transactional(readOnly = true)
+    public long zaehleUngeleseneNachrichten(Long eigenerUserId, Long freundId) {
+        if (eigenerUserId == null || freundId == null) {
+            throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
         }
 
-        // Die Abfrage liefert Freundschaften, bei denen nutzer1 der Absender ist
-        // oder nutzer2 der Absender ist. Hier wird jeweils der andere Nutzer gewählt.
-        return freundschaft.getNutzer1();
+        User eigenerUser = userRepository.findById(eigenerUserId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Benutzer nicht gefunden."));
+        User freund = userRepository.findById(freundId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Freund nicht gefunden."));
+
+        return nachrichtRepository
+                .countByAbsenderAndEmpfaengerAndGelesenFalse(freund, eigenerUser);
+    }
+
+    @Transactional
+    public void markiereAlsGelesen(Long eigenerUserId, Long freundId) {
+        if (eigenerUserId == null || freundId == null) {
+            throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
+        }
+
+        User eigenerUser = userRepository.findById(eigenerUserId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Benutzer nicht gefunden."));
+        User freund = userRepository.findById(freundId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Freund nicht gefunden."));
+
+        List<Nachricht> ungeleseneNachrichten = nachrichtRepository
+                .findByAbsenderAndEmpfaengerAndGelesenFalse(freund, eigenerUser);
+
+        ungeleseneNachrichten.forEach(nachricht -> nachricht.setGelesen(true));
+        nachrichtRepository.saveAll(ungeleseneNachrichten);
     }
 }

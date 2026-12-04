@@ -20,15 +20,18 @@ public class FreundschaftService {
     private final FreundschaftRepository freundschaftRepository;
     private final FreundschaftsanfrageRepository anfrageRepository;
     private final UserRepository userRepository;
+    private final NachrichtService nachrichtService;
 
     public FreundschaftService(
             FreundschaftRepository freundschaftRepository,
             FreundschaftsanfrageRepository anfrageRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            NachrichtService nachrichtService
     ) {
         this.freundschaftRepository = freundschaftRepository;
         this.anfrageRepository = anfrageRepository;
         this.userRepository = userRepository;
+        this.nachrichtService = nachrichtService;
     }
 
     public Freundschaftsanfrage sendeAnfrage(User absender, User empfaenger) {
@@ -87,6 +90,14 @@ public class FreundschaftService {
     }
 
     @Transactional(readOnly = true)
+    public List<Freundschaftsanfrage> findeAusgehendeAnfragen(User absender) {
+        return anfrageRepository.findByAbsenderAndStatus(
+                absender,
+                Anfragestatus.AUSSTEHEND
+        );
+    }
+
+    @Transactional(readOnly = true)
     public List<Freundschaft> findeFreunde(User user) {
         return freundschaftRepository.findByNutzer1OrNutzer2(user, user);
     }
@@ -96,7 +107,8 @@ public class FreundschaftService {
         return freundschaftRepository.findByNutzer1OrNutzer2(user, user)
                 .stream()
                 .map(freundschaft -> {
-                    User freund = gleicherBenutzer(freundschaft.getNutzer1(), user)
+                    User freund = freundschaft.getNutzer1().getUsername()
+                            .equals(user.getUsername())
                             ? freundschaft.getNutzer2()
                             : freundschaft.getNutzer1();
 
@@ -104,16 +116,32 @@ public class FreundschaftService {
                             ? null
                             : freund.getProfil().getAnzeigename();
 
+                    byte[] profilbild = freund.getProfil() == null
+                            ? null
+                            : freund.getProfil().getProfilbild();
+
+                    long ungeleseneNachrichten =
+                            nachrichtService.zaehleUngeleseneNachrichten(
+                                    user.getId(),
+                                    freund.getId()
+                            );
+
                     return new FreundAnzeige(
-                            userId(freund),
+                            freund.getId(),
                             freund.getUsername(),
-                            anzeigename
+                            anzeigename,
+                            profilbild,
+                            freundschaft.getSeit(),
+                            ungeleseneNachrichten
                     );
                 })
                 .toList();
     }
 
-    public Freundschaft akzeptiereAnfrage(Long anfrageId, User angemeldeterUser) {
+    public Freundschaft akzeptiereAnfrage(
+            Long anfrageId,
+            User angemeldeterUser
+    ) {
         Freundschaftsanfrage anfrage = anfrageRepository.findById(anfrageId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("Anfrage nicht gefunden."));
@@ -173,5 +201,35 @@ public class FreundschaftService {
                 .orElseThrow(() ->
                         new IllegalStateException("Benutzer wurde nicht gefunden."))
                 .getId();
+    }
+
+    public void entferneFreund(Long eigenerUserId, Long freundId) {
+        if (eigenerUserId == null || freundId == null) {
+            throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
+        }
+
+        if (eigenerUserId.equals(freundId)) {
+            throw new IllegalArgumentException(
+                    "Du kannst dich nicht selbst als Freund entfernen."
+            );
+        }
+
+        // Sicherstellen, dass beide Benutzer existieren.
+        userRepository.findById(eigenerUserId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Benutzer wurde nicht gefunden."));
+
+        userRepository.findById(freundId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Freund wurde nicht gefunden."));
+
+        int geloeschteFreundschaften =
+                freundschaftRepository.loescheFreundschaft(eigenerUserId, freundId);
+
+        if (geloeschteFreundschaften == 0) {
+            throw new IllegalStateException(
+                    "Diese Freundschaft wurde nicht gefunden."
+            );
+        }
     }
 }
