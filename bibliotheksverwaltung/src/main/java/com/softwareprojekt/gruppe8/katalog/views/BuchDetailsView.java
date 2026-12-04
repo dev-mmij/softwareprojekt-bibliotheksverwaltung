@@ -4,8 +4,6 @@ import com.softwareprojekt.gruppe8.bewertung.service.CommentLikeService;
 import com.softwareprojekt.gruppe8.bewertung.service.CommentService;
 import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
 import com.softwareprojekt.gruppe8.bewertung.dto.CommentDto;
-import com.softwareprojekt.gruppe8.bewertung.entity.Comment;
-import com.softwareprojekt.gruppe8.bewertung.entity.Rating;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
@@ -33,7 +31,6 @@ import jakarta.annotation.security.PermitAll;
 import org.springframework.data.domain.Page;
 
 import java.util.Optional;
-import java.util.List;
 
 @PageTitle("Buchdetails")
 @Route(value = "katalog/buch", layout = MainLayout.class)
