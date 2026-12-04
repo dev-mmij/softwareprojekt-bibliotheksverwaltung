@@ -24,4 +24,6 @@ public interface EmpfehlungRepository extends ListCrudRepository<Empfehlung, Lon
 
     List<Empfehlung> findTop10ByBenutzerOrderByPositionDesc(User benutzer);
 
+    void deleteAllByBenutzer(User benutzer);
+
 }

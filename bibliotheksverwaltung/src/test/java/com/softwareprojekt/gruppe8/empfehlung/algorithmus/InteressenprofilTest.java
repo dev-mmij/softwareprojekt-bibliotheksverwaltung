@@ -19,11 +19,15 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Niklas Prell
  */
 class InteressenprofilTest {
+    //Toleranz
+    private static final double TOLERANZ = 0.000000001;
+
     //Autorentestdaten
-    private static final Long JK_ROWLING = 10L, KING = 11L, COLLINS = 12L, TOLKIEN = 13L, MCFADDEN = 14L;
+    private static final Long JK_ROWLING = 10L, KING = 11L, COLLINS = 12L, TOLKIEN = 13L, MCFADDEN = 14L, STRAUB = 15L;
 
     //Buechertestdaten
-    private static final Long ES_ID = 100L, HOBBIT_ID = 101L, HUNGER_GAMES_ID = 102L, HARRY_POTTER_ID = 104L, WENN_SIE_WUESSTE_ID = 105L, LEERES_BUCH_ID = 106L;
+    private static final Long ES_ID = 100L, HOBBIT_ID = 101L, HUNGER_GAMES_ID = 102L, HARRY_POTTER_ID = 104L, WENN_SIE_WUESSTE_ID = 105L,
+            LEERES_BUCH_ID = 106L, TALISMAN_ID = 107L;
 
     //Genretestdaten
     private static final Long FANTASY = 1L, KRIMI = 2L, ABENTEUER = 3L, HORROR = 4L, THRILLER = 5L, DYSTOPIE = 6L;
@@ -35,10 +39,12 @@ class InteressenprofilTest {
     private BuchInfo harryPotter;
     private BuchInfo wennSieWuesste;
     private BuchInfo leeresBuch;
+    private BuchInfo talisman;
 
-    //Interessensprofil
+    //Interessenprofil
     private Interessenprofil profil;
-    private Interessenprofil begrenztesProfil;
+    private Interessenprofil nachObenBegrenztesProfil;
+    private Interessenprofil nachUntenBegrenztesProfil;
 
     @BeforeEach
     void setUp() {
@@ -51,6 +57,8 @@ class InteressenprofilTest {
         harryPotter = new BuchInfo(HARRY_POTTER_ID, "Harry Potter", Map.of(FANTASY, "Fantasy"), Map.of(JK_ROWLING, "J.K Rowling"));
         wennSieWuesste = new BuchInfo(WENN_SIE_WUESSTE_ID, "Wenn Sie wuesste", Map.of(THRILLER, "Thriller"), Map.of(MCFADDEN, "McFadden"));
         leeresBuch = new BuchInfo(LEERES_BUCH_ID, "", Map.of(), Map.of());
+        talisman = new BuchInfo(TALISMAN_ID, "Der Talisman", Map.of(FANTASY, "Fantasy", HORROR, "Horror"),
+                Map.of(KING, "King", STRAUB, "Straub"));
 
         //Vorherige Bewertungen
         List<VerlaufEintrag> verlaufEintraege = List.of(
@@ -75,22 +83,26 @@ class InteressenprofilTest {
         //Interessenprofil bilden
         profil = new Interessenprofil(input, parameterWerte);
 
-        //Begrenztes Interessenprofil bilden
+        //Begrenzte Interessenprofile bilden
         parameterWerte.put(EmpfehlungsparameterDefinition.GEWICHT_MAX, 0.5);
-        begrenztesProfil = new Interessenprofil(input, parameterWerte);
+        nachObenBegrenztesProfil = new Interessenprofil(input, parameterWerte);
+        parameterWerte.put(EmpfehlungsparameterDefinition.GEWICHT_MIN, -0.1);
+        parameterWerte.put(EmpfehlungsparameterDefinition.GEWICHT_MAX, 1.0);
+        nachUntenBegrenztesProfil = new Interessenprofil(input, parameterWerte);
     }
+
     @Test
     void berechnetGewichteAusLieblingsgenresFeedbackUndGefolgtenAutoren() {
-        assertEquals(0.7, profil.getGenreGewicht(FANTASY));
-        assertEquals(0.2, profil.getGenreGewicht(ABENTEUER));
-        assertEquals(-0.2, profil.getGenreGewicht(HORROR));
-        assertEquals(0.5, profil.getGenreGewicht(DYSTOPIE));
-        assertEquals(0.0, profil.getGenreGewicht(KRIMI));
-        assertEquals(0.0, profil.getGenreGewicht(THRILLER));
-        assertEquals(-0.2, profil.getAutorGewicht(KING));
-        assertEquals(0.5, profil.getAutorGewicht(COLLINS));
-        assertEquals(0.7, profil.getAutorGewicht(TOLKIEN));
-        assertEquals(0.0, profil.getAutorGewicht(JK_ROWLING));
+        assertEquals(0.7, profil.getGenreGewicht(FANTASY), TOLERANZ);
+        assertEquals(0.2, profil.getGenreGewicht(ABENTEUER), TOLERANZ);
+        assertEquals(-0.2, profil.getGenreGewicht(HORROR), TOLERANZ);
+        assertEquals(0.5, profil.getGenreGewicht(DYSTOPIE), TOLERANZ);
+        assertEquals(0.0, profil.getGenreGewicht(KRIMI), TOLERANZ);
+        assertEquals(0.0, profil.getGenreGewicht(THRILLER), TOLERANZ);
+        assertEquals(-0.2, profil.getAutorGewicht(KING), TOLERANZ);
+        assertEquals(0.5, profil.getAutorGewicht(COLLINS), TOLERANZ);
+        assertEquals(0.7, profil.getAutorGewicht(TOLKIEN), TOLERANZ);
+        assertEquals(0.0, profil.getAutorGewicht(JK_ROWLING), TOLERANZ);
     }
 
     @Test
@@ -99,33 +111,43 @@ class InteressenprofilTest {
         assertFalse(profil.istUnbekannt(hobbit));
     }
 
-    /*double fuehrt zu Berechnungsungenauigkeiten, die mit dem dritten Parameter abgefangen werden. Da der spaetere Algorithmus
-    nur die Reihenfolge betrachtet, sind diese dort nicht kritisch */
     @Test
     void berechnetGenreDurchschnittBeiBuchMitMehrerenBewertungen() {
-        assertEquals(0.45, profil.getGenreDurchschnitt(hobbit), 1e-10);
+        assertEquals(0.45, profil.getGenreDurchschnitt(hobbit), TOLERANZ);
+    }
+
+    @Test
+    void berechnetAutorDuchschnittBeiBuchMitMehrerenAutoren() {
+        assertEquals(-0.1, profil.getAutorDurchschnitt(talisman), TOLERANZ);
     }
 
     @Test
     void liefertDurchschnittVonNullBeiBuchMitKeinerBewertung() {
-        assertEquals(0.0, profil.getGenreDurchschnitt(wennSieWuesste));
+        assertEquals(0.0, profil.getGenreDurchschnitt(wennSieWuesste), TOLERANZ);
+        assertEquals(0.0, profil.getAutorDurchschnitt(wennSieWuesste), TOLERANZ);
     }
 
     @Test
     void liefertDurchschnittVonNullBeiBuchOhneGenreUndOhneAutor() {
-        assertEquals(0.0, profil.getGenreDurchschnitt(leeresBuch));
-        assertEquals(0.0, profil.getAutorDurchschnitt(leeresBuch));
+        assertEquals(0.0, profil.getGenreDurchschnitt(leeresBuch), TOLERANZ);
+        assertEquals(0.0, profil.getAutorDurchschnitt(leeresBuch), TOLERANZ);
     }
 
     @Test
     void speichertObereGewichtGrenzeFuerGenreOderAutorWennDieGrenzeUeberschrittenWird() {
-        assertEquals(0.5, begrenztesProfil.getGenreGewicht(FANTASY));
-        assertEquals(0.5, begrenztesProfil.getAutorGewicht(TOLKIEN));
+        assertEquals(0.5, nachObenBegrenztesProfil.getGenreGewicht(FANTASY), TOLERANZ);
+        assertEquals(0.5, nachObenBegrenztesProfil.getAutorGewicht(TOLKIEN), TOLERANZ);
     }
 
     @Test
     void speichertNormalesGewichtAuchBeiStaerkererBegrenzung() {
-        assertEquals(0.2, begrenztesProfil.getGenreGewicht(ABENTEUER));
-        assertEquals(0.5, begrenztesProfil.getAutorGewicht(COLLINS));
+        assertEquals(0.2, nachObenBegrenztesProfil.getGenreGewicht(ABENTEUER), TOLERANZ);
+        assertEquals(0.5, nachObenBegrenztesProfil.getAutorGewicht(COLLINS), TOLERANZ);
+    }
+
+    @Test
+    void speichertUntereGewichtGrenzeFuerGenreOderAutorWennDieGrenzeUnterschrittenWird() {
+        assertEquals(-0.1, nachUntenBegrenztesProfil.getGenreGewicht(HORROR), TOLERANZ);
+        assertEquals(-0.1, nachUntenBegrenztesProfil.getAutorGewicht(KING), TOLERANZ);
     }
 }

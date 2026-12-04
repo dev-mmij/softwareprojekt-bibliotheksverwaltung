@@ -1,5 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
+import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
 import com.softwareprojekt.gruppe8.empfehlung.service.Empfehlungsdaten;
@@ -10,10 +12,12 @@ import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.ClientCallable;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -41,16 +45,19 @@ import java.util.*;
 @StyleSheet("styles/empfehlung/empfehlung.css")
 public class EmpfehlungView extends VerticalLayout {
 
+    private static final int NEULADE_POSITION_VOR_ENDE = 2;
     private final EmpfehlungService empfehlungService;
     private final LieblingsgenreService lieblingsgenreService;
     private final Optional<User> benutzer;
     private Div kartenbereich;
     private final Map<Long, List<Empfehlungskarte>> kartenZuBuch = new HashMap<>();
+    private boolean nachladenErlaubt;
 
     public EmpfehlungView(EmpfehlungService empfehlungService, LieblingsgenreService lieblingsgenreService, AuthenticatedUser authenticatedUser) {
         this.empfehlungService = empfehlungService;
         this.lieblingsgenreService = lieblingsgenreService;
         benutzer = authenticatedUser.get();
+        nachladenErlaubt = false;
         setSizeFull();
         addClassName("empfehlung-view");
 
@@ -58,22 +65,54 @@ public class EmpfehlungView extends VerticalLayout {
             //Ueberschrift
             H2 ueberschrift = new H2("Für dich");
             ueberschrift.addClassName("seiten-titel");
+
             Paragraph seitenBeschreibung = new Paragraph("Entdecke Bücher, die dir gefallen könnten!");
             seitenBeschreibung.addClassName("seiten-beschreibung");
+
             Div seitenkopfText = new Div(ueberschrift, seitenBeschreibung);
+
             Button lieblingsgenresAendern = new Button("Lieblingsgenres ändern", new Icon(VaadinIcon.SLIDERS));
             lieblingsgenresAendern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             lieblingsgenresAendern.addClickListener(e -> oeffneLieblingsgenreAenderung());
-            Div seitenkopf = new Div(seitenkopfText, lieblingsgenresAendern);
+
+            Button verlaufZuruecksetzen = new Button(new Icon(VaadinIcon.TIME_BACKWARD));
+            verlaufZuruecksetzen.setTooltipText("Verlauf zurücksetzen");
+            verlaufZuruecksetzen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            verlaufZuruecksetzen.addClickListener(e -> oeffneVerlaufZuruecksetzen());
+
+            Div seitenkopfButtons = new Div(lieblingsgenresAendern,  verlaufZuruecksetzen);
+            seitenkopfButtons.addClassName("seitenkopf-buttons");
+
+            Div seitenkopf = new Div(seitenkopfText, seitenkopfButtons);
             seitenkopf.addClassName("seitenkopf");
 
             //Karten
             kartenbereich = new Div();
             kartenbereich.addClassName("kartenbereich");
 
+            //Navigationsbutton
+            Button scrollNachOben = new Button(new Icon(VaadinIcon.CHEVRON_UP));
+            scrollNachOben.addThemeVariants(ButtonVariant.LUMO_ICON);
+            scrollNachOben.addClassName("navigation-button");
+            scrollNachOben.setTooltipText("Vorheriges Buch");
+            scrolltBeiKlick(scrollNachOben, -1);
+
+            Button scrollNachUnten = new Button(new Icon(VaadinIcon.CHEVRON_DOWN));
+            scrollNachUnten.addThemeVariants(ButtonVariant.LUMO_ICON);
+            scrollNachUnten.addClassName("navigation-button");
+            scrollNachUnten.setTooltipText("Nächstes Buch");
+            scrolltBeiKlick(scrollNachUnten, 1);
+
+            Div navigationsleiste = new Div(scrollNachOben, scrollNachUnten);
+            navigationsleiste.addClassName("navigationsleiste");
+
+            //Inhaltsbereich
+            Div inhalt = new Div(kartenbereich, navigationsleiste);
+            inhalt.addClassName("inhalt");
+
             //Hinzufuegen aller Elemente
-            add(seitenkopf, kartenbereich);
-            setFlexGrow(1, kartenbereich);
+            add(seitenkopf, inhalt);
+            setFlexGrow(1, inhalt);
 
             if (lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get()).isEmpty()) {
                 oeffneLieblingsgenreOnboarding();
@@ -85,22 +124,34 @@ public class EmpfehlungView extends VerticalLayout {
         }
     }
 
-    @ClientCallable
+
     private void ladeNaechsteRunde() {
         List<Empfehlungsdaten> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
         if (!empfehlungen.isEmpty()) {
             zeigeKarten(empfehlungen);
         } else {
-            kartenbereich.add(new Paragraph("Keine weiteren Empfehlungen verfügbar."));
+            String anzeigeText = kartenbereich.getComponentCount() == 0 ? "Aktuell gibt es keine Empfehlungen für dich." : "Keine weiteren Empfehlungen verfügbar.";
+            Paragraph hinweis = new Paragraph(anzeigeText);
+            hinweis.addClassName("empfehlungen-hinweis");
+            kartenbereich.add(hinweis);
+        }
+    }
+
+    @ClientCallable
+    private void fordereNaechsteRundeAn() {
+        if(nachladenErlaubt) {
+            nachladenErlaubt = false;
+            ladeNaechsteRunde();
         }
     }
 
     private void beobachte(Empfehlungskarte karte) {
+        nachladenErlaubt = true;
         String javaScriptMethode = "const view = $0;" //Speichern der als Parameter uebergebenen EmpfehlungView (festgelegeter Name)
                 + "new IntersectionObserver((eintraege, beobachter) => {"
                 + "if (eintraege[0].isIntersecting) {"
                 + "beobachter.disconnect();"    //Deaktivieren des Observers, damit nicht jede Karte eine neue Empfehlungsrunde generiert
-                + "view.$server.ladeNaechsteRunde();"
+                + "view.$server.fordereNaechsteRundeAn();"
                 + "}"
                 + "}).observe(this);";
         karte.getElement().executeJs(javaScriptMethode, getElement());
@@ -116,8 +167,11 @@ public class EmpfehlungView extends VerticalLayout {
     private void zeigeKarten(List<Empfehlungsdaten> empfehlungen) {
         for (int i = 0; i < empfehlungen.size(); i++) {
             Empfehlungsdaten aktuelleEmpfehlung = empfehlungen.get(i);
-            Empfehlungskarte karte = new Empfehlungskarte(aktuelleEmpfehlung, feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback));
-            if (i == Math.max(0, empfehlungen.size() - 3)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
+            Empfehlungskarte karte = new Empfehlungskarte(
+                    aktuelleEmpfehlung,
+                    feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback),
+                    speichernKlick -> {});
+            if (i == Math.max(0, empfehlungen.size() - NEULADE_POSITION_VOR_ENDE)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
                 beobachte(karte);
             }
             kartenbereich.add(karte);
@@ -189,5 +243,45 @@ public class EmpfehlungView extends VerticalLayout {
         } else {
             zeigeKarten(letzteEmpfehlungen);
         }
+    }
+
+    private void oeffneVerlaufZuruecksetzen() {
+        Dialog dialog = new Dialog();
+        H2 ueberschrift = new H2("Verlauf zurücksetzen?");
+        ueberschrift.addClassName("bestaetigung-ueberschrift");
+
+        Paragraph text = new Paragraph("Alle bisherigen Empfehlungen und deine Bewertungen "
+                + "werden gelöscht. Deine Lieblingsgenres bleiben erhalten.");
+        text.addClassName("bestaetigung-text");
+
+        Button abbrechen = new Button("Abbrechen", e -> dialog.close());
+        abbrechen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
+        Button zuruecksetzen = new Button("Zurücksetzen", e -> {
+            dialog.close();
+            verlaufZuruecksetzen();
+        });
+        zuruecksetzen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        Div buttonLeiste = new Div(abbrechen, zuruecksetzen);
+        buttonLeiste.addClassName("bestaetigung-buttons");
+
+        Div inhalt = new Div(ueberschrift, text, new Hr(), buttonLeiste);
+        inhalt.addClassName("bestaetigung-inhalt");
+        dialog.add(inhalt);
+        dialog.open();
+    }
+
+    private void verlaufZuruecksetzen() {
+        empfehlungService.setzeVerlaufZurueck(benutzer.get());
+        kartenbereich.removeAll();
+        kartenZuBuch.clear();
+        zeigeEmpfehlungen();
+    }
+
+    private void scrolltBeiKlick(Button button, int richtung) {
+        String javaScriptMethode = "this.addEventListener('click', () => "
+            + "$0.scrollBy({top: $1 * $0.clientHeight, behavior: 'smooth'}))"; //ClientHeight entspricht der Höhe einer Karte
+        button.getElement().executeJs(javaScriptMethode, kartenbereich.getElement(), richtung);
     }
 }
