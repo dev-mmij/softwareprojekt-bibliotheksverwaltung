@@ -165,6 +165,7 @@ public class KatalogView extends VerticalLayout {
                 alleBuecher,
                 query,
                 filterSidebar.getSelectedGenres(),
+                filterSidebar.getSelectedSprache(),
                 filterSidebar.getSelectedBewertung(),
                 filterSidebar.isNurMitLeseprobe(),
                 ratingSummaries,

@@ -45,7 +45,7 @@ public class KatalogFilterSidebar extends VerticalLayout {
         genreFilter.addThemeVariants(CheckboxGroupVariant.LUMO_VERTICAL);
         genreFilter.addValueChangeListener(e -> onFilterChanged.run());
 
-        spracheFilter.setItems("Alle Sprachen", "Deutsch", "Englisch");
+        spracheFilter.setItems("Alle Sprachen", "Deutsch", "Englisch", "Französisch", "Spanisch");
         spracheFilter.setValue("Alle Sprachen");
         spracheFilter.setWidthFull();
         spracheFilter.addValueChangeListener(e -> onFilterChanged.run());
