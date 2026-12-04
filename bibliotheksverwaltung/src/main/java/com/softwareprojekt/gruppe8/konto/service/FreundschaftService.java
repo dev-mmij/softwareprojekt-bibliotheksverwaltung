@@ -202,4 +202,34 @@ public class FreundschaftService {
                         new IllegalStateException("Benutzer wurde nicht gefunden."))
                 .getId();
     }
+
+    public void entferneFreund(Long eigenerUserId, Long freundId) {
+        if (eigenerUserId == null || freundId == null) {
+            throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
+        }
+
+        if (eigenerUserId.equals(freundId)) {
+            throw new IllegalArgumentException(
+                    "Du kannst dich nicht selbst als Freund entfernen."
+            );
+        }
+
+        // Sicherstellen, dass beide Benutzer existieren.
+        userRepository.findById(eigenerUserId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Benutzer wurde nicht gefunden."));
+
+        userRepository.findById(freundId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Freund wurde nicht gefunden."));
+
+        int geloeschteFreundschaften =
+                freundschaftRepository.loescheFreundschaft(eigenerUserId, freundId);
+
+        if (geloeschteFreundschaften == 0) {
+            throw new IllegalStateException(
+                    "Diese Freundschaft wurde nicht gefunden."
+            );
+        }
+    }
 }

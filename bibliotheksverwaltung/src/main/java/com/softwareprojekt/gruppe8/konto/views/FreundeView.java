@@ -13,6 +13,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
@@ -73,6 +74,7 @@ public class FreundeView extends VerticalLayout {
     private Button profilAnsehenButton;
     private Button stummschaltenButton;
     private Button blockierenButton;
+    private Button freundEntfernenButton;
 
     private List<FreundAnzeige> alleFreunde = List.of();
 
@@ -245,13 +247,21 @@ public class FreundeView extends VerticalLayout {
         chatKopf.setWidthFull();
         chatKopf.setAlignItems(Alignment.CENTER);
 
-        profilAnsehenButton = new Button("Profil ansehen", VaadinIcon.USER.create());
-        stummschaltenButton = new Button("Stummschalten", VaadinIcon.VOLUME_OFF.create());
-        blockierenButton = new Button("Blockieren", VaadinIcon.BAN.create());
+        profilAnsehenButton =
+                new Button("Profil ansehen", VaadinIcon.USER.create());
+        stummschaltenButton =
+                new Button("Stummschalten", VaadinIcon.VOLUME_OFF.create());
+        blockierenButton =
+                new Button("Blockieren", VaadinIcon.BAN.create());
+        freundEntfernenButton =
+                new Button("Entfernen", VaadinIcon.USER.create());
 
+        // Alle Chat-Aktionsbuttons sind zunächst deaktiviert,
+        // bis ein Freund ausgewählt wird.
         profilAnsehenButton.setEnabled(false);
         stummschaltenButton.setEnabled(false);
         blockierenButton.setEnabled(false);
+        freundEntfernenButton.setEnabled(false);
 
         profilAnsehenButton.addClickListener(event ->
                 Notification.show("Profilansicht ist noch nicht angebunden.")
@@ -260,11 +270,15 @@ public class FreundeView extends VerticalLayout {
                 Notification.show("Stummschalten ist noch nicht angebunden.")
         );
         blockierenButton.addClickListener(event -> schalteBlockierungUm());
+        freundEntfernenButton.addClickListener(event ->
+                bestaetigeFreundEntfernen()
+        );
 
         HorizontalLayout chatAktionen = new HorizontalLayout(
                 profilAnsehenButton,
                 stummschaltenButton,
-                blockierenButton
+                blockierenButton,
+                freundEntfernenButton
         );
         chatAktionen.setWidthFull();
         chatAktionen.setAlignItems(Alignment.CENTER);
@@ -637,11 +651,19 @@ public class FreundeView extends VerticalLayout {
         eintrag.addClickListener(event -> {
             ausgewaehlterFreundId = freund.userId();
             chatTitel.setText(nameFuerAnzeige);
+
             nachrichtFeld.setEnabled(true);
             sendenButton.setEnabled(true);
             profilAnsehenButton.setEnabled(true);
             stummschaltenButton.setEnabled(true);
             blockierenButton.setEnabled(true);
+
+            // Erst im aktivierten Zustand bekommt „Entfernen“ seine rote Gestaltung.
+            freundEntfernenButton.setEnabled(true);
+            freundEntfernenButton.getStyle()
+                    .set("color", "#B42318")
+                    .set("background", "transparent")
+                    .set("font-weight", "500");
 
             aktualisiereBlockierButton();
 
@@ -709,6 +731,74 @@ public class FreundeView extends VerticalLayout {
         } catch (RuntimeException e) {
             Notification.show(
                     "Blockierung konnte nicht geändert werden: " + e.getMessage()
+            );
+        }
+    }
+
+    private void bestaetigeFreundEntfernen() {
+        if (aktuellerUser == null || ausgewaehlterFreundId == null) {
+            Notification.show("Wähle zuerst einen Freund aus.");
+            return;
+        }
+
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Freund entfernen?");
+        dialog.setText(
+                "Die Freundschaft wird beendet. Der bisherige Chatverlauf bleibt erhalten."
+        );
+        dialog.setCancelable(true);
+        dialog.setCancelText("Abbrechen");
+        dialog.setConfirmText("Entfernen");
+        dialog.setConfirmButtonTheme("error primary");
+        dialog.addConfirmListener(event -> entferneAusgewaehltenFreund());
+        dialog.open();
+    }
+
+    private void entferneAusgewaehltenFreund() {
+        if (aktuellerUser == null || ausgewaehlterFreundId == null) {
+            Notification.show("Wähle zuerst einen Freund aus.");
+            return;
+        }
+
+        try {
+            freundschaftService.entferneFreund(
+                    aktuellerUser.getId(),
+                    ausgewaehlterFreundId
+            );
+
+            ausgewaehlterFreundId = null;
+            chatTitel.setText("Nachrichten");
+            nachrichtFeld.clear();
+            nachrichtFeld.setEnabled(false);
+            sendenButton.setEnabled(false);
+            profilAnsehenButton.setEnabled(false);
+            stummschaltenButton.setEnabled(false);
+            blockierenButton.setEnabled(false);
+
+            freundEntfernenButton.setEnabled(false);
+            freundEntfernenButton.getStyle()
+                    .remove("color")
+                    .remove("background")
+                    .remove("font-weight");
+
+            blockierenButton.setText("Blockieren");
+
+            nachrichtenListe.removeAll();
+
+            Span platzhalter = new Span(
+                    "Wähle einen Freund aus, um Nachrichten anzuzeigen."
+            );
+            platzhalter.getStyle()
+                    .set("color", sekundaer)
+                    .set("text-align", "center")
+                    .set("padding", "40px 20px");
+            nachrichtenListe.add(platzhalter);
+
+            ladeFreunde();
+            Notification.show("Freund wurde entfernt.");
+        } catch (RuntimeException e) {
+            Notification.show(
+                    "Freund konnte nicht entfernt werden: " + e.getMessage()
             );
         }
     }
