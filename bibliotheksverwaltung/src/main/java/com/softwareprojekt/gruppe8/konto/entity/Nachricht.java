@@ -25,6 +25,9 @@ public class Nachricht {
     @Column(name = "gesendet_am", nullable = false)
     private LocalDateTime gesendetAm;
 
+    @Column(nullable = false)
+    private boolean gelesen = false;
+
     protected Nachricht() {
     }
 
@@ -37,6 +40,14 @@ public class Nachricht {
 
     public Long getId() {
         return id;
+    }
+
+    public boolean isGelesen() {
+        return gelesen;
+    }
+
+    public void setGelesen(boolean gelesen) {
+        this.gelesen = gelesen;
     }
 
     public User getAbsender() {
