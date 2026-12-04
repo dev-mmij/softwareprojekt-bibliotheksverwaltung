@@ -166,6 +166,7 @@ public class KatalogView extends VerticalLayout {
                 query,
                 filterSidebar.getSelectedGenres(),
                 filterSidebar.getSelectedBewertung(),
+                filterSidebar.isNurMitLeseprobe(),
                 ratingSummaries,
                 sortComboBox.getValue()
         );
