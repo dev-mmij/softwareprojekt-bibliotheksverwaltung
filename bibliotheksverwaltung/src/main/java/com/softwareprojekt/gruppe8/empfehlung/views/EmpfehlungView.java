@@ -130,7 +130,10 @@ public class EmpfehlungView extends VerticalLayout {
         if (!empfehlungen.isEmpty()) {
             zeigeKarten(empfehlungen);
         } else {
-            kartenbereich.add(new Paragraph("Keine weiteren Empfehlungen verfügbar."));
+            String anzeigeText = kartenbereich.getComponentCount() == 0 ? "Aktuell gibt es keine Empfehlungen für dich." : "Keine weiteren Empfehlungen verfügbar.";
+            Paragraph hinweis = new Paragraph(anzeigeText);
+            hinweis.addClassName("empfehlungen-hinweis");
+            kartenbereich.add(hinweis);
         }
     }
 

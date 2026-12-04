@@ -68,6 +68,15 @@
     color: var(--readly-text-sekundaer);
 }
 
+.empfehlung-view .empfehlungen-hinweis {
+    text-align: center;
+    font-style: italic;
+    color: var(--lumo-secondary-text-color);
+    padding: var(--lumo-space-xl) 0;
+    margin: 0;
+    scroll-snap-align: end;
+}
+
 .empfehlung-view .empfehlungskarte {
     height: 100%;
     scroll-snap-align: start;
