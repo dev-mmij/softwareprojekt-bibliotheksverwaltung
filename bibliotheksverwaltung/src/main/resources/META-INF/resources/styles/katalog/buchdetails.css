@@ -1,0 +1,133 @@
+.buchdetails-view {
+    padding: 2rem 2.5rem;
+    overflow-y: auto;
+    background-color: var(--readly-hintergrund, #faf8f5);
+}
+
+.buchdetails-title {
+    margin: 0;
+    font-size: 1.9rem;
+    color: var(--readly-text);
+}
+
+.buchdetails-share-btn {
+    color: var(--readly-primaer);
+    cursor: pointer;
+}
+
+.buchdetails-breadcrumb {
+    gap: 0.4rem;
+    margin-top: 0.25rem;
+    font-size: 0.88rem;
+    color: var(--readly-text-sekundaer);
+}
+
+.buchdetails-breadcrumb a {
+    color: var(--readly-text-sekundaer);
+}
+
+/* Gemeinsame weiße Karte (Hero & Tabs) */
+.buchdetails-card {
+    background-color: #ffffff;
+    border: 1px solid var(--readly-border, #e6e0d8);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* Hero Card */
+.buchdetails-hero {
+    padding: 1.75rem;
+    gap: 2rem;
+}
+
+.buchdetails-cover {
+    width: 190px;
+    min-width: 190px;
+    height: 280px;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: var(--readly-primaer);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.1rem;
+    color: #ffffff;
+    position: relative;
+}
+
+.buchdetails-cover__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.buchdetails-genre-badge {
+    background-color: var(--readly-primaer-hell, #f4e6e6);
+    color: var(--readly-primaer);
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.buchdetails-book-title {
+    margin: 0.15rem 0 0 0;
+    font-size: 1.75rem;
+    color: var(--readly-text);
+}
+
+.buchdetails-primary-btn {
+    background-color: var(--readly-primaer);
+    color: #ffffff;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.buchdetails-secondary-btn {
+    background-color: #ffffff;
+    color: var(--readly-text);
+    border: 1px solid var(--readly-border, #d8d0c5);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* Bewertungen & Kommentare */
+.buchdetails-star-btn {
+    font-size: 1.75rem;
+    cursor: pointer;
+    padding: 0 0.15rem;
+}
+
+.buchdetails-comment-item {
+    background-color: var(--readly-hintergrund, #faf8f5);
+    border: 1px solid var(--readly-border, #e6e0d8);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    gap: 0.45rem;
+}
+
+.buchdetails-comment-text {
+    margin: 0.2rem 0;
+    color: var(--readly-text);
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+/* Dialog-Buttons */
+.readly-dialog-confirm-btn {
+    background-color: var(--readly-primaer);
+    color: #ffffff;
+    min-width: 5.5rem;
+    cursor: pointer;
+}
+
+.readly-dialog-cancel-btn {
+    background-color: transparent;
+    color: var(--readly-text);
+    border: 1px solid var(--readly-border, #d0d0d0);
+    min-width: 5.5rem;
+    cursor: pointer;
+}
