@@ -3,6 +3,7 @@ package com.softwareprojekt.gruppe8.konto.views;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.Freundschaftsanfrage;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.service.BlockierungService;
 import com.softwareprojekt.gruppe8.konto.service.FreundAnzeige;
 import com.softwareprojekt.gruppe8.konto.service.FreundschaftService;
 import com.softwareprojekt.gruppe8.konto.service.NachrichtAnzeige;
@@ -50,6 +51,7 @@ public class FreundeView extends VerticalLayout {
     private final UserService userService;
     private final FreundschaftService freundschaftService;
     private final NachrichtService nachrichtService;
+    private final BlockierungService blockierungService;
 
     private User aktuellerUser;
     private Long ausgewaehlterFreundId;
@@ -77,11 +79,13 @@ public class FreundeView extends VerticalLayout {
     public FreundeView(
             UserService userService,
             FreundschaftService freundschaftService,
-            NachrichtService nachrichtService
+            NachrichtService nachrichtService,
+            BlockierungService blockierungService
     ) {
         this.userService = userService;
         this.freundschaftService = freundschaftService;
         this.nachrichtService = nachrichtService;
+        this.blockierungService = blockierungService;
 
         setWidthFull();
         setPadding(true);
@@ -255,9 +259,7 @@ public class FreundeView extends VerticalLayout {
         stummschaltenButton.addClickListener(event ->
                 Notification.show("Stummschalten ist noch nicht angebunden.")
         );
-        blockierenButton.addClickListener(event ->
-                Notification.show("Blockieren ist noch nicht angebunden.")
-        );
+        blockierenButton.addClickListener(event -> schalteBlockierungUm());
 
         HorizontalLayout chatAktionen = new HorizontalLayout(
                 profilAnsehenButton,
@@ -605,7 +607,6 @@ public class FreundeView extends VerticalLayout {
         zeile.setSpacing(true);
 
         long ungelesen = freund.ungeleseneNachrichten();
-
         if (ungelesen > 0) {
             Span badge = new Span(
                     ungelesen > 99 ? "99+" : String.valueOf(ungelesen)
@@ -623,7 +624,6 @@ public class FreundeView extends VerticalLayout {
                     .set("color", "white")
                     .set("font-size", "0.7rem")
                     .set("font-weight", "600");
-
             zeile.add(badge);
         }
 
@@ -636,6 +636,14 @@ public class FreundeView extends VerticalLayout {
 
         eintrag.addClickListener(event -> {
             ausgewaehlterFreundId = freund.userId();
+            chatTitel.setText(nameFuerAnzeige);
+            nachrichtFeld.setEnabled(true);
+            sendenButton.setEnabled(true);
+            profilAnsehenButton.setEnabled(true);
+            stummschaltenButton.setEnabled(true);
+            blockierenButton.setEnabled(true);
+
+            aktualisiereBlockierButton();
 
             try {
                 nachrichtService.markiereAlsGelesen(
@@ -649,18 +657,60 @@ public class FreundeView extends VerticalLayout {
                 );
             }
 
-            chatTitel.setText(nameFuerAnzeige);
-            nachrichtFeld.setEnabled(true);
-            sendenButton.setEnabled(true);
-            profilAnsehenButton.setEnabled(true);
-            stummschaltenButton.setEnabled(true);
-            blockierenButton.setEnabled(true);
-
             ladeUnterhaltung();
             ladeFreunde();
         });
 
         return eintrag;
+    }
+
+    private void aktualisiereBlockierButton() {
+        if (aktuellerUser == null || ausgewaehlterFreundId == null) {
+            return;
+        }
+
+        boolean selbstBlockiert = blockierungService.hatSelbstBlockiert(
+                aktuellerUser.getId(),
+                ausgewaehlterFreundId
+        );
+
+        blockierenButton.setText(
+                selbstBlockiert ? "Blockierung aufheben" : "Blockieren"
+        );
+    }
+
+    private void schalteBlockierungUm() {
+        if (aktuellerUser == null || ausgewaehlterFreundId == null) {
+            Notification.show("Wähle zuerst einen Freund aus.");
+            return;
+        }
+
+        try {
+            if (blockierungService.hatSelbstBlockiert(
+                    aktuellerUser.getId(),
+                    ausgewaehlterFreundId
+            )) {
+                blockierungService.blockierungAufheben(
+                        aktuellerUser.getId(),
+                        ausgewaehlterFreundId
+                );
+                Notification.show("Blockierung wurde aufgehoben.");
+            } else {
+                blockierungService.blockiere(
+                        aktuellerUser.getId(),
+                        ausgewaehlterFreundId
+                );
+                Notification.show(
+                        "Nutzer wurde blockiert. Zwischen euch können keine Nachrichten mehr gesendet werden."
+                );
+            }
+
+            aktualisiereBlockierButton();
+        } catch (RuntimeException e) {
+            Notification.show(
+                    "Blockierung konnte nicht geändert werden: " + e.getMessage()
+            );
+        }
     }
 
     private void ladeUnterhaltung() {

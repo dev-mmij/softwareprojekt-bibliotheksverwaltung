@@ -17,15 +17,18 @@ public class NachrichtService {
     private final NachrichtRepository nachrichtRepository;
     private final UserRepository userRepository;
     private final FreundschaftRepository freundschaftRepository;
+    private final BlockierungService blockierungService;
 
     public NachrichtService(
             NachrichtRepository nachrichtRepository,
             UserRepository userRepository,
-            FreundschaftRepository freundschaftRepository
+            FreundschaftRepository freundschaftRepository,
+            BlockierungService blockierungService
     ) {
         this.nachrichtRepository = nachrichtRepository;
         this.userRepository = userRepository;
         this.freundschaftRepository = freundschaftRepository;
+        this.blockierungService = blockierungService;
     }
 
     @Transactional
@@ -50,6 +53,12 @@ public class NachrichtService {
         User empfaenger = userRepository.findById(empfaengerId)
                 .orElseThrow(() ->
                         new IllegalArgumentException("Empfänger nicht gefunden."));
+
+        if (blockierungService.blockiertEinerVonBeiden(absenderId, empfaengerId)) {
+            throw new IllegalStateException(
+                    "Nachrichten können zwischen diesen Nutzern nicht gesendet werden."
+            );
+        }
 
         List<Freundschaft> freundschaften =
                 freundschaftRepository.findByNutzer1OrNutzer2(absender, absender);
@@ -117,8 +126,6 @@ public class NachrichtService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Freund nicht gefunden."));
 
-        // Zählt nur Nachrichten, die der Freund an den angemeldeten Nutzer
-        // gesendet hat und die noch nicht gelesen wurden.
         return nachrichtRepository
                 .countByAbsenderAndEmpfaengerAndGelesenFalse(freund, eigenerUser);
     }
