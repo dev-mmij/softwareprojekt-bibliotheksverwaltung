@@ -16,6 +16,7 @@ public final class KatalogFilterHelper {
     public static List<Buch> filterAndSort(List<Buch> buecher,
                                         String query,
                                         Set<String> selectedGenres,
+                                        String selectedSprache,
                                         String bewertungFilter,
                                         boolean nurMitLeseprobe,
                                         Map<Long, RatingSummaryDto> ratings,
@@ -26,10 +27,17 @@ public final class KatalogFilterHelper {
                 .filter(b -> matchesQuery(b, lowerQuery))
                 .filter(b -> selectedGenres.isEmpty()
                         || b.getGenres().stream().map(Genre::getBezeichnung).anyMatch(selectedGenres::contains))
+                .filter(b -> matchesSprache(b, selectedSprache))
                 .filter(b -> matchesRating(b, bewertungFilter, ratings))
                 .filter(b -> !nurMitLeseprobe || (b.getLeseprobe() != null && !b.getLeseprobe().isBlank()))
                 .sorted(getComparator(sortOption))
                 .toList();
+    }
+
+    private static boolean matchesSprache(Buch b, String selectedSprache) {
+        if (selectedSprache == null || "Alle Sprachen".equals(selectedSprache)) return true;
+        if (b.getSprache() == null) return false;
+        return b.getSprache().toLowerCase().contains(selectedSprache.toLowerCase());
     }
 
     private static boolean matchesQuery(Buch b, String q) {
