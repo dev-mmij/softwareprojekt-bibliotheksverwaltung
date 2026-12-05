@@ -131,7 +131,7 @@ public class BuchDetailsCard extends HorizontalLayout {
 
         HorizontalLayout metaRow = new HorizontalLayout(
                 createMetaItem("Umfang", buch.getSeitenzahl() != null ? buch.getSeitenzahl() + " Seiten" : "-"),
-                createMetaItem("Sprache", "Deutsch"),
+                createMetaItem("Sprache", buch.getSprache() != null ? buch.getSprache() : "Deutsch"),
                 createMetaItem("ISBN", buch.getIsbn() != null ? buch.getIsbn() : "-"),
                 createMetaItem("Verlag", buch.getVerlag() != null ? buch.getVerlag().getName() : "-")
         );

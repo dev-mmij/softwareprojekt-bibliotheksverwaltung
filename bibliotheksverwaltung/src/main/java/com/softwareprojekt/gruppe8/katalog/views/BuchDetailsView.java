@@ -3,6 +3,7 @@ package com.softwareprojekt.gruppe8.katalog.views;
 import com.softwareprojekt.gruppe8.bewertung.service.CommentLikeService;
 import com.softwareprojekt.gruppe8.bewertung.service.CommentService;
 import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
+import com.softwareprojekt.gruppe8.bewertung.dto.CommentDto;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
@@ -26,6 +27,8 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.PermitAll;
+
+import org.springframework.data.domain.Page;
 
 import java.util.Optional;
 
@@ -209,13 +212,44 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         communityCard.getStyle().set("flex", "1");
 
         H3 communityTitle = new H3("Aus der Lesegemeinschaft");
-        communityTitle.getStyle().set("margin", "0 0 0.5rem 0").set("color", "var(--readly-text)");
+        communityTitle.addClassName("community-card-title");
+        communityCard.add(communityTitle);
 
-        Paragraph communityHint = new Paragraph(
-                "Noch keine Stimmen aus der Lesegemeinschaft vorhanden. Teile als Erste oder Erster deinen Eindruck im Reiter „Bewertungen“ oder „Kommentare“."
-        );
-        communityHint.getStyle().set("color", "var(--readly-text-sekundaer)").set("font-size", "0.9rem").set("line-height", "1.5");
-        communityCard.add(communityTitle, communityHint);
+        Optional<Double> avgRating = ratingService.getAverageRating(buch.getId());
+        long ratingCount = ratingService.getRatingCount(buch.getId());
+        Page<CommentDto> commentsPage = commentService.getCommentsForDisplay(buch.getId(), 0, 1);
+
+        if (ratingCount == 0 && commentsPage.isEmpty()) {
+            Paragraph communityHint = new Paragraph(
+                    "Noch keine Stimmen aus der Lesegemeinschaft vorhanden. Teile als Erste oder Erster deinen Eindruck im Reiter „Bewertungen“ oder „Kommentare“."
+            );
+            communityHint.addClassName("community-hint");
+            communityCard.add(communityHint);
+        } else {
+            if (ratingCount > 0 && avgRating.isPresent()) {
+                Span ratingSummary = new Span(String.format(
+                        "★ %.1f / 5 (%d %s)",
+                        avgRating.get(),
+                        ratingCount,
+                        ratingCount == 1 ? "Bewertung" : "Bewertungen"
+                ));
+                ratingSummary.addClassName("community-rating-summary");
+                communityCard.add(ratingSummary);
+            }
+
+            if (!commentsPage.isEmpty()) {
+                CommentDto letzterKommentar = commentsPage.getContent().get(0);
+                Paragraph quote = new Paragraph("„" + letzterKommentar.text() + "“");
+                quote.addClassName("community-quote");
+
+                long totalComments = commentsPage.getTotalElements();
+                Span meta = new Span("— " + letzterKommentar.authorName()
+                        + " • " + totalComments + (totalComments == 1 ? " Kommentar" : " Kommentare"));
+                meta.addClassName("community-meta");
+
+                communityCard.add(quote, meta);
+            }
+        }
 
         grid.add(beschreibungCard, communityCard);
         return grid;

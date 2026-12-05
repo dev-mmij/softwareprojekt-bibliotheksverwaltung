@@ -93,6 +93,38 @@
     border-radius: 8px;
     cursor: pointer;
 }
+/* Über das Buch */
+
+.community-card-title {
+    margin: 0 0 0.75rem 0;
+    color: var(--readly-text);
+}
+
+.community-hint {
+    margin: 0;
+    color: var(--readly-text-sekundaer);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.community-rating-summary {
+    display: block;
+    font-weight: 600;
+    color: var(--readly-text);
+    margin-bottom: 0.5rem;
+}
+
+.community-quote {
+    margin: 0 0 0.25rem 0;
+    color: var(--readly-text-sekundaer);
+    font-style: italic;
+    font-size: 0.9rem;
+}
+
+.community-meta {
+    font-size: 0.8rem;
+    color: var(--readly-text-sekundaer);
+}
 
 /* Bewertungen & Kommentare */
 .buchdetails-star-btn {

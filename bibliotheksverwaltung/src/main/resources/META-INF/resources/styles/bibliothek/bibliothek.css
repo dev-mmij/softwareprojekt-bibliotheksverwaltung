@@ -1,0 +1,162 @@
+/* Seite zentriert mit maximaler Breite, Ueberschriften bleiben links */
+.bibliothek-seite {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+/* Raster fuer die Karten: so viele Spalten wie reinpassen, mindestens 280px breit */
+.karten-raster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: var(--lumo-space-m);
+    width: 100%;
+}
+
+/* Karten untereinander (fuer die Readlist) */
+.karten-liste {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    width: 100%;
+}
+
+/* Buchkarte, Stil wie auf der For-You-Seite */
+.buch-karte {
+    display: flex;
+    gap: var(--lumo-space-m);
+    padding: var(--lumo-space-m);
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(43, 36, 32, 0.06);
+    box-sizing: border-box;
+}
+
+.buch-karte-cover {
+    width: 70px;
+    height: 105px;
+    flex-shrink: 0;
+    object-fit: cover;
+    border-radius: 3px 6px 6px 3px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.buch-karte-details {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+}
+
+.buch-karte-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--readly-text);
+}
+
+.buch-karte-autoren {
+    font-size: var(--lumo-font-size-s);
+    color: var(--readly-text-sekundaer);
+}
+
+.buch-karte-chip {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 16px;
+    background: var(--lumo-primary-color-10pct);
+    font-size: var(--lumo-font-size-xs);
+}
+
+/* untere Zeile der Karte: links Info (z.B. Datum), rechts die Buttons */
+.buch-karte-fuss {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+}
+
+.buch-karte-info {
+    font-size: var(--lumo-font-size-xs);
+    color: var(--readly-text-sekundaer);
+}
+
+.buch-karte-aktionen {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* Platznummer auf der Readlist */
+.buch-karte-position {
+    align-self: center;
+    min-width: 2rem;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--readly-text-sekundaer);
+}
+
+/* kleine Bildschirme / Handy */
+@media (max-width: 600px) {
+    .buch-karte-cover {
+        width: 56px;
+        height: 84px;
+    }
+}
+
+/* Regalkarte */
+.regal-karte {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    padding: var(--lumo-space-m);
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(43, 36, 32, 0.06);
+    box-sizing: border-box;
+}
+
+/* die ersten Cover als kleine Vorschau */
+.regal-karte-cover-reihe {
+    display: flex;
+    gap: var(--lumo-space-xs);
+    height: 66px;
+}
+
+.regal-karte-cover-reihe img {
+    width: 44px;
+    height: 66px;
+    object-fit: cover;
+    border-radius: 2px 4px 4px 2px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.regal-karte-leer {
+    align-self: center;
+    font-size: var(--lumo-font-size-xs);
+    font-style: italic;
+    color: var(--readly-text-sekundaer);
+}
+
+.regal-karte-name {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--readly-primaer);
+    text-decoration: none;
+}
+
+.regal-karte-name:hover {
+    text-decoration: underline;
+}
+
+.regal-karte-beschreibung {
+    font-size: var(--lumo-font-size-s);
+    color: var(--readly-text-sekundaer);
+}

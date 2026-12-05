@@ -8,6 +8,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -19,6 +20,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteParameters;
@@ -38,17 +40,17 @@ public class RegalView extends VerticalLayout{
     private final RegalService regalService;
     private final AuthenticatedUser authenticatedUser;
 
-    private final Grid<Regal> grid = new Grid<>(Regal.class, false);
+    private final Div karten = new Div();
     private final Span anzahl = new Span();
 
     public RegalView(RegalService regalService, AuthenticatedUser authenticatedUser) {
         this.regalService = regalService;
         this.authenticatedUser = authenticatedUser;
 
-        setSizeFull();
-        configureGrid();
+        setWidthFull();
+        karten.addClassName("karten-raster");
 
-        add(createKopfzeile(), grid);
+        add(createKopfzeile(), karten);
 
         updateList();
     }
@@ -66,47 +68,8 @@ public class RegalView extends VerticalLayout{
         HorizontalLayout kopfzeile = new HorizontalLayout(titel, anzahl, neuesRegal);
         kopfzeile.setWidthFull();
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
+        kopfzeile.getStyle().set("flex-wrap", "wrap");
         return kopfzeile;
-    }
-
-    private void configureGrid() {
-        grid.setSizeFull();
-
-        // Der Name ist ein Link auf die Detailseite des Regals
-        grid.addComponentColumn(regal -> new RouterLink(
-                        regal.getName(),
-                        RegalDetailView.class,
-                        new RouteParameters("regalId", String.valueOf(regal.getId()))))
-                .setHeader("Name")
-                .setComparator(Regal::getName);
-
-        grid.addColumn(regal -> regal.getBeschreibung() != null ? regal.getBeschreibung() : "")
-                .setHeader("Beschreibung");
-
-        // wie viele Bücher im Regal stehen
-        grid.addColumn(regal -> regal.getEintraege().size())
-                .setHeader("Bücher")
-                .setSortable(true);
-
-        grid.addColumn(regal -> regal.getErstelltAm().format(DATUM))
-                .setHeader("Erstellt am")
-                .setComparator(Regal::getErstelltAm);
-
-        grid.addComponentColumn(regal -> {
-            Button bearbeiten = new Button(VaadinIcon.EDIT.create(), event -> oeffneRegalDialog(regal));
-            bearbeiten.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
-            bearbeiten.setAriaLabel("Regal bearbeiten");
-            bearbeiten.setTooltipText("Regal bearbeiten");
-
-            Button loeschen = new Button(VaadinIcon.TRASH.create(), event -> oeffneLoeschenAbfrage(regal));
-            loeschen.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_ERROR);
-            loeschen.setAriaLabel("Regal löschen");
-            loeschen.setTooltipText("Regal löschen");
-
-            return new HorizontalLayout(bearbeiten, loeschen);
-        }).setHeader("").setFlexGrow(0);
-
-        grid.getColumns().forEach(spalte -> spalte.setAutoWidth(true));
     }
 
     //Daten laden
@@ -114,22 +77,45 @@ public class RegalView extends VerticalLayout{
     private void updateList() {
         authenticatedUser.get().ifPresent(user -> {
             List<Regal> regale = regalService.getRegale(user);
-            grid.setItems(regale);
             anzahl.setText(regale.size() + (regale.size() == 1 ? " Regal" : " Regale"));
+
+            karten.removeAll();
+            for (Regal regal : regale) {
+                karten.add(erstelleKarte(regal));
+            }
         });
+    }
+
+    private RegalKarte erstelleKarte(Regal regal) {
+        RegalKarte karte = new RegalKarte(regal);
+        int buecher = regal.getEintraege().size();
+        karte.setInfo(buecher + (buecher == 1 ? " Buch" : " Bücher")
+                + " · erstellt am " + regal.getErstelltAm().format(DATUM));
+
+        Button bearbeiten = new Button(VaadinIcon.EDIT.create(), event -> oeffneRegalDialog(regal));
+        bearbeiten.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+        bearbeiten.setAriaLabel("Regal bearbeiten");
+        bearbeiten.setTooltipText("Regal bearbeiten");
+
+        Button loeschen = new Button(VaadinIcon.TRASH.create(), event -> oeffneLoeschenAbfrage(regal));
+        loeschen.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_ERROR);
+        loeschen.setAriaLabel("Regal löschen");
+        loeschen.setTooltipText("Regal löschen");
+
+        karte.addAktion(bearbeiten, loeschen);
+        return karte;
     }
 
     //Neues Regal/ Regal bearbeiten
 
-    // derselbe Dialog für beides: null = neues Regal, sonst wird das Regal bearbeitet
     private void oeffneRegalDialog(Regal regal) {
+        // derselbe Dialog für beides: null = neues Regal, sonst wird das Regal bearbeitet
         boolean neu = regal == null;
 
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle(neu ? "Neues Regal" : "Regal bearbeiten");
 
         TextField name = new TextField("Name");
-        name.setRequiredIndicatorVisible(true);
         name.setMaxLength(100);
         name.setWidthFull();
 
@@ -137,10 +123,25 @@ public class RegalView extends VerticalLayout{
         beschreibung.setMaxLength(255);
         beschreibung.setWidthFull();
 
+        // Formular-Objekt: hier schreibt der Binder die Eingaben rein, nicht direkt ins echte Regal
+        Regal formular = new Regal();
         if (!neu) {
-            name.setValue(regal.getName());
-            beschreibung.setValue(regal.getBeschreibung() != null ? regal.getBeschreibung() : "");
+            formular.setName(regal.getName());
+            formular.setBeschreibung(regal.getBeschreibung());
         }
+
+        // Binder verbindet die Felder mit dem Formular-Objekt und prüft die Eingaben
+        Binder<Regal> binder = new Binder<>(Regal.class);
+        // asRequired = Pflichtfeld, withValidator = eigene Regel, bind = welcher Getter/Setter
+        binder.forField(name)
+                .asRequired("Das Regal braucht einen Namen.")
+                .withValidator(text -> !text.isBlank(), "Der Name darf nicht nur aus Leerzeichen bestehen.")
+                .withNullRepresentation("") // null aus der Datenbank wird im Feld als leerer Text angezeigt
+                .bind(Regal::getName, Regal::setName);
+        binder.forField(beschreibung)
+                .withNullRepresentation("")
+                .bind(Regal::getBeschreibung, Regal::setBeschreibung);
+        binder.setBean(formular);
 
         VerticalLayout inhalt = new VerticalLayout(name, beschreibung);
         inhalt.setPadding(false);
@@ -149,15 +150,23 @@ public class RegalView extends VerticalLayout{
         Button abbrechen = new Button("Abbrechen", event -> dialog.close());
 
         Button speichern = new Button(neu ? "Anlegen" : "Speichern", event -> {
+            // prüft alle Felder, Fehler werden direkt rot am Feld angezeigt
+            if (!binder.validate().isOk()) {
+                return;
+            }
+
             authenticatedUser.get().ifPresent(user -> {
                 try {
                     // leere Beschreibung als null speichern
-                    String text = beschreibung.getValue().isBlank() ? null : beschreibung.getValue().trim();
+                    String text = formular.getBeschreibung();
+                    if (text != null) {
+                        text = text.isBlank() ? null : text.trim();
+                    }
 
                     if (neu) {
-                        regalService.regalAnlegen(user, name.getValue(), text);
+                        regalService.regalAnlegen(user, formular.getName(), text);
                     } else {
-                        regalService.regalBearbeiten(user, regal.getId(), name.getValue(), text);
+                        regalService.regalBearbeiten(user, regal.getId(), formular.getName(), text);
                     }
 
                     Notification erfolg = Notification.show(
@@ -166,7 +175,7 @@ public class RegalView extends VerticalLayout{
                     dialog.close();
                     updateList();
                 } catch (IllegalStateException | IllegalArgumentException fehler) {
-                    // Beide Fehler aus dem Service betreffen den Namen (leer oder doppelt)
+                    // doppelter Name kann nur der Service prüfen, weil er dafür in die Datenbank schauen muss
                     name.setErrorMessage(fehler.getMessage());
                     name.setInvalid(true);
                 }

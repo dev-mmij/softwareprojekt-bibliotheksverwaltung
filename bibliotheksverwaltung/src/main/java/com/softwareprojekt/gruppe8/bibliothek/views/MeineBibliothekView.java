@@ -6,6 +6,7 @@ import com.softwareprojekt.gruppe8.bibliothek.service.WunschlisteService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
@@ -22,6 +23,7 @@ import java.util.List;
 @PageTitle("Meine Bibliothek")
 @Route(value = "meine-bibliothek", layout = MainLayout.class)
 @Menu(title = "Meine Bibliothek", order = 200)
+@StyleSheet("styles/bibliothek/bibliothek.css")
 @PermitAll
 public class MeineBibliothekView extends VerticalLayout implements BeforeEnterObserver {
 
@@ -47,7 +49,8 @@ public class MeineBibliothekView extends VerticalLayout implements BeforeEnterOb
         this.wunschlisteService = wunschlisteService;
         this.authenticatedUser = authenticatedUser;
 
-        setSizeFull();
+        setWidthFull();
+        addClassName("bibliothek-seite"); // zentriert mit maximaler Breite, steht in bibliothek.css
 
         H1 titel = new H1("Meine Bibliothek");
         titel.getStyle()
@@ -55,13 +58,12 @@ public class MeineBibliothekView extends VerticalLayout implements BeforeEnterOb
                 .set("color", "var(--readly-text)");
 
         tabs.setWidthFull();
-        inhalt.setSizeFull();
+        inhalt.setWidthFull();
         inhalt.setPadding(false);
 
         add(titel, tabs, inhalt);
-        setFlexGrow(1, inhalt);
 
-        tabs.addSelectedChangeListener(event -> ladeAktivenTab());
+        tabs.addSelectedChangeListener(event -> ladeAktivenTab()); // bei jedem Tab-Wechsel den passenden Inhalt laden
     }
 
     //Welcher Tab beim Aufruf?

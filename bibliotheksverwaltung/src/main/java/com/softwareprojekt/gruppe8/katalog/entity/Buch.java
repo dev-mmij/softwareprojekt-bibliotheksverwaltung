@@ -24,6 +24,9 @@ public class Buch {
     @Column(columnDefinition = "TEXT")
     private String beschreibung;
 
+    @Column(length = 100)
+    private String sprache;
+
     @Column(columnDefinition = "TEXT")
     private String leseprobe;
 
@@ -84,6 +87,14 @@ public class Buch {
     }
     public void setSeitenzahl(Integer seitenzahl) {
         this.seitenzahl = seitenzahl;
+    }
+
+    public String getSprache() {
+        return sprache;
+    }
+
+    public void setSprache(String sprache) {
+        this.sprache = sprache;
     }
 
     public String getBeschreibung() {

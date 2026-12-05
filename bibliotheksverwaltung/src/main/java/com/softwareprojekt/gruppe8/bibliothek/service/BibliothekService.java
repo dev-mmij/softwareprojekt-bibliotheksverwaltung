@@ -13,8 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -55,6 +57,24 @@ public class BibliothekService {
     @Transactional(readOnly = true)
     public boolean istInBibliothek(User benutzer, Buch buch) {
         return eintragRepository.existsByBenutzerAndBuch(benutzer, buch);
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> ladeBuchIdsInBibliothek(User benutzer) {
+        return eintragRepository.findBuchIdsByBenutzer(benutzer);
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> ladeBuchIdsAufWunschliste(User benutzer) {
+        return wunschlisteRepository.findBuchIdsByBenutzer(benutzer);
+    }
+
+    // alle Bücher die der Benutzer irgendwo gespeichert hat (Bibliothek oder Wunschliste)
+    @Transactional(readOnly = true)
+    public Set<Long> ladeBuchIds(User benutzer) {
+        Set<Long> ids = new HashSet<>(ladeBuchIdsInBibliothek(benutzer));
+        ids.addAll(ladeBuchIdsAufWunschliste(benutzer));
+        return ids;
     }
 
     //Hinzufuegen
@@ -138,6 +158,13 @@ public class BibliothekService {
         if (warAufReadlist) {
             readlistNeuNummerieren(benutzer);
         }
+    }
+
+    // fuer andere Bereiche, die nur das Buch kennen und nicht die eintragId
+    public void buchEntfernen(User benutzer, Buch buch) {
+        Bibliothekseintrag eintrag = eintragRepository.findByBenutzerAndBuch(benutzer, buch)
+                .orElseThrow(() -> new IllegalArgumentException("Dieses Buch ist nicht in deiner Bibliothek."));
+        buchEntfernen(benutzer, eintrag.getId());
     }
 
     //Hilfsmethoden

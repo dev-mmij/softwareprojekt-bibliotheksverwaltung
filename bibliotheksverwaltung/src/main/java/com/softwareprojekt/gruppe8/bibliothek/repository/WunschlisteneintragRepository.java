@@ -2,13 +2,14 @@ package com.softwareprojekt.gruppe8.bibliothek.repository;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Wunschlisteneintrag;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
-
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import org.springframework.data.jpa.repository.EntityGraph;
-
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Set;
 
 public interface WunschlisteneintragRepository extends JpaRepository<Wunschlisteneintrag, Long> {
 
@@ -21,4 +22,7 @@ public interface WunschlisteneintragRepository extends JpaRepository<Wunschliste
 
     // wird aufgerufen wenn das Buch in die Bibliothek übernommen wird
     void deleteByBenutzerAndBuch(User benutzer, Buch buch);
+
+    @Query("select w.buch.id from Wunschlisteneintrag w where w.benutzer = :benutzer")
+    Set<Long> findBuchIdsByBenutzer(@Param("benutzer") User benutzer);
 }
