@@ -24,6 +24,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -139,11 +140,8 @@ public class WunschlisteView extends VerticalLayout {
 
     private void oeffneHinzufuegenDialog() {
         authenticatedUser.get().ifPresent(user -> {
-            // Buecher, die schon in der Bibliothek oder auf der Wunschliste stehen, nicht anbieten
-            Set<Long> schonVorhanden = Stream.concat(
-                            bibliothekService.getBibliothek(user).stream().map(e -> e.getBuch().getId()),
-                            wunschlisteService.getWunschliste(user).stream().map(w -> w.getBuch().getId()))
-                    .collect(Collectors.toSet());
+            // Bücher die schon in der Bibliothek oder auf der Wunschliste stehen nicht anbieten
+            Set<Long> schonVorhanden = bibliothekService.ladeBuchIds(user);
 
             List<Buch> verfuegbar = buchService.findAllBuecher().stream()
                     .filter(buch -> !schonVorhanden.contains(buch.getId()))
@@ -160,15 +158,20 @@ public class WunschlisteView extends VerticalLayout {
             buchAuswahl.setWidthFull();
             dialog.add(buchAuswahl);
 
+            Wunschlisteneintrag formular = new Wunschlisteneintrag();
+            Binder<Wunschlisteneintrag> binder = new Binder<>(Wunschlisteneintrag.class);
+            binder.forField(buchAuswahl)
+                    .asRequired("Bitte ein Buch auswählen.")
+                    .bind(Wunschlisteneintrag::getBuch, Wunschlisteneintrag::setBuch);
+            binder.setBean(formular);
+
             Button abbrechen = new Button("Abbrechen", event -> dialog.close());
 
             Button speichern = new Button("Hinzufügen", event -> {
-                Buch buch = buchAuswahl.getValue();
-                if (buch == null) {
-                    buchAuswahl.setErrorMessage("Bitte ein Buch auswählen.");
-                    buchAuswahl.setInvalid(true);
+                if (!binder.validate().isOk()) {
                     return;
                 }
+                Buch buch = formular.getBuch();
                 try {
                     wunschlisteService.buchHinzufuegen(user, buch);
                     Notification erfolg = Notification.show(

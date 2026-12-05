@@ -19,6 +19,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteParameters;
@@ -121,15 +122,14 @@ public class RegalView extends VerticalLayout{
 
     //Neues Regal/ Regal bearbeiten
 
-    // derselbe Dialog für beides: null = neues Regal, sonst wird das Regal bearbeitet
     private void oeffneRegalDialog(Regal regal) {
+        // derselbe Dialog für beides: null = neues Regal, sonst wird das Regal bearbeitet
         boolean neu = regal == null;
 
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle(neu ? "Neues Regal" : "Regal bearbeiten");
 
         TextField name = new TextField("Name");
-        name.setRequiredIndicatorVisible(true);
         name.setMaxLength(100);
         name.setWidthFull();
 
@@ -137,10 +137,24 @@ public class RegalView extends VerticalLayout{
         beschreibung.setMaxLength(255);
         beschreibung.setWidthFull();
 
+        // Formular-Objekt: hier schreibt der Binder die Eingaben rein, nicht direkt ins echte Regal
+        Regal formular = new Regal();
         if (!neu) {
-            name.setValue(regal.getName());
-            beschreibung.setValue(regal.getBeschreibung() != null ? regal.getBeschreibung() : "");
+            formular.setName(regal.getName());
+            formular.setBeschreibung(regal.getBeschreibung());
         }
+
+        // Binder verbindet die Felder mit dem Formular-Objekt und prüft die Eingaben
+        Binder<Regal> binder = new Binder<>(Regal.class);
+        binder.forField(name)
+                .asRequired("Das Regal braucht einen Namen.")
+                .withValidator(text -> !text.isBlank(), "Der Name darf nicht nur aus Leerzeichen bestehen.")
+                .withNullRepresentation("")
+                .bind(Regal::getName, Regal::setName);
+        binder.forField(beschreibung)
+                .withNullRepresentation("")
+                .bind(Regal::getBeschreibung, Regal::setBeschreibung);
+        binder.setBean(formular);
 
         VerticalLayout inhalt = new VerticalLayout(name, beschreibung);
         inhalt.setPadding(false);
@@ -149,15 +163,23 @@ public class RegalView extends VerticalLayout{
         Button abbrechen = new Button("Abbrechen", event -> dialog.close());
 
         Button speichern = new Button(neu ? "Anlegen" : "Speichern", event -> {
+            // prüft alle Felder, Fehler werden direkt rot am Feld angezeigt
+            if (!binder.validate().isOk()) {
+                return;
+            }
+
             authenticatedUser.get().ifPresent(user -> {
                 try {
                     // leere Beschreibung als null speichern
-                    String text = beschreibung.getValue().isBlank() ? null : beschreibung.getValue().trim();
+                    String text = formular.getBeschreibung();
+                    if (text != null) {
+                        text = text.isBlank() ? null : text.trim();
+                    }
 
                     if (neu) {
-                        regalService.regalAnlegen(user, name.getValue(), text);
+                        regalService.regalAnlegen(user, formular.getName(), text);
                     } else {
-                        regalService.regalBearbeiten(user, regal.getId(), name.getValue(), text);
+                        regalService.regalBearbeiten(user, regal.getId(), formular.getName(), text);
                     }
 
                     Notification erfolg = Notification.show(
@@ -166,7 +188,7 @@ public class RegalView extends VerticalLayout{
                     dialog.close();
                     updateList();
                 } catch (IllegalStateException | IllegalArgumentException fehler) {
-                    // Beide Fehler aus dem Service betreffen den Namen (leer oder doppelt)
+                    // doppelter Name kann nur der Service prüfen, weil er dafür in die Datenbank schauen muss
                     name.setErrorMessage(fehler.getMessage());
                     name.setInvalid(true);
                 }

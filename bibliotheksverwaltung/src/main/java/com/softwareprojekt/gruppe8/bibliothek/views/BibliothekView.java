@@ -22,6 +22,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -111,8 +112,16 @@ public class BibliothekView extends VerticalLayout {
     private void oeffneHinzufuegenDialog() {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Buch zur Bibliothek hinzufügen");
+
+        // Bücher die schon in der Bibliothek sind gar nicht erst anbieten
+        Set<Long> schonInBibliothek = authenticatedUser.get()
+                .map(bibliothekService::ladeBuchIdsInBibliothek)
+                .orElse(Set.of());
+
         ComboBox<Buch> buchAuswahl = new ComboBox<>("Buch");
-        buchAuswahl.setItems(buchService.findAllBuecher());
+        buchAuswahl.setItems(buchService.findAllBuecher().stream()
+                .filter(buch -> !schonInBibliothek.contains(buch.getId()))
+                .toList());
         buchAuswahl.setItemLabelGenerator(Buch::getTitel);
         buchAuswahl.setPlaceholder("Titel suchen ...");
         buchAuswahl.setWidthFull();
@@ -125,6 +134,16 @@ public class BibliothekView extends VerticalLayout {
         statusAuswahl.setEmptySelectionCaption("Ohne Status");
         statusAuswahl.setWidthFull();
 
+        // Formular-Objekt und Binder, wie beim Regal-Dialog
+        Bibliothekseintrag formular = new Bibliothekseintrag();
+        Binder<Bibliothekseintrag> binder = new Binder<>(Bibliothekseintrag.class);
+        binder.forField(buchAuswahl)
+                .asRequired("Bitte ein Buch auswählen.")
+                .bind(Bibliothekseintrag::getBuch, Bibliothekseintrag::setBuch);
+        binder.forField(statusAuswahl)
+                .bind(Bibliothekseintrag::getLesestatus, Bibliothekseintrag::setLesestatus);
+        binder.setBean(formular);
+
         VerticalLayout inhalt = new VerticalLayout(buchAuswahl, statusAuswahl);
         inhalt.setPadding(false);
         dialog.add(inhalt);
@@ -132,26 +151,21 @@ public class BibliothekView extends VerticalLayout {
         Button abbrechen = new Button("Abbrechen", event -> dialog.close());
 
         Button speichern = new Button("Hinzufügen", event -> {
-            Buch buch = buchAuswahl.getValue();
-            if (buch == null) {
-                buchAuswahl.setErrorMessage("Bitte ein Buch auswählen.");
-                buchAuswahl.setInvalid(true);
+            if (!binder.validate().isOk()) {
                 return;
             }
+            Buch buch = formular.getBuch();
             authenticatedUser.get().ifPresent(user -> {
                 try {
-                    bibliothekService.buchHinzufuegen(user, buch, statusAuswahl.getValue());
+                    bibliothekService.buchHinzufuegen(user, buch, formular.getLesestatus());
                     Notification erfolg = Notification.show(
                             "„" + buch.getTitel() + "“ wurde hinzugefügt.", 3000, Notification.Position.BOTTOM_START);
                     erfolg.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                     dialog.close();
                     updateList();
-                // z.B. wenn das Buch schon in der Bibliothek ist
                 } catch (IllegalStateException fehler) {
-                    Notification hinweis = Notification.show(
-                            fehler.getMessage(), 4000, Notification.Position.MIDDLE);
-                    hinweis.addThemeVariants(NotificationVariant.LUMO_ERROR);
-
+                    buchAuswahl.setErrorMessage(fehler.getMessage());
+                    buchAuswahl.setInvalid(true);
                 }
             });
         });
