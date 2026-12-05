@@ -15,7 +15,8 @@ public enum EmpfehlungsparameterDefinition {
     MINDESTABSTAND_WIEDERHOLUNG(20, 50, 1.0, 20.0, "Anzahl Karten, nach denen ein Buch frühestens wiederkommt."),
     BONUS_NEU(0.0, 1.0, 0.01, 0.2, "Bonus für noch nie gezeigt Bücher."),
     ABZUG_UEBERSPRUNGENE(0.0, 1.0, 0.01, 0.1, "Abzug für bereits gezeigte, nicht bewertete Bücher."),
-    ABZUG_GELIKED(0.0, 1.0, 0.01, 0.5, "Abzug für bereits gelikte Bücher.");
+    ABZUG_GELIKED(0.0, 1.0, 0.01, 0.5, "Abzug für bereits gelikte Bücher."),
+    HALBWERTSZEIT_BEWERTUNG(20.0, 500.0, 10.0, 100.0, "Anzahl Karten, nach denen eine Bewertung nur noch halb so stark zählt.");
 
     private final double minimum;
     private final double maximum;

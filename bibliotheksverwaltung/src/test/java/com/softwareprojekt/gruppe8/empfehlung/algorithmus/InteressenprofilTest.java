@@ -46,6 +46,9 @@ class InteressenprofilTest {
     private Interessenprofil nachObenBegrenztesProfil;
     private Interessenprofil nachUntenBegrenztesProfil;
 
+    //Parameterwerte
+    private Map<EmpfehlungsparameterDefinition, Double> parameterWerte;
+
     @BeforeEach
     void setUp() {
         //Daten vorbereiten
@@ -70,7 +73,7 @@ class InteressenprofilTest {
                 List.of(hobbit, es, hungerGames, harryPotter), verlauf, Set.of(FANTASY, DYSTOPIE),
                 Set.of(COLLINS, TOLKIEN), Set.of(), 3);
 
-        Map<EmpfehlungsparameterDefinition, Double> parameterWerte = new HashMap<>(Map.of(
+        parameterWerte = new HashMap<>(Map.of(
                 EmpfehlungsparameterDefinition.STARTWERT_LIEBLINGSGENRE, 0.5,
                 EmpfehlungsparameterDefinition.BONUS_GEFOLGTER_AUTOR, 0.5,
                 EmpfehlungsparameterDefinition.DAUMEN_HOCH_GENRE, 0.2,
@@ -78,7 +81,8 @@ class InteressenprofilTest {
                 EmpfehlungsparameterDefinition.DAUMEN_HOCH_AUTOR, 0.2,
                 EmpfehlungsparameterDefinition.DAUMEN_RUNTER_AUTOR, 0.2,
                 EmpfehlungsparameterDefinition.GEWICHT_MAX, 1.0,
-                EmpfehlungsparameterDefinition.GEWICHT_MIN, -1.0));
+                EmpfehlungsparameterDefinition.GEWICHT_MIN, -1.0,
+                EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, Double.POSITIVE_INFINITY)); //Ignorieren der Halbswertszeit
 
         //Interessenprofil bilden
         profil = new Interessenprofil(input, parameterWerte);
@@ -149,5 +153,33 @@ class InteressenprofilTest {
     void speichertUntereGewichtGrenzeFuerGenreOderAutorWennDieGrenzeUnterschrittenWird() {
         assertEquals(-0.1, nachUntenBegrenztesProfil.getGenreGewicht(HORROR), TOLERANZ);
         assertEquals(-0.1, nachUntenBegrenztesProfil.getAutorGewicht(KING), TOLERANZ);
+    }
+
+    @Test
+    void aeltereBewertungZaehltWenigerAlsNeue() {
+        Verlauf verlauf = new Verlauf(List.of(new VerlaufEintrag(ES_ID, 2, Feedback.DISLIKE)));
+        AlgorithmusInput kurzDanachInput = new AlgorithmusInput(
+                List.of(es),
+                verlauf,
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                3);
+
+        AlgorithmusInput vielSpaeterInput = new AlgorithmusInput(
+                List.of(es),
+                verlauf,
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                102);
+
+        Map<EmpfehlungsparameterDefinition, Double> mitVerfall = new HashMap<>(parameterWerte);
+        mitVerfall.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, 20.0);
+
+        Interessenprofil neu = new Interessenprofil(kurzDanachInput, mitVerfall);
+        Interessenprofil alt = new Interessenprofil(vielSpaeterInput, mitVerfall);
+
+        assertTrue(alt.getGenreGewicht(HORROR) > neu.getGenreGewicht(HORROR));
     }
 }

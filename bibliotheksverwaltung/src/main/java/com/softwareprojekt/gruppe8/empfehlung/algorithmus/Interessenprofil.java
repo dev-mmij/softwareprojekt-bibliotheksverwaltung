@@ -14,6 +14,7 @@ import java.util.*;
  *     <li>Like: + {@code DAUMEN_HOCH_GENRE} für jedes Genre und + {@code DAUMEN_HOCH_AUTOR} für jeden Autor des Buches</li>
  *     <li>Dislike: − {@code DAUMEN_RUNTER_GENRE} für jedes Genre und − {@code DAUMEN_RUNTER_AUTOR} für jeden Autor des Buches</li>
  *     <li>Gefolgte Autoren: + {@code BONUS_GEFOLGTER_AUTOR}</li>
+ *     <li>Ältere Bewertungen verlieren an Gewicht: Nach {@code HALBWERTSZEIT_BEWERTUNG} Karten zählen sie nur noch halb so stark.</li>
  *     <li>Übersprungene Bücher haben keinen Einfluss.</li>
  * </ul>
  * Jedes Gewicht wird am Ende auf den Bereich zwischen {@code GEWICHT_MIN} und {@code GEWICHT_MAX} begrenzt.
@@ -52,6 +53,10 @@ public class Interessenprofil {
             } else {
                 continue; //Uebersprungene Buecher oder nie empfohlene Bücher
             }
+            int alterBewertung = input.naechstePosition() - input.verlauf().letztePosition(buch.id());
+            double verfallFaktor = Math.pow(0.5, alterBewertung / parameter.get(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG));
+            genreWert *= verfallFaktor;
+            autorWert *= verfallFaktor;
             for (Long genreId : buch.genres().keySet()) {
                 summiereGewichte(genreGewichte, genreId, genreWert);
             }

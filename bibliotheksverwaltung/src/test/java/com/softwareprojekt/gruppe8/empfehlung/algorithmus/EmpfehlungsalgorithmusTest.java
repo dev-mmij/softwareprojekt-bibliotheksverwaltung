@@ -65,6 +65,7 @@ class EmpfehlungsalgorithmusTest {
         parameter.put(EmpfehlungsparameterDefinition.BONUS_NEU, 0.3);
         parameter.put(EmpfehlungsparameterDefinition.ABZUG_UEBERSPRUNGENE, 0.2);
         parameter.put(EmpfehlungsparameterDefinition.ABZUG_GELIKED, 0.5);
+        parameter.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, Double.POSITIVE_INFINITY); //Nicht-Beachten der Halbswertszeit bei den Tests
 
         hobbit = new BuchInfo(HOBBIT_ID, "Der Hobbit", Map.of(FANTASY, "Fantasy", ABENTEUER, "Abenteuer"),
                 Map.of(TOLKIEN, "Tolkien"));
