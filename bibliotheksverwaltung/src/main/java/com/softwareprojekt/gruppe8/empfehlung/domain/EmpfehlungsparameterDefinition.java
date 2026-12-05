@@ -1,20 +1,20 @@
 package com.softwareprojekt.gruppe8.empfehlung.domain;
 
 public enum EmpfehlungsparameterDefinition {
-    STARTWERT_LIEBLINGSGENRE(0.0, 1.0, 0.01, 0.5, "Startwert für jedes Genre, das als Lieblingsgenre ausgewählt wurde."),
-    DAUMEN_HOCH_GENRE(0.0, 1.0, 0.01, 0.1, "Erhöhung pro Genre bei Daumen hoch."),
-    DAUMEN_HOCH_AUTOR(0.0, 1.0, 0.01, 0.15, "Erhöhung pro Autor bei Daumen hoch."),
-    DAUMEN_RUNTER_GENRE(0.0, 1.0, 0.01, 0.05, "Senkung pro Genre bei Daumen runter."),
-    DAUMEN_RUNTER_AUTOR(0.0, 1.0, 0.01, 0.05, "Senkung pro Autor bei Daumen runter."),
-    BONUS_GEFOLGTER_AUTOR(0.0, 1.0, 0.01, 0.25, "Bonus für Autoren, denen der Nutzer folgt."),
+    STARTWERT_LIEBLINGSGENRE(0.0, 1.0, 0.01, 0.3, "Startwert für jedes Genre, das als Lieblingsgenre ausgewählt wurde."),
+    DAUMEN_HOCH_GENRE(0.0, 1.0, 0.01, 0.15, "Erhöhung pro Genre bei Daumen hoch."),
+    DAUMEN_HOCH_AUTOR(0.0, 1.0, 0.01, 0.3, "Erhöhung pro Autor bei Daumen hoch."),
+    DAUMEN_RUNTER_GENRE(0.0, 1.0, 0.01, 0.2, "Senkung pro Genre bei Daumen runter."),
+    DAUMEN_RUNTER_AUTOR(0.0, 1.0, 0.01, 0.3, "Senkung pro Autor bei Daumen runter."),
+    BONUS_GEFOLGTER_AUTOR(0.0, 1.0, 0.01, 0.5, "Bonus für Autoren, denen der Nutzer folgt."),
     GEWICHT_MIN(-1.0, 0.0, 0.01, -1.0, "Untere Grenze eines Interessenwerts."),
     GEWICHT_MAX(0.5, 1.0, 0.01, 1.0, "Obere Grenze eines Interessenwerts."),
-    ANTEIL_AUTOR(0.0, 1.0, 0.01, 0.3, "Wie stark die Autoren in die Empfehlungen zählen."),
-    ZUFALL_MAX(0.0, 0.5, 0.01, 0.2, "Größter Zufallsanteil im Punktewert."),
+    ANTEIL_AUTOR(0.0, 1.0, 0.01, 0.5, "Wie stark die Autoren in die Empfehlungen zählen."),
+    ZUFALL_MAX(0.0, 0.5, 0.01, 0.15, "Größter Zufallsanteil im Punktewert."),
     ENTDECKUNGSPLAETZE(0, 5, 1.0, 2.0, "Entdeckungskarten pro 10 Karten."),
-    MINDESTABSTAND_WIEDERHOLUNG(20, 50, 1.0, 20.0, "Anzahl Karten, nach denen ein Buch frühstens wiederkommt."),
-    BONUS_NEU(0.0, 1.0, 0.01, 0.3, "Bonus für noch nie gezeigt Bücher."),
-    ABZUG_UEBERSPRUNGENE(0.0, 1.0, 0.01, 0.2, "Abzug für bereits gezeigte, nicht bewertete Bücher."),
+    MINDESTABSTAND_WIEDERHOLUNG(20, 50, 1.0, 20.0, "Anzahl Karten, nach denen ein Buch frühestens wiederkommt."),
+    BONUS_NEU(0.0, 1.0, 0.01, 0.2, "Bonus für noch nie gezeigt Bücher."),
+    ABZUG_UEBERSPRUNGENE(0.0, 1.0, 0.01, 0.1, "Abzug für bereits gezeigte, nicht bewertete Bücher."),
     ABZUG_GELIKED(0.0, 1.0, 0.01, 0.5, "Abzug für bereits gelikte Bücher.");
 
     private final double minimum;

@@ -140,6 +140,7 @@
 .empfehlung-view .empfehlungskarte .buch-details {
     flex: 1;
     min-width: 0;
+    position: relative;
     padding: var(--lumo-space-l) var(--lumo-space-l) var(--lumo-space-m);
     gap: var(--lumo-space-s);
 }
@@ -176,10 +177,13 @@
     font-size: 1.75rem;
     font-weight: 700;
     line-height: 1.2;
+    padding-right: 48px;
 }
 
 .empfehlung-view .empfehlungskarte .speichern-button {
-    flex-shrink: 0;
+    position: absolute;
+    top: var(--lumo-space-l);
+    right: var(--lumo-space-m);
     margin: 0;
     color: var(--lumo-primary-color);
 }
