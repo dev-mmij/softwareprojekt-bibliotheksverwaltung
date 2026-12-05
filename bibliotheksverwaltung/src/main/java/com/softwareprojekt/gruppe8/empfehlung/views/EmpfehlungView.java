@@ -1,7 +1,5 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
-import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
 import com.softwareprojekt.gruppe8.empfehlung.service.Empfehlungsdaten;
@@ -12,7 +10,6 @@ import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.ClientCallable;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
@@ -164,13 +161,22 @@ public class EmpfehlungView extends VerticalLayout {
         }
     }
 
+    private void speichernKlickErhalten(Empfehlungsdaten daten, boolean istGespeichert) {
+        if (istGespeichert) {
+            empfehlungService.speichereInBibliothek(benutzer.get(), daten.getBuchId());
+        } else {
+            empfehlungService.entferneAusBibliothek(benutzer.get(), daten.getBuchId());
+        }
+        kartenZuBuch.get(daten.getBuchId()).forEach(karte -> karte.setzeGespeichert(istGespeichert));
+    }
+
     private void zeigeKarten(List<Empfehlungsdaten> empfehlungen) {
         for (int i = 0; i < empfehlungen.size(); i++) {
             Empfehlungsdaten aktuelleEmpfehlung = empfehlungen.get(i);
             Empfehlungskarte karte = new Empfehlungskarte(
                     aktuelleEmpfehlung,
                     feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback),
-                    speichernKlick -> {});
+                    istGespeichert -> speichernKlickErhalten(aktuelleEmpfehlung, istGespeichert));
             if (i == Math.max(0, empfehlungen.size() - NEULADE_POSITION_VOR_ENDE)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
                 beobachte(karte);
             }

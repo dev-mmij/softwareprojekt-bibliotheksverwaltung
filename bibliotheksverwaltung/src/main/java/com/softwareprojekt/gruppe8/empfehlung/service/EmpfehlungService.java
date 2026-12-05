@@ -1,6 +1,8 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
 
+import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.*;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlung;
 import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
@@ -23,17 +25,20 @@ public class EmpfehlungService {
     private final EmpfehlungRepository empfehlungRepository;
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final LieblingsgenreService lieblingsgenreService;
+    private final BibliothekService bibliothekService;
     private final BegruendungsFormulierer begruendungsFormulierer;
+
 
 
     private final Empfehlungsalgorithmus algorithmus;
 
     public EmpfehlungService(BuchRepository buchRepository, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService,
-                             LieblingsgenreService lieblingsgenreService, BegruendungsFormulierer begruendungsFormulierer) {
+                             LieblingsgenreService lieblingsgenreService, BibliothekService bibliothekService, BegruendungsFormulierer begruendungsFormulierer) {
         this.buchRepository = buchRepository;
         this.empfehlungRepository = empfehlungRepository;
         this.empfehlungsparameterService = empfehlungsparameterService;
         this.lieblingsgenreService = lieblingsgenreService;
+        this.bibliothekService = bibliothekService;
         this.begruendungsFormulierer = begruendungsFormulierer;
         algorithmus = new Empfehlungsalgorithmus(new Random());
     }
@@ -43,6 +48,7 @@ public class EmpfehlungService {
         Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurueckuebersetzen in Buecher
         Verlauf verlauf = ladeVerlauf(benutzer);
         Set<Long> lieblingsgenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer);
+        Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
         int naechstePosition = ermittleNaechstePosition(benutzer);
 
         AlgorithmusInput input = new AlgorithmusInput(
@@ -50,7 +56,7 @@ public class EmpfehlungService {
                 verlauf,
                 lieblingsgenres,
                 Set.of(),
-                Set.of(),
+                ausgeschlosseneBuchIds,
                 naechstePosition);
 
         List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, empfehlungsparameterService.getAktuelleWerte());
@@ -73,13 +79,33 @@ public class EmpfehlungService {
 
     @Transactional
     public List<Empfehlungsdaten> ladeLetzteEmpfehlungen(User benutzer) {
+        Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
         List<Empfehlung> letzteEmpfehlungen = empfehlungRepository.findTop10ByBenutzerOrderByPositionDesc(benutzer).reversed();
-        return letzteEmpfehlungen.stream().map(this::zuEmpfehlungsdaten).toList();
+        return letzteEmpfehlungen.stream()
+                .filter(empfehlung -> !ausgeschlosseneBuchIds.contains(empfehlung.getBuch().getId()))
+                .map(this::zuEmpfehlungsdaten)
+                .toList();
     }
 
     @Transactional
     public void setzeVerlaufZurueck(User benutzer) {
         empfehlungRepository.deleteAllByBenutzer(benutzer);
+    }
+
+    @Transactional
+    public void speichereInBibliothek(User benutzer, Long buchId) {
+        if(!bibliothekService.ladeBuchIds(benutzer).contains(buchId)) {
+            Buch buch = buchRepository.findById(buchId).orElseThrow();
+            bibliothekService.buchHinzufuegen(benutzer, buch, Lesestatus.MOECHTE_ICH_LESEN);
+        }
+    }
+
+    @Transactional
+    public void entferneAusBibliothek(User benutzer, Long buchId) {
+        if(bibliothekService.ladeBuchIds(benutzer).contains(buchId)) {
+            Buch buch = buchRepository.findById(buchId).orElseThrow();
+            bibliothekService.buchEntfernen(benutzer, buch);
+        }
     }
 
     private BuchInfo zuBuchInfo(Buch buch) {
