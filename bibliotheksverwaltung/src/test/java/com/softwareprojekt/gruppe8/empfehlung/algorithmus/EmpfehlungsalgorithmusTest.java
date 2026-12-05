@@ -66,6 +66,7 @@ class EmpfehlungsalgorithmusTest {
         parameter.put(EmpfehlungsparameterDefinition.ABZUG_UEBERSPRUNGENE, 0.2);
         parameter.put(EmpfehlungsparameterDefinition.ABZUG_GELIKED, 0.5);
         parameter.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, Double.POSITIVE_INFINITY); //Nicht-Beachten der Halbswertszeit bei den Tests
+        parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR, 2.0);
 
         hobbit = new BuchInfo(HOBBIT_ID, "Der Hobbit", Map.of(FANTASY, "Fantasy", ABENTEUER, "Abenteuer"),
                 Map.of(TOLKIEN, "Tolkien"));
@@ -326,5 +327,23 @@ class EmpfehlungsalgorithmusTest {
         assertEquals(10, vorschlaegeIds.size());
         assertTrue(vorschlaegeIds.contains(ES_ID));
         assertFalse(vorschlaegeIds.contains(HARRY_POTTER_ID));
+    }
+
+    @Test
+    void begrenztBuecherDesselbenAutorsProRunde() {
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(es, shining, carrie, revival, cujo, christine, friedhofDerKuscheltiere,   // 7 Bücher von Stephen King
+                        hobbit, hungerGames, wennSieWuesste, harryPotter),
+                new Verlauf(List.of()),
+                Set.of(HORROR),    // Bücher von Stephen King sollten am besten passen
+                Set.of(),
+                Set.of(),
+                1);
+
+        List<Long> vorschlaegeIds = getVorschlaegeIds(algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter));
+        Set<Long> kingBuecher = Set.of(ES_ID, SHINING_ID, CARRIE_ID, REVIVAL_ID, CUJO_ID, CHRISTINE_ID, FRIEDHOF_DER_KUSCHELTIERE_ID);
+
+        int kingInDenErstenSechs = (int) vorschlaegeIds.subList(0, 6).stream().filter(kingBuecher::contains).count();
+        assertEquals(2, kingInDenErstenSechs);
     }
 }

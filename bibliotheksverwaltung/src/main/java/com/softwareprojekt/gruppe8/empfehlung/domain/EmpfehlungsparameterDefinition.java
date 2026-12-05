@@ -16,7 +16,8 @@ public enum EmpfehlungsparameterDefinition {
     BONUS_NEU(0.0, 1.0, 0.01, 0.2, "Bonus für noch nie gezeigt Bücher."),
     ABZUG_UEBERSPRUNGENE(0.0, 1.0, 0.01, 0.1, "Abzug für bereits gezeigte, nicht bewertete Bücher."),
     ABZUG_GELIKED(0.0, 1.0, 0.01, 0.5, "Abzug für bereits gelikte Bücher."),
-    HALBWERTSZEIT_BEWERTUNG(20.0, 500.0, 10.0, 100.0, "Anzahl Karten, nach denen eine Bewertung nur noch halb so stark zählt.");
+    HALBWERTSZEIT_BEWERTUNG(20.0, 500.0, 10.0, 100.0, "Anzahl Karten, nach denen eine Bewertung nur noch halb so stark zählt."),
+    MAX_BUECHER_PRO_AUTOR(1.0, 5.0, 1.0, 3.0, "Höchstanzahl an Büchern desselben Autors pro 10 Karten.");
 
     private final double minimum;
     private final double maximum;
