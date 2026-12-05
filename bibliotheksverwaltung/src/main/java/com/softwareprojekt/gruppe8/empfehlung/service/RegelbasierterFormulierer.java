@@ -8,7 +8,7 @@ public class RegelbasierterFormulierer implements BegruendungsFormulierer {
     @Override
     public String formuliere(Begruendung begruendung) {
         return switch (begruendung.art()) {
-            case ENTDECKUNG -> "Mal was Neues: Werke dieses Autors und aus diesem Genre kennst du noch nicht";
+            case ENTDECKUNG -> "Dieses Buch ist eine Entdeckung für dich: Werke dieses Autors und aus diesem Genre kennst du noch nicht";
             case BEREITS_GEMOCHT -> "Dieses Buch hat dir schon gefallen.";
             case GEFOLGTER_AUTOR -> "Dieses Buch könnte dir gefallen, da du " + begruendung.bezug() + " folgst.";
             case GEMOCHTER_AUTOR -> "Dir hat schon ein Buch von " + begruendung.bezug() + " gefallen.";

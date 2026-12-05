@@ -124,6 +124,11 @@ public class Empfehlungskarte extends Div {
         aktualisiereFeedbackButtons();
     }
 
+    public void setzeGespeichert(boolean istGespeichert) {
+        this.istGespeichert = istGespeichert;
+        aktualisiereFeedbackButtons();
+    }
+
     private void feedbackKlick(Feedback geklickt) {
         aktuellesFeedback = naechstesFeedback(aktuellesFeedback, geklickt);
         aktualisiereFeedbackButtons();
