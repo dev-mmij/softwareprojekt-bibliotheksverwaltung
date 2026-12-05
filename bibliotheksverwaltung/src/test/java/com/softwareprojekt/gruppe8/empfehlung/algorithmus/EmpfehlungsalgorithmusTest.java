@@ -67,6 +67,7 @@ class EmpfehlungsalgorithmusTest {
         parameter.put(EmpfehlungsparameterDefinition.ABZUG_GELIKED, 0.5);
         parameter.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, Double.POSITIVE_INFINITY); //Nicht-Beachten der Halbswertszeit bei den Tests
         parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR, 2.0);
+        parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_GENRE, 4.0);
 
         hobbit = new BuchInfo(HOBBIT_ID, "Der Hobbit", Map.of(FANTASY, "Fantasy", ABENTEUER, "Abenteuer"),
                 Map.of(TOLKIEN, "Tolkien"));
@@ -345,5 +346,21 @@ class EmpfehlungsalgorithmusTest {
 
         int kingInDenErstenSechs = (int) vorschlaegeIds.subList(0, 6).stream().filter(kingBuecher::contains).count();
         assertEquals(2, kingInDenErstenSechs);
+    }
+
+    @Test
+    void begrenztBuecherDesselbenGenresProRunde() {
+        parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_GENRE, 1.0);
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(es, shining, carrie, wennSieWuesste),
+                new Verlauf(List.of()),
+                Set.of(HORROR),
+                Set.of(),
+                Set.of(),
+                1);
+
+        List<Vorschlag> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter);
+
+        assertEquals(WENN_SIE_WUESSTE_ID, vorschlaege.get(1).buchId());
     }
 }

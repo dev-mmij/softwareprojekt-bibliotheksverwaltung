@@ -10,14 +10,15 @@ public enum EmpfehlungsparameterDefinition {
     GEWICHT_MIN(-1.0, 0.0, 0.01, -1.0, "Untere Grenze eines Interessenwerts."),
     GEWICHT_MAX(0.5, 1.0, 0.01, 1.0, "Obere Grenze eines Interessenwerts."),
     ANTEIL_AUTOR(0.0, 1.0, 0.01, 0.5, "Wie stark die Autoren in die Empfehlungen zählen."),
-    ZUFALL_MAX(0.0, 0.5, 0.01, 0.15, "Größter Zufallsanteil im Punktewert."),
+    ZUFALL_MAX(0.0, 0.5, 0.01, 0.2, "Größter Zufallsanteil im Punktewert."),
     ENTDECKUNGSPLAETZE(0, 5, 1.0, 2.0, "Entdeckungskarten pro 10 Karten."),
     MINDESTABSTAND_WIEDERHOLUNG(20, 50, 1.0, 20.0, "Anzahl Karten, nach denen ein Buch frühestens wiederkommt."),
     BONUS_NEU(0.0, 1.0, 0.01, 0.2, "Bonus für noch nie gezeigt Bücher."),
     ABZUG_UEBERSPRUNGENE(0.0, 1.0, 0.01, 0.1, "Abzug für bereits gezeigte, nicht bewertete Bücher."),
     ABZUG_GELIKED(0.0, 1.0, 0.01, 0.5, "Abzug für bereits gelikte Bücher."),
     HALBWERTSZEIT_BEWERTUNG(20.0, 500.0, 10.0, 100.0, "Anzahl Karten, nach denen eine Bewertung nur noch halb so stark zählt."),
-    MAX_BUECHER_PRO_AUTOR(1.0, 5.0, 1.0, 3.0, "Höchstanzahl an Büchern desselben Autors pro 10 Karten.");
+    MAX_BUECHER_PRO_AUTOR(1.0, 5.0, 1.0, 3.0, "Höchstanzahl an Büchern desselben Autors pro 10 Karten."),
+    MAX_BUECHER_PRO_GENRE(1.0, 10.0, 1.0, 3.0, "Höchstanzahl an Büchern desselben Genres pro 10 Karten.");
 
     private final double minimum;
     private final double maximum;

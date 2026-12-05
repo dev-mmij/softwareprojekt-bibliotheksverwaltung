@@ -142,12 +142,11 @@ public class Empfehlungsalgorithmus {
     /**
      * Stellt aus den Kandidaten eine Empfehlungsrunde zusammen.
      * Normale Plätze erhalten den Kandidaten mit dem höchsten verbleibenden Score, dessen Autoren in dieser Runde
-     * noch nicht {@code EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR} Bücher haben. Haben alle
-     * verbleibenden Kandidaten diese Grenze bereits erreich, wird der beste verbleibende Kandidat gewählt.
-     * Auf Entdeckungsplätzen wird stattdessen der beste neue Kandidat gewählt, dessen Genres und
-     * Autoren dem Benutzer noch unbekannt sind.
-     * Gibt es keinen solchen, wird der Platz normal besetzt.
-     * Jeder Vorschlag erhält eine Begründung.
+     * noch nicht {@code MAX_BUECHER_PRO_AUTOR} Mal und dessen stärkstes Genre noch nicht
+     * {@code MAX_BUECHER_PRO_GENRE} Mal vorkommen. Halten alle verbleibenden Kandidaten diese Grenzen nicht ein,
+     * wird der beste verbleibende Kandidat gewählt. Auf Entdeckungsplätzen wird stattdessen der beste neue Kandidat
+     * gewählt, dessen Genres und Autoren dem Benutzer noch unbekannt sind. Gibt es keinen solchen, wird der Platz
+     * normal besetzt. Jeder Vorschlag erhält eine Begründung.
      *
      * @param kandidaten       Kandidaten mit Klasse und Score
      * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
@@ -162,8 +161,10 @@ public class Empfehlungsalgorithmus {
                 .collect(Collectors.toCollection(ArrayList::new));
         List<Integer> explorationspositionen = berechneEntdeckungsplaetze(parameter.get(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE).intValue());
         BegruendungsErmittlung begruendungsErmittlung = new BegruendungsErmittlung(interessenprofil, input, parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR));
-        Map<Long, Integer> anzahlProAutor = new HashMap<>();
-        int maxProAutor = parameter.get(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR).intValue();
+        Diversifizierer diversifizierer = new Diversifizierer(
+                parameter.get(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR).intValue(),
+                parameter.get(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_GENRE).intValue(),
+                interessenprofil);
 
         for (int platz = 1; platz <= KARTEN_PRO_RUNDE && !sortierteKandidaten.isEmpty(); platz++) {
             Kandidat kandidat = null;
@@ -172,11 +173,9 @@ public class Empfehlungsalgorithmus {
             }
             boolean istExploration = kandidat != null;
             if (kandidat == null) {
-                kandidat = liefereErstenErlaubtenKandidat(sortierteKandidaten, anzahlProAutor, maxProAutor);
+                kandidat = liefereErstenErlaubtenKandidat(sortierteKandidaten, diversifizierer);
             }
-            for (Long autorId : kandidat.buch().autoren().keySet()) {
-                anzahlProAutor.put(autorId, anzahlProAutor.getOrDefault(autorId, 0) + 1);
-            }
+            diversifizierer.registriere(kandidat);
             Begruendung begruendung = begruendungsErmittlung.bestimme(kandidat, istExploration);
             Vorschlag vorschlag = new Vorschlag(kandidat.buch().id(), naechstePosition + platz - 1,
                     kandidat.empfehlungScore(), begruendung, istExploration);
@@ -225,21 +224,16 @@ public class Empfehlungsalgorithmus {
     }
 
     /**
-     * Sucht den besten Kandidaten, dessen Autoren in dieser Runde noch nicht die Höchstanzahl erreicht haben,
+     * Sucht den besten Kandidaten, dessen Autoren und Genres in dieser Runde noch nicht die Höchstanzahl erreicht haben,
      * und entfernt ihn aus der Liste der Kandidaten.
      * Gibt es keinen solchen Kandidaten, wird der beste verbleibende Kandidat genommen.
      *
      * @param kandidaten     nach Score absteigend sortierte Kandidaten. Der gefundene Kandidat wird daraus entfernt
-     * @param anzahlProAutor bisherige Anzahl an Büchern je Autor in dieser Runde
-     * @param maxProAutor    erlaubte Höchstanzahl an Büchern je Autor und Runde
+     * @param diversifizierer zählt die bisherige Runde und prüft die Höchstgrenzen
      * @return der gewählte Kandidat
      */
-    private Kandidat liefereErstenErlaubtenKandidat(List<Kandidat> kandidaten, Map<Long, Integer> anzahlProAutor, int maxProAutor) {
-        Kandidat erlaubterKandidat = kandidaten.stream()
-                .filter(kandidat -> kandidat.buch().autoren().keySet().stream()
-                        .allMatch(autorId -> anzahlProAutor.getOrDefault(autorId, 0) < maxProAutor))
-                .findFirst()
-                .orElse(kandidaten.getFirst());
+    private Kandidat liefereErstenErlaubtenKandidat(List<Kandidat> kandidaten, Diversifizierer diversifizierer) {
+        Kandidat erlaubterKandidat = kandidaten.stream().filter(diversifizierer::istErlaubt).findFirst().orElse(kandidaten.getFirst());
         kandidaten.remove(erlaubterKandidat);
         return erlaubterKandidat;
     }
