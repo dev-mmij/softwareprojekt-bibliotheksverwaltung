@@ -5,7 +5,6 @@ import com.softwareprojekt.gruppe8.bibliothek.entity.Wunschlisteneintrag;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.bibliothek.service.WunschlisteService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
-import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
@@ -13,7 +12,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -33,8 +32,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @PageTitle("Meine Wunschliste")
 @Route(value = "wunschliste", layout = MainLayout.class)
@@ -48,7 +45,7 @@ public class WunschlisteView extends VerticalLayout {
     private final BuchService buchService;
     private final AuthenticatedUser authenticatedUser;
 
-    private final Grid<Wunschlisteneintrag> grid = new Grid<>(Wunschlisteneintrag.class, false);
+    private final Div karten = new Div();
     private final Span anzahl = new Span();
     private final Paragraph leerHinweis = new Paragraph(
             "Deine Wunschliste ist leer. Merke dir hier Bücher, die du lesen möchtest, aber noch nicht besitzt.");
@@ -62,12 +59,12 @@ public class WunschlisteView extends VerticalLayout {
         this.buchService = buchService;
         this.authenticatedUser = authenticatedUser;
 
-        setSizeFull();
-        configureGrid();
+        setWidthFull();
+        karten.addClassName("karten-raster");
 
         leerHinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
 
-        add(createKopfzeile(), leerHinweis, grid);
+        add(createKopfzeile(), leerHinweis, karten);
 
         updateList();
     }
@@ -85,42 +82,8 @@ public class WunschlisteView extends VerticalLayout {
         HorizontalLayout kopfzeile = new HorizontalLayout(titel, anzahl, hinzufuegen);
         kopfzeile.setWidthFull();
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
+        kopfzeile.getStyle().set("flex-wrap", "wrap");
         return kopfzeile;
-    }
-
-    private void configureGrid() {
-        grid.setSizeFull();
-
-        grid.addColumn(wunsch -> wunsch.getBuch().getTitel())
-                .setHeader("Titel")
-                .setSortable(true);
-
-        grid.addColumn(wunsch -> wunsch.getBuch().getAutoren().stream()
-                        .map(Autor::getName)
-                        .collect(Collectors.joining(", ")))
-                .setHeader("Autoren");
-
-        grid.addColumn(wunsch -> wunsch.getHinzugefuegtAm().format(DATUM))
-                .setHeader("Hinzugefügt am")
-                .setComparator(Wunschlisteneintrag::getHinzugefuegtAm);
-
-        grid.addComponentColumn(wunsch -> {
-            // wenn man das Buch gekauft oder geschenkt bekommen hat
-            Button uebernehmen = new Button("In Bibliothek übernehmen", VaadinIcon.CHECK.create(),
-                    event -> oeffneUebernehmenDialog(wunsch));
-            uebernehmen.addThemeVariants(ButtonVariant.LUMO_SMALL);
-
-            Button entfernen = new Button(VaadinIcon.TRASH.create(), event -> entfernen(wunsch));
-            entfernen.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_ERROR);
-            entfernen.setAriaLabel("Von der Wunschliste entfernen");
-            entfernen.setTooltipText("Von der Wunschliste entfernen");
-
-            HorizontalLayout aktionen = new HorizontalLayout(uebernehmen, entfernen);
-            aktionen.setAlignItems(FlexComponent.Alignment.CENTER);
-            return aktionen;
-        }).setHeader("").setFlexGrow(0);
-
-        grid.getColumns().forEach(spalte -> spalte.setAutoWidth(true));
     }
 
     //Daten laden
@@ -128,12 +91,33 @@ public class WunschlisteView extends VerticalLayout {
     private void updateList() {
         authenticatedUser.get().ifPresent(user -> {
             List<Wunschlisteneintrag> wunschliste = wunschlisteService.getWunschliste(user);
-            grid.setItems(wunschliste);
-
             anzahl.setText(wunschliste.size() + (wunschliste.size() == 1 ? " Buch" : " Bücher"));
             leerHinweis.setVisible(wunschliste.isEmpty());
-            grid.setVisible(!wunschliste.isEmpty());
+
+            karten.removeAll();
+            for (Wunschlisteneintrag wunsch : wunschliste) {
+                karten.add(erstelleKarte(wunsch));
+            }
         });
+    }
+
+    private BuchKarte erstelleKarte(Wunschlisteneintrag wunsch) {
+        BuchKarte karte = new BuchKarte(wunsch.getBuch());
+        karte.setInfo("Gewünscht seit " + wunsch.getHinzugefuegtAm().format(DATUM));
+
+        // wenn man das Buch gekauft oder geschenkt bekommen hat
+        Button uebernehmen = new Button("Übernehmen", VaadinIcon.CHECK.create(),
+                event -> oeffneUebernehmenDialog(wunsch));
+        uebernehmen.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        uebernehmen.setTooltipText("In Bibliothek übernehmen");
+
+        Button entfernen = new Button(VaadinIcon.TRASH.create(), event -> entfernen(wunsch));
+        entfernen.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_ERROR);
+        entfernen.setAriaLabel("Von der Wunschliste entfernen");
+        entfernen.setTooltipText("Von der Wunschliste entfernen");
+
+        karte.addAktion(uebernehmen, entfernen);
+        return karte;
     }
 
     //Dialog "Buch hinzufuegen"
@@ -141,7 +125,7 @@ public class WunschlisteView extends VerticalLayout {
     private void oeffneHinzufuegenDialog() {
         authenticatedUser.get().ifPresent(user -> {
             // Bücher die schon in der Bibliothek oder auf der Wunschliste stehen nicht anbieten
-            Set<Long> schonVorhanden = bibliothekService.ladeBuchIds(user);
+            Set<Long> schonVorhanden = bibliothekService.ladeBuchIds(user);// lädt nur die IDs statt aller Einträge
 
             List<Buch> verfuegbar = buchService.findAllBuecher().stream()
                     .filter(buch -> !schonVorhanden.contains(buch.getId()))

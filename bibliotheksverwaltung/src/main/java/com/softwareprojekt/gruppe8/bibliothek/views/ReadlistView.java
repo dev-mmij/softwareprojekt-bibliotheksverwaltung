@@ -4,11 +4,10 @@ import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
-import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -26,7 +25,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @PageTitle("Meine Readlist")
 @Route(value = "readlist", layout = MainLayout.class)
@@ -38,7 +36,7 @@ public class ReadlistView extends VerticalLayout {
     private final BibliothekService bibliothekService;
     private final AuthenticatedUser authenticatedUser;
 
-    private final Grid<Bibliothekseintrag> grid = new Grid<>(Bibliothekseintrag.class, false);
+    private final Div karten = new Div();
     private final Span anzahl = new Span();
     private final Paragraph leerHinweis = new Paragraph(
             "Deine Readlist ist leer. Setze in „Meine Bibliothek“ ein Buch auf „Möchte ich lesen“, damit es hier erscheint.");
@@ -50,12 +48,12 @@ public class ReadlistView extends VerticalLayout {
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
 
-        setSizeFull();
-        configureGrid();
+        setWidthFull();
+        karten.addClassName("karten-liste");
 
         leerHinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
 
-        add(createKopfzeile(), leerHinweis, grid);
+        add(createKopfzeile(), leerHinweis, karten);
 
         updateList();
     }
@@ -70,36 +68,6 @@ public class ReadlistView extends VerticalLayout {
         kopfzeile.setWidthFull();
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
         return kopfzeile;
-    }
-
-    private void configureGrid() {
-        grid.setSizeFull();
-
-        grid.addColumn(Bibliothekseintrag::getReadlistPosition)
-                .setHeader("#")
-                .setFlexGrow(0);
-
-        grid.addColumn(eintrag -> eintrag.getBuch().getTitel())
-                .setHeader("Titel");
-
-        grid.addColumn(eintrag -> eintrag.getBuch().getAutoren().stream()
-                        .map(Autor::getName)
-                        .collect(Collectors.joining(", ")))
-                .setHeader("Autoren");
-
-        grid.addColumn(eintrag -> eintrag.getBuch().getSeitenzahl() != null
-                        ? String.valueOf(eintrag.getBuch().getSeitenzahl())
-                        : "–")
-                .setHeader("Seiten");
-
-        grid.addColumn(eintrag -> eintrag.getHinzugefuegtAm().format(DATUM))
-                .setHeader("Hinzugefügt am");
-
-        grid.addComponentColumn(this::createAktionen)
-                .setHeader("")
-                .setFlexGrow(0);
-
-        grid.getColumns().forEach(spalte -> spalte.setAutoWidth(true));
     }
 
     private HorizontalLayout createAktionen(Bibliothekseintrag eintrag) {
@@ -141,14 +109,29 @@ public class ReadlistView extends VerticalLayout {
 
     private void updateList() {
         authenticatedUser.get().ifPresent(user -> {
+            // erst neu laden, dann Karten bauen, weil createAktionen readlist.size() braucht
             readlist = bibliothekService.getReadlist(user);
-            grid.setItems(readlist);
-
             anzahl.setText(readlist.size() + (readlist.size() == 1 ? " Buch" : " Bücher"));
-            // wenn die Liste leer ist den Hinweis zeigen statt einer leeren Tabelle
             leerHinweis.setVisible(readlist.isEmpty());
-            grid.setVisible(!readlist.isEmpty());
+
+            karten.removeAll();
+            for (Bibliothekseintrag eintrag : readlist) {
+                karten.add(erstelleKarte(eintrag));
+            }
         });
+    }
+
+    private BuchKarte erstelleKarte(Bibliothekseintrag eintrag) {
+        BuchKarte karte = new BuchKarte(eintrag.getBuch());
+        karte.zeigePosition(eintrag.getReadlistPosition());
+
+        Integer seiten = eintrag.getBuch().getSeitenzahl();
+        String seitenText = seiten != null ? seiten + " Seiten" : "Seitenzahl unbekannt";
+        karte.setInfo(seitenText + " · hinzugefügt am " + eintrag.getHinzugefuegtAm().format(DATUM));
+
+        // Pfeile, Lesen beginnen und Entfernen kommen aus createAktionen
+        karte.addAktion(createAktionen(eintrag));
+        return karte;
     }
 
     //Aktionen

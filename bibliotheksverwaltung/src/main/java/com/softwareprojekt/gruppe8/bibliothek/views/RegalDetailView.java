@@ -5,13 +5,13 @@ import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.bibliothek.service.RegalService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
-import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 
 @PageTitle("Regal")
 @Route(value = "regale/:regalId", layout = MainLayout.class)
+@StyleSheet("styles/bibliothek/bibliothek.css") // eigene Seite und kein Tab, braucht die CSS-Datei deshalb selbst
 @PermitAll
 public class RegalDetailView extends VerticalLayout implements BeforeEnterObserver {
 
@@ -40,7 +41,7 @@ public class RegalDetailView extends VerticalLayout implements BeforeEnterObserv
 
     private final H2 titel = new H2();
     private final Paragraph beschreibung = new Paragraph();
-    private final Grid<Bibliothekseintrag> grid = new Grid<>(Bibliothekseintrag.class, false);
+    private final Div karten = new Div();
 
     private Long regalId;
     private List<Bibliothekseintrag> eintraegeImRegal = new ArrayList<>();
@@ -52,8 +53,9 @@ public class RegalDetailView extends VerticalLayout implements BeforeEnterObserv
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
 
-        setSizeFull();
-        configureGrid();
+        setWidthFull();
+        addClassName("bibliothek-seite");
+        karten.addClassName("karten-raster");
 
         Button zurueck = new Button("Zurück zu den Regalen", VaadinIcon.ARROW_LEFT.create(),
                 event -> getUI().ifPresent(ui -> ui.navigate("meine-bibliothek", QueryParameters.of("tab", "regale"))));
@@ -61,7 +63,7 @@ public class RegalDetailView extends VerticalLayout implements BeforeEnterObserv
 
         beschreibung.getStyle().set("color", "var(--readly-text-sekundaer)");
 
-        add(zurueck, createKopfzeile(), beschreibung, grid);
+        add(zurueck, createKopfzeile(), beschreibung, karten);
     }
 
     //Wird beim Aufruf der Seite ausgeführt
@@ -89,36 +91,8 @@ public class RegalDetailView extends VerticalLayout implements BeforeEnterObserv
         HorizontalLayout kopfzeile = new HorizontalLayout(titel, hinzufuegen);
         kopfzeile.setWidthFull();
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
+        kopfzeile.getStyle().set("flex-wrap", "wrap");
         return kopfzeile;
-    }
-
-    private void configureGrid() {
-        grid.setSizeFull();
-
-        grid.addColumn(eintrag -> eintrag.getBuch().getTitel())
-                .setHeader("Titel")
-                .setSortable(true);
-
-        grid.addColumn(eintrag -> eintrag.getBuch().getAutoren().stream()
-                        .map(Autor::getName)
-                        .collect(Collectors.joining(", ")))
-                .setHeader("Autoren");
-
-        grid.addColumn(eintrag -> eintrag.getLesestatus() != null
-                        ? eintrag.getLesestatus().getAnzeigename()
-                        : "–")
-                .setHeader("Lesestatus")
-                .setSortable(true);
-
-        grid.addComponentColumn(eintrag -> {
-            Button herausnehmen = new Button(VaadinIcon.CLOSE_SMALL.create(), event -> ausRegalEntfernen(eintrag));
-            herausnehmen.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_ERROR);
-            herausnehmen.setAriaLabel("Aus Regal entfernen");
-            herausnehmen.setTooltipText("Aus Regal entfernen");
-            return herausnehmen;
-        }).setHeader("").setFlexGrow(0);
-
-        grid.getColumns().forEach(spalte -> spalte.setAutoWidth(true));
     }
 
     //Daten laden
@@ -136,8 +110,24 @@ public class RegalDetailView extends VerticalLayout implements BeforeEnterObserv
             eintraegeImRegal = regal.getEintraege().stream()
                     .sorted(Comparator.comparing((Bibliothekseintrag e) -> e.getBuch().getTitel()))
                     .toList();
-            grid.setItems(eintraegeImRegal);
+            karten.removeAll();
+            for (Bibliothekseintrag eintrag : eintraegeImRegal) {
+                karten.add(erstelleKarte(eintrag));
+            }
         });
+    }
+
+    private BuchKarte erstelleKarte(Bibliothekseintrag eintrag) {
+        BuchKarte karte = new BuchKarte(eintrag.getBuch());
+        karte.zeigeStatus(eintrag.getLesestatus());
+
+        Button herausnehmen = new Button(VaadinIcon.CLOSE_SMALL.create(), event -> ausRegalEntfernen(eintrag));
+        herausnehmen.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_ERROR);
+        herausnehmen.setAriaLabel("Aus Regal entfernen");
+        herausnehmen.setTooltipText("Aus Regal entfernen");
+        karte.addAktion(herausnehmen);
+
+        return karte;
     }
 
     //Bücher herausnehmen

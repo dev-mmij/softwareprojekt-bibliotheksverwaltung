@@ -2,18 +2,22 @@ package com.softwareprojekt.gruppe8.bibliothek.views;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
+import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.service.RegalService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
-import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
+import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -26,14 +30,11 @@ import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
-import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
-import com.softwareprojekt.gruppe8.bibliothek.service.RegalService;
-import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.vaadin.flow.component.checkbox.CheckboxGroup;
-import com.vaadin.flow.component.html.Paragraph;
-import java.util.Set;
+
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @PageTitle("Meine Bibliothek")
@@ -49,8 +50,12 @@ public class BibliothekView extends VerticalLayout {
     private final AuthenticatedUser authenticatedUser;
     private final RegalService regalService;
 
-    private final Grid<Bibliothekseintrag> grid = new Grid<>(Bibliothekseintrag.class, false);
+    private final Div karten = new Div();
     private final Span anzahl = new Span();
+    private final Select<Sortierung> sortierung = new Select<>();
+
+    // die zuletzt geladenen Einträge, damit man ohne neue Datenbankabfrage umsortieren kann
+    private List<Bibliothekseintrag> eintraege = List.of();
 
     public BibliothekView(BibliothekService bibliothekService,
                           BuchService buchService,
@@ -60,9 +65,9 @@ public class BibliothekView extends VerticalLayout {
         this.buchService = buchService;
         this.regalService = regalService;
         this.authenticatedUser = authenticatedUser;
-        setSizeFull();
-        configureGrid();
-        add(createKopfzeile(), grid);
+        setWidthFull();
+        karten.addClassName("karten-raster");
+        add(createKopfzeile(), karten);
         updateList();
     }
 
@@ -70,43 +75,54 @@ public class BibliothekView extends VerticalLayout {
         H2 titel = new H2("Alle Bücher");
         anzahl.getStyle().set("color", "var(--readly-text-sekundaer)");
 
+        sortierung.setItems(Sortierung.values());
+        sortierung.setItemLabelGenerator(Sortierung::getAnzeigename);
+        sortierung.setValue(Sortierung.NEUESTE);
+        sortierung.setWidth("12rem");
+        // bei neuer Auswahl nur neu sortieren, nicht neu aus der Datenbank laden
+        sortierung.addValueChangeListener(event -> zeigeKarten());
+        // schiebt Auswahlfeld und Button nach rechts
+        sortierung.getStyle().set("margin-left", "auto");
+
         Button hinzufuegen = new Button("Buch hinzufügen", VaadinIcon.PLUS.create());
         hinzufuegen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         hinzufuegen.addClickListener(event -> oeffneHinzufuegenDialog());
-        hinzufuegen.getStyle().set("margin-left", "auto");
 
-        HorizontalLayout kopfzeile = new HorizontalLayout(titel, anzahl,hinzufuegen);
+        HorizontalLayout kopfzeile = new HorizontalLayout(titel, anzahl, sortierung, hinzufuegen);
         kopfzeile.setWidthFull();
         kopfzeile.setAlignItems(FlexComponent.Alignment.CENTER);
+        kopfzeile.getStyle().set("flex-wrap", "wrap");
         return kopfzeile;
     }
-
-    private void configureGrid() {
-        grid.setSizeFull();
-        grid.addColumn(eintrag -> eintrag.getBuch().getTitel()).setHeader("Titel").setSortable(true);
-        grid.addColumn(eintrag -> eintrag.getBuch().getAutoren().stream().map(Autor::getName)
-                .collect(Collectors.joining(", "))).setHeader("Autoren");
-        grid.addColumn(eintrag -> eintrag.getLesestatus() != null ? eintrag.getLesestatus()
-                // Bücher ohne Status bekommen einen Strich
-                .getAnzeigename() : "-").setHeader("Lesestatus").setSortable(true);
-        grid.addColumn(eintrag -> eintrag.getHinzugefuegtAm().format(DATUM)).setHeader("Hinzugefügt am")
-                .setComparator(Bibliothekseintrag::getHinzugefuegtAm);
-        grid.addComponentColumn(eintrag -> {
-            Button verwalten = new Button(VaadinIcon.EDIT.create(), event -> oeffneVerwaltenDialog(eintrag));
-            verwalten.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
-            verwalten.setAriaLabel("Buch verwalten");
-            verwalten.setTooltipText("Buch verwalten");
-            return verwalten;
-        }).setHeader("").setFlexGrow(0);
-        grid.getColumns().forEach(spalte -> spalte.setAutoWidth(true));
-    }
-
+    // lädt aus der Datenbank, z.B. nach Hinzufügen oder Speichern
     private void updateList() {
         authenticatedUser.get().ifPresent(user -> {
-            List<Bibliothekseintrag> eintraege = bibliothekService.getBibliothek(user);
-            grid.setItems(eintraege);
-            anzahl.setText(eintraege.size() + " Bücher");
+            eintraege = bibliothekService.getBibliothek(user);
+            anzahl.setText(eintraege.size() + (eintraege.size() == 1 ? " Buch" : " Bücher"));
+            zeigeKarten();
         });
+    }
+
+    // zeigt die geladenen Einträge in der gewählten Reihenfolge an, ohne neue Datenbankabfrage
+    private void zeigeKarten() {
+        karten.removeAll();
+        eintraege.stream()
+                .sorted(vergleicher(sortierung.getValue()))
+                .forEach(eintrag -> karten.add(erstelleKarte(eintrag)));
+    }
+    // baut die Karte für einen Eintrag, Status und Buttons kommen von hier
+    private BuchKarte erstelleKarte(Bibliothekseintrag eintrag) {
+        BuchKarte karte = new BuchKarte(eintrag.getBuch());
+        karte.zeigeStatus(eintrag.getLesestatus());
+        karte.setInfo("Hinzugefügt am " + eintrag.getHinzugefuegtAm().format(DATUM));
+
+        Button verwalten = new Button(VaadinIcon.EDIT.create(), event -> oeffneVerwaltenDialog(eintrag));
+        verwalten.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+        verwalten.setAriaLabel("Buch verwalten");
+        verwalten.setTooltipText("Buch verwalten");
+        karte.addAktion(verwalten);
+
+        return karte;
     }
 
     private void oeffneHinzufuegenDialog() {
@@ -114,6 +130,7 @@ public class BibliothekView extends VerticalLayout {
         dialog.setHeaderTitle("Buch zur Bibliothek hinzufügen");
 
         // Bücher die schon in der Bibliothek sind gar nicht erst anbieten
+        // map/orElse: wenn eingeloggt die IDs laden, sonst eine leere Menge
         Set<Long> schonInBibliothek = authenticatedUser.get()
                 .map(bibliothekService::ladeBuchIdsInBibliothek)
                 .orElse(Set.of());
@@ -151,7 +168,7 @@ public class BibliothekView extends VerticalLayout {
         Button abbrechen = new Button("Abbrechen", event -> dialog.close());
 
         Button speichern = new Button("Hinzufügen", event -> {
-            if (!binder.validate().isOk()) {
+            if (!binder.validate().isOk()) { // prüft das Pflichtfeld, Fehler wird rot am Feld angezeigt
                 return;
             }
             Buch buch = formular.getBuch();
@@ -198,8 +215,8 @@ public class BibliothekView extends VerticalLayout {
         CheckboxGroup<Regal> regalAuswahl = new CheckboxGroup<>("In Regalen");
         regalAuswahl.setItems(alleRegale);
         regalAuswahl.setItemLabelGenerator(Regal::getName);
+        // die Regale vorher anhaken in denen das Buch schon steht (Vergleich über die ID)
         regalAuswahl.setValue(alleRegale.stream().filter(regal -> regal.getEintraege().stream()
-                // die Regale vorher anhaken in denen das Buch schon steht (Vergleich über die ID)
                 .anyMatch(e -> e.getId().equals(eintrag.getId()))).collect(Collectors.toSet()));
         VerticalLayout inhalt = new VerticalLayout(buchTitel, statusAuswahl);
         inhalt.setPadding(false);
@@ -262,5 +279,34 @@ public class BibliothekView extends VerticalLayout {
         bestaetigen.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_ERROR);
         abfrage.getFooter().add(abbrechen, bestaetigen);
         abfrage.open();
+    }
+
+    // Möglichkeiten zum Sortieren der Karten
+    private enum Sortierung {
+        NEUESTE("Neueste zuerst"),
+        AELTESTE("Älteste zuerst"),
+        TITEL("Titel A–Z"),
+        STATUS("Lesestatus");
+
+        private final String anzeigename;
+
+        Sortierung(String anzeigename) {
+            this.anzeigename = anzeigename;
+        }
+
+        public String getAnzeigename() {
+            return anzeigename;
+        }
+    }
+
+    // passende Sortier-Regel zur Auswahl
+    private Comparator<Bibliothekseintrag> vergleicher(Sortierung auswahl) {
+        return switch (auswahl) {
+            case NEUESTE -> Comparator.comparing(Bibliothekseintrag::getHinzugefuegtAm).reversed(); // reversed() = Reihenfolge umdrehen, neueste zuerst
+            case AELTESTE -> Comparator.comparing(Bibliothekseintrag::getHinzugefuegtAm);
+            case TITEL -> Comparator.comparing((Bibliothekseintrag e) -> e.getBuch().getTitel(), String.CASE_INSENSITIVE_ORDER); // Groß- und Kleinschreibung egal
+            case STATUS -> Comparator.comparing(Bibliothekseintrag::getLesestatus, // nullsLast = Bücher ohne Status ans Ende, sonst Fehler bei null
+                    Comparator.nullsLast(Comparator.naturalOrder()));
+        };
     }
 }
