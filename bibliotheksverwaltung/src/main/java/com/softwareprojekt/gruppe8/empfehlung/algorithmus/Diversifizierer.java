@@ -20,7 +20,7 @@ public class Diversifizierer {
     /**
      * Erzeugt einen Diversifizierer für eine neue Empfehlungsrunde.
      *
-     * @param maxProAutor      Höchstanzahl der Bücher desselben Autors pro Runde
+     * @param maxProAutor      Höchstanzahl an Bücher desselben Autors pro Runde
      * @param maxProGenre      Höchstanzahl an Büchern desselben Genres pro Runde
      * @param interessenprofil Interessenprofil des Benutzers, um das stärkste Genre eines Buches zu bestimmen
      */
@@ -34,7 +34,7 @@ public class Diversifizierer {
 
     /**
      * Prüft, ob ein Kandidat noch als Vorschlag in eine Empfehlung aufgenommen werden darf. Das ist der Fall, wenn
-     * keiner seiner Autoren und sein stärkstes Genre die jeweilige Höchstgrenze noch nicht erreicht haben.
+     * weder einer seiner Autoren noch sein stärkstes Genre die jeweilige Höchstgrenze bereits erreicht haben.
      *
      * @param kandidat zu prüfender Kandidat
      * @return {@code true}, wenn der Kandidat beide Grenzen einhält
