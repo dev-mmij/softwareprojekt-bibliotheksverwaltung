@@ -23,9 +23,7 @@ import com.softwareprojekt.gruppe8.tagebuch.service.LesestatistikService;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
-import org.springframework.security.access.AccessDeniedException;
 
-import java.util.List;
 
 @Route(value = "tagebuch", layout = MainLayout.class)
 @Menu(title = "Mein Lesetagebuch", order = 210)
@@ -72,8 +70,16 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         tabs.addSelectedChangeListener(event -> ladeAktivenTab());
         inhalt.setWidthFull();
         inhalt.setPadding(false);
-        seitenContainer.add(titel, beschreibung, tabs, inhalt);
-        ladeAktivenTab();
+        // Zeigt die Überschrift mit Beschreibung links am Seitenanfang.
+        VerticalLayout kopf = new VerticalLayout(titel, beschreibung);
+        kopf.setWidthFull();
+        kopf.setPadding(true);
+        kopf.setSpacing(true);
+        kopf.setAlignItems(Alignment.START);
+        kopf.getStyle().set("padding-bottom", "0").set("text-align", "left")
+                .set("box-sizing", "border-box");
+        addComponentAtIndex(0, kopf);
+        seitenContainer.add(tabs, inhalt);
     }
 
     // Lädt die persönlichen Daten bei jeder Navigation erneut.
@@ -88,16 +94,19 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         buchListe.removeAll();
         heuteGesamt.setText("—");
         aktiveBuecher.setText("—");
-        if (authenticatedUser.get().isEmpty()) return;
+        User benutzer = authenticatedUser.get().orElse(null);
+        if (benutzer == null) return;
         if (statistikTab.isSelected()) {
-            inhalt.add(new LesestatistikView(lesestatistikService, authenticatedUser));
+            LesestatistikView statistik = new LesestatistikView(lesestatistikService, authenticatedUser);
+            statistik.ladeStatistik();
+            inhalt.add(statistik);
         } else {
-            zeigeTagebuch();
+            zeigeTagebuch(benutzer);
         }
     }
 
     // Erstellt die Übersicht des Lesetagebuchs.
-    private void zeigeTagebuch() {
+    private void zeigeTagebuch(User benutzer) {
         H2 bereichTitel = new H2("Aktuell lese ich");
         bereichTitel.getStyle()
                 .set("font-family", "var(--readly-schrift-ueberschrift)");
@@ -113,20 +122,11 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         konfiguriereKennzahlen(statistik);
 
         inhalt.add(bereichTitel, buchListe, statistik);
-        ladeTagebuch();
+        ladeTagebuch(benutzer);
     }
-
-    // Ermittelt den angemeldeten Benutzer.
-    private User ermittleBenutzer() {
-        return authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException(
-                        "Bitte melde dich zuerst an."));
-    }
-
 
     // Lädt aktive Bücher und die Tagesstatistik.
-    private void ladeTagebuch() {
-        User benutzer = ermittleBenutzer();
+    private void ladeTagebuch(User benutzer) {
         Long benutzerId = benutzer.getId();
         if (benutzerId == null) {
             throw new IllegalStateException("Keine gültige Benutzer-ID vorhanden.");
@@ -135,24 +135,22 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         buchListe.removeAll();
 
         // Nur Bücher mit dem Status LESE_ICH_GERADE anzeigen
-        List<Bibliothekseintrag> aktuelleBuecher = tagebuchService.findeAktuelleBuecher(benutzerId);
+        var uebersicht = tagebuchService.ladeUebersicht(benutzerId);
 
         int anzahl = 0;
-        for (Bibliothekseintrag eintrag : aktuelleBuecher) {
+        for (Bibliothekseintrag eintrag : uebersicht.buecher()) {
             Buch buch = eintrag.getBuch();
             if (buch == null || buch.getId() == null) {
                 continue;
             }
 
-            int geleseneSeiten = tagebuchService
-                    .berechneGesamtseitenFuerBuch(benutzerId, buch.getId());
+            int geleseneSeiten = uebersicht.seitenProBuch().getOrDefault(buch.getId(), 0);
             buchListe.add(erstelleBuchKarte(buch, geleseneSeiten));
             anzahl++;
         }
 
         aktiveBuecher.setText(String.valueOf(anzahl));
-        heuteGesamt.setText(String.valueOf(
-                tagebuchService.berechneTagesseiten(benutzerId)));
+        heuteGesamt.setText(String.valueOf(uebersicht.heuteGesamt()));
 
         if (anzahl == 0) {
             buchListe.add(new Paragraph(

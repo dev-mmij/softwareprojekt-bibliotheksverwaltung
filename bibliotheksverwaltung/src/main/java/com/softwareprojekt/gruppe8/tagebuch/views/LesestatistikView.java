@@ -45,7 +45,6 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
         inhalt.setWidthFull();
         inhalt.setPadding(false);
         seitenContainer.add(inhalt);
-        ladeStatistik();
     }
 
     // Aktualisiert die Statistik bei jeder Navigation.
@@ -55,7 +54,7 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
     }
 
     // Lädt und zeigt die persönliche Lesestatistik
-    private void ladeStatistik() {
+    void ladeStatistik() {
         inhalt.removeAll();
         User benutzer = authenticatedUser.get().orElse(null);
         if (benutzer == null || benutzer.getId() == null) {
@@ -64,7 +63,13 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
         }
 
         try {
-            Lesestatistik statistik = lesestatistikService.berechneStatistik(benutzer);
+            // Verhindert eine ungültige Monatsauswahl beim Jahreswechsel.
+            Month aktuellerMonat = java.time.LocalDate.now().getMonth();
+            if (ausgewaehlterMonat.getValue() > aktuellerMonat.getValue()) {
+                ausgewaehlterMonat = aktuellerMonat;
+            }
+            Lesestatistik statistik = lesestatistikService.berechneStatistik(
+                    benutzer, monatsansicht ? ausgewaehlterMonat : null);
             inhalt.add(erstelleUebersicht(statistik));
             inhalt.add(erstelleKennzahlen(statistik));
             inhalt.add(erstelleLeseserie(statistik));
@@ -162,10 +167,12 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
     // Erstellt die monatlichen Kennzahlen
     private HorizontalLayout erstelleKennzahlen(Lesestatistik s) {
         HorizontalLayout zeile = new HorizontalLayout();
-        zeile.add(erstelleKennzahl("Gelesen diesen Monat", s.gelesenImMonat() + " Bücher"),
-                erstelleKennzahl("Seiten diesen Monat", s.seitenImMonat() + " Seiten"),
-                erstelleKennzahl("Ø Seiten pro Kalendertag", String.format(Locale.GERMAN, "%.1f", s.seitenProKalendertag())),
-                erstelleKennzahl("Ø Seiten pro Lesetag", String.format(Locale.GERMAN, "%.1f", s.seitenProLesetag())));
+        String monat = monatsansicht
+                ? ausgewaehlterMonat.getDisplayName(TextStyle.FULL, Locale.GERMAN)
+                : java.time.LocalDate.now().getMonth().getDisplayName(TextStyle.FULL, Locale.GERMAN);
+        zeile.add(erstelleKennzahl("Gelesen im " + monat, s.gelesenImMonat() + " Bücher"),
+                erstelleKennzahl("Seiten im " + monat, s.seitenImMonat() + " Seiten"),
+                erstelleKennzahl("Ø Seiten pro Kalendertag", String.format(Locale.GERMAN, "%.1f", s.seitenProKalendertag())));
         konfiguriereKennzahlen(zeile);
         return zeile;
     }

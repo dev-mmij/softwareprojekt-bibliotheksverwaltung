@@ -2,7 +2,6 @@
 
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
-import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -34,6 +33,7 @@ import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.Locale;
 
 @Route(value = "tagebuch/buch", layout = MainLayout.class)
@@ -207,7 +207,7 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
     // Verhindert Änderungen aus einer veralteten Benutzeransicht.
     private User pruefeAngezeigtenBenutzer() {
         User benutzer = ermittleBenutzer();
-        if (!java.util.Objects.equals(angezeigterBenutzerId, benutzer.getId())) {
+        if (!Objects.equals(angezeigterBenutzerId, benutzer.getId())) {
             formularZuruecksetzen();
             ladeInhalt();
             throw new AccessDeniedException("Benutzer gewechselt. Bitte wiederhole die Aktion.");
@@ -226,26 +226,40 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
         gelesenButton.setVisible(false);
         gelesenHinweis.setVisible(false);
         User benutzer = ermittleBenutzer();
-        angezeigterBenutzerId = benutzer.getId();
-        Buch buch = ermittleEigenesBuch(benutzer);
+        if (!Objects.equals(angezeigterBenutzerId, benutzer.getId())) {
+            formularZuruecksetzen();
+        }
+        angezeigterBenutzerId = null;
+        buchTitel.setText("");
+        buchAutoren.setText("");
+        buchIsbn.setText("");
+        buchSeiten.setText("");
+        buchcover.setSrc("/images/cover-placeholder.png");
+        buchcover.setAlt("Buchcover");
+        gesamt.setText("—");
+        heute.setText("—");
+        verbleibend.setText("—");
+        fortschrittText.setText("");
+        fortschrittsBalken.getStyle().set("width", "0%");
         Long benutzerId = benutzer.getId();
 
         if (benutzerId == null) {
             throw new AccessDeniedException("Ungültiger Benutzer.");
         }
 
+        var details = tagebuchService.ladeBuchdetails(benutzerId, buchId);
+        Buch buch = details.buch();
+        angezeigterBenutzerId = benutzerId;
         buchTitel.setText(buch.getTitel() == null ? "Ohne Titel" : buch.getTitel());
         buchcover.setAlt("Buchcover: " + buchTitel.getText());
         buchcover.setSrc(buch.getCoverUrl());
 
-        buchAutoren.setText("Autor(en): " + tagebuchService.ermittleAutoren(benutzerId, buchId));
+        buchAutoren.setText("Autor(en): " + details.autoren());
         buchIsbn.setText("ISBN: " + (buch.getIsbn() == null || buch.getIsbn().isBlank()
                 ? "Unbekannt" : buch.getIsbn()));
 
-        int geleseneSeiten = tagebuchService
-                .berechneGesamtseitenFuerBuch(benutzerId, buchId);
-        int heuteGelesen = tagebuchService
-                .berechneTagesseitenFuerBuch(benutzerId, buchId);
+        int geleseneSeiten = details.geleseneSeiten();
+        int heuteGelesen = details.heuteGelesen();
 
         gesamt.setText(geleseneSeiten + " Seiten");
         heute.setText(heuteGelesen + " Seiten");
@@ -263,14 +277,13 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
             fortschrittsBalken.getStyle().set("width", "0%");
         }
 
-        boolean bereitsGelesen = tagebuchService.istBereitsGelesen(benutzerId, buchId);
+        boolean bereitsGelesen = details.bereitsGelesen();
         boolean vollstaendig = tagebuchService.istVollstaendigGelesen(geleseneSeiten, seitenzahl);
         gelesenButton.setVisible(vollstaendig && !bereitsGelesen);
         gelesenHinweis.setVisible(bereitsGelesen);
 
         eintragsListe.removeAll();
-        List<Tagebucheintrag> eintraege =
-                tagebuchService.findeEintraegeFuerBuch(benutzerId, buchId);
+        List<Tagebucheintrag> eintraege = details.eintraege();
 
         if (eintraege.isEmpty()) {
             eintragsListe.add(new Paragraph("Für dieses Buch gibt es noch keine Einträge."));
@@ -380,10 +393,9 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
         dialog.setConfirmText("Löschen");
         dialog.setConfirmButtonTheme("error primary");
         dialog.addConfirmListener(event -> {
-            User benutzer = ermittleBenutzer();
-            ermittleEigenesBuch(benutzer);
-
             try {
+                User benutzer = pruefeAngezeigtenBenutzer();
+                ermittleEigenesBuch(benutzer);
                 tagebuchService.loescheEintrag(eintrag.getId(), benutzer.getId());
                 formularZuruecksetzen();
                 ladeInhalt();

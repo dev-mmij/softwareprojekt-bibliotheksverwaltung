@@ -11,9 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Set;
-import java.util.stream.Collectors;
 import com.softwareprojekt.gruppe8.tagebuch.domain.LeseserieBelohnung;
-import com.softwareprojekt.gruppe8.tagebuch.domain.Tagebucheintrag;
 import com.softwareprojekt.gruppe8.tagebuch.repository.LeseserieBelohnungRepository;
 import com.softwareprojekt.gruppe8.tagebuch.repository.TagebucheintragRepository;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
@@ -167,11 +165,11 @@ public class BelohnungService {
         public int punkte() { return tage * 10; }
     }
     private static final List<Stufe> STUFEN = List.of(
-            new Stufe(3, "Lesestarter", "🌱"),
-            new Stufe(5, "Leseentdecker", "📖"),
+            new Stufe(3, "Starter", "🌱"),
+            new Stufe(5, "Entdecker", "📖"),
             new Stufe(10, "Bücherfreund", "📚"),
             new Stufe(20, "Lesefieber", "🔥"),
-            new Stufe(50, "Leseprofi", "🥉"),
+            new Stufe(50, "Profi", "🥉"),
             new Stufe(100, "Lesemeister", "🥈"),
             new Stufe(150, "Büchermeister", "🥇"),
             new Stufe(200, "Lesestar", "⭐"),
@@ -191,6 +189,51 @@ public class BelohnungService {
             new Stufe(900, "Bücheruniversum", "🌌"),
             new Stufe(950, "Lesetitan", "💫"),
             new Stufe(1000, "Leselegende", "👑"));
+    // Definiert die Meilensteine für die insgesamt gelesenen Seiten.
+    public record SeitenStufe(int seiten, String name, String symbol) {}
+
+    private static final List<SeitenStufe> SEITEN_STUFEN = List.of(
+            new SeitenStufe(5, "Starter", "🌱"),
+            new SeitenStufe(10, "Entdecker", "🔍"),
+            new SeitenStufe(20, "Freund", "📖"),
+            new SeitenStufe(50, "Fuchs", "🦊"),
+            new SeitenStufe(100, "Navigator", "🧭"),
+            new SeitenStufe(300, "Profi", "🥉"),
+            new SeitenStufe(500, "Meister", "🥈"),
+            new SeitenStufe(750, "Star", "⭐"),
+            new SeitenStufe(1000, "Sammler", "📚"),
+            new SeitenStufe(1500, "Champion", "🥇"),
+            new SeitenStufe(3000, "Held", "🏆"),
+            new SeitenStufe(5000, "Magier", "🔮"),
+            new SeitenStufe(7500, "König", "👑"),
+            new SeitenStufe(10000, "Legende", "🌌"));
+
+    // Enthält die Seitenzahl und die dazugehörigen Abzeichenstufen.
+    public record SeitenAbzeichen(long geleseneSeiten, List<SeitenStufe> stufen) {
+        // Prüft, ob die erforderliche Seitenzahl erreicht wurde.
+        public boolean istFreigeschaltet(SeitenStufe stufe) {
+            return geleseneSeiten >= stufe.seiten();
+        }
+
+        // Zählt die aktuell freigeschalteten Abzeichen.
+        public long anzahlFreigeschaltet() {
+            return stufen.stream().filter(this::istFreigeschaltet).count();
+        }
+
+        // Ermittelt die nächste noch nicht erreichte Stufe.
+        public SeitenStufe naechsteStufe() {
+            return stufen.stream().filter(stufe -> !istFreigeschaltet(stufe)).findFirst().orElse(null);
+        }
+    }
+
+    // Berechnet die Seiten-Abzeichen ohne zusätzliche Einträge in der Datenbank.
+    @Transactional(readOnly = true)
+    public SeitenAbzeichen berechneSeitenAbzeichen(Long id) {
+        pruefeEigenenBenutzer(id);
+        long seiten = tagebuchRepository.summiereGeleseneSeiten(id, LocalDate.now());
+        return new SeitenAbzeichen(seiten, SEITEN_STUFEN);
+    }
+
     // Prüft den Zugriff auf persönliche Leseserie-Daten.
     private void pruefeEigenenBenutzer(Long id) {
         if (authenticatedUser.get().filter(u -> u.getId().equals(id)).isEmpty())
@@ -202,10 +245,18 @@ public class BelohnungService {
     @Transactional(readOnly = true)
     public Leseserie berechneLeseserie(Long id) {
         pruefeEigenenBenutzer(id);
+        return berechneLeseserie(id, findeErhalteneStufen(id));
+    }
+
+    // Lädt die bereits vergebenen Meilensteine.
+    private Set<Integer> findeErhalteneStufen(Long id) {
+        return Set.copyOf(serieRepository.findeErhalteneStufen(id));
+    }
+
+    // Berechnet die Leseserie mit den bereits geladenen Meilensteinen.
+    private Leseserie berechneLeseserie(Long id, Set<Integer> erhalten) {
         LocalDate heute = LocalDate.now();
-        Set<LocalDate> tage = tagebuchRepository.findByBenutzerIdOrderByDatumDesc(id).stream()
-                .filter(e -> e.getDatum() != null && !e.getDatum().isAfter(heute) && e.getGeleseneSeiten() != null && e.getGeleseneSeiten() > 0)
-                .map(Tagebucheintrag::getDatum).collect(Collectors.toSet());
+        Set<LocalDate> tage = Set.copyOf(tagebuchRepository.findeLesetage(id, heute));
         int laengste = 0, laufend = 0;
         LocalDate vorher = null;
         for (LocalDate tag : tage.stream().sorted().toList()) {
@@ -214,16 +265,18 @@ public class BelohnungService {
             vorher = tag;
         }
         int aktuell = vorher != null && !vorher.isBefore(heute.minusDays(1)) ? laufend : 0;
-        Set<Integer> erhalten = serieRepository.findByBenutzerId(id).stream().map(LeseserieBelohnung::getTage).collect(Collectors.toSet());
         Stufe naechste = STUFEN.stream().filter(stufe -> !erhalten.contains(stufe.tage())).findFirst().orElse(null);
         return new Leseserie(aktuell, laengste, Set.copyOf(tage), naechste);
     }
     // Vergibt bisher nicht erhaltene Meilensteine anhand der gesamten Lesehistorie.
     @Transactional
     public void pruefeLeseserie(Long id) {
-        Leseserie serie = berechneLeseserie(id);
+        pruefeEigenenBenutzer(id);
+        Set<Integer> erhalten = findeErhalteneStufen(id);
+        if (STUFEN.stream().allMatch(stufe -> erhalten.contains(stufe.tage()))) return;
+        Leseserie serie = berechneLeseserie(id, erhalten);
         for (Stufe stufe : STUFEN) {
-            if (serie.laengste() >= stufe.tage())
+            if (serie.laengste() >= stufe.tage() && !erhalten.contains(stufe.tage()))
                 serieRepository.vergebe(id, stufe.tage(), stufe.punkte(), stufe.name(), LocalDate.now());
         }
     }
@@ -234,7 +287,7 @@ public class BelohnungService {
     public List<BelohnungsAnzeige> findeAlleAnzeigen(Long id) {
         pruefeEigenenBenutzer(id);
         List<BelohnungsAnzeige> liste = new ArrayList<>();
-        for (ChallengeBelohnung b : findeBelohnungen(id))
+        for (ChallengeBelohnung b : belohnungRepository.findByBenutzerId(id))
             liste.add(new BelohnungsAnzeige(b.getAbzeichenName(), b.getPunkte() == null ? 0 : b.getPunkte(), b.getVergebenAm(), false, 0));
         for (LeseserieBelohnung b : serieRepository.findByBenutzerId(id))
             liste.add(new BelohnungsAnzeige(b.getAbzeichenName(), b.getPunkte(), b.getVergebenAm(), true, b.getTage()));

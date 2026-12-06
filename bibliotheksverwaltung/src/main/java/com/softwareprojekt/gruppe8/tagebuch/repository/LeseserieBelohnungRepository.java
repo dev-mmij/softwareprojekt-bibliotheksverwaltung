@@ -9,6 +9,10 @@ import java.util.List;
 public interface LeseserieBelohnungRepository extends JpaRepository<LeseserieBelohnung, Long> {
     // Lädt alle erreichten Meilensteine.
     List<LeseserieBelohnung> findByBenutzerId(Long benutzerId);
+    // Lädt nur die bereits erhaltenen Stufennummern.
+    @Query("select b.tage from LeseserieBelohnung b where b.benutzerId = :id")
+    List<Integer> findeErhalteneStufen(@Param("id") Long benutzerId);
+
     // Verhindert doppelte Vergaben auch bei parallelen Anfragen in PostgreSQL.
     @Modifying
     @Query(value = "INSERT INTO leseserie_belohnung (benutzer_id, tage, punkte, abzeichen_name, vergeben_am) VALUES (:id, :tage, :punkte, :name, :datum) ON CONFLICT (benutzer_id, tage) DO NOTHING", nativeQuery = true)

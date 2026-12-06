@@ -8,6 +8,10 @@ import com.softwareprojekt.gruppe8.tagebuch.domain.Lesechallenge;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;
 
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.ClickEvent;
+import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -26,9 +30,12 @@ import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 
 import jakarta.annotation.security.RolesAllowed;
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -36,7 +43,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTeilnahme;
 
 @Route(value = "admin/challenges/new", layout = MainLayout.class)
-@Menu(title = "Challenge erstellen", order = 910)
+@Menu(title = "Challenge erstellen", order = 910, icon = LineAwesomeIconUrl.PLUS_CIRCLE_SOLID)
 @RolesAllowed("ADMIN")
 public class AdminChallengeView extends VerticalLayout {
 
@@ -120,7 +127,33 @@ public class AdminChallengeView extends VerticalLayout {
             verwaltung.setVisible(!erstellen);
             if (!erstellen) ladeAktiveChallenges();
         });
-        seitenContainer.add(titel, beschreibung, hauptTabs, formular, verwaltung);
+        // Zeigt die Überschrift mit Beschreibung links am Seitenanfang.
+        VerticalLayout kopf = new VerticalLayout(titel, beschreibung);
+        kopf.setWidthFull();
+        kopf.setPadding(true);
+        kopf.setSpacing(true);
+        kopf.setAlignItems(Alignment.START);
+        kopf.getStyle().set("padding-bottom", "0").set("text-align", "left")
+                .set("box-sizing", "border-box");
+        addComponentAtIndex(0, kopf);
+        seitenContainer.add(hauptTabs, formular, verwaltung);
+    }
+
+    // Konfiguriert die Datumsauswahl mit deutschen Bezeichnungen und Montag als Wochenbeginn.
+    private void konfiguriereDatePicker(DatePicker datePicker) {
+        datePicker.setLocale(Locale.GERMANY);
+        datePicker.setI18n(new DatePicker.DatePickerI18n()
+                .setFirstDayOfWeek(1)
+                .setDateFormat("dd.MM.yyyy")
+                .setMonthNames(List.of(
+                        "Januar", "Februar", "März", "April", "Mai", "Juni",
+                        "Juli", "August", "September", "Oktober", "November", "Dezember"))
+                .setWeekdays(List.of(
+                        "Sonntag", "Montag", "Dienstag", "Mittwoch",
+                        "Donnerstag", "Freitag", "Samstag"))
+                .setWeekdaysShort(List.of("So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"))
+                .setToday("Heute")
+                .setCancel("Abbrechen"));
     }
 
     // Erstellt das gemeinsame Formular.
@@ -148,6 +181,8 @@ public class AdminChallengeView extends VerticalLayout {
         challengeBeschreibung.setWidthFull();
         challengeBeschreibung.setMaxLength(2000);
 
+        konfiguriereDatePicker(startdatum);
+        konfiguriereDatePicker(enddatum);
         startdatum.setRequiredIndicatorVisible(true);
         enddatum.setRequiredIndicatorVisible(true);
 
@@ -274,8 +309,10 @@ public class AdminChallengeView extends VerticalLayout {
 
         challengeGrid.setWidthFull();
         challengeGrid.setAllRowsVisible(true);
-        challengeGrid.addColumn(challenge -> challenge.isGeloescht() ? "Gelöscht" : challenge.isAktiv()
-                ? "Aktiv" : "Deaktiviert").setHeader("Status");
+        challengeGrid.addComponentColumn(challenge -> erstelleStatusSymbol(challenge.isGeloescht()
+                                ? VaadinIcon.TRASH : challenge.isAktiv() ? VaadinIcon.CHECK_CIRCLE : VaadinIcon.PAUSE,
+                        challenge.isGeloescht() ? "Gelöscht" : challenge.isAktiv() ? "Aktiv" : "Deaktiviert"))
+                .setHeader("Status");
 
 // Titel
         challengeGrid
@@ -353,11 +390,11 @@ public class AdminChallengeView extends VerticalLayout {
                 .setAutoWidth(true);
 
         challengeGrid.addComponentColumn(this::erstelleAktionen)
-                .setHeader("Aktionen").setWidth("360px").setFlexGrow(0);
+                .setHeader("Aktionen").setWidth("240px").setFlexGrow(0);
         statusTabs.addSelectedChangeListener(event -> ladeAktiveChallenges());
         ladeAktiveChallenges();
 
-        Button aktualisieren = new Button(
+        Button aktualisieren = symbolButton(VaadinIcon.REFRESH,
                 "Liste aktualisieren",
                 event -> ladeAktiveChallenges()
         );
@@ -387,27 +424,46 @@ public class AdminChallengeView extends VerticalLayout {
     // Erstellt die zum Status passenden Aktionen.
     private HorizontalLayout erstelleAktionen(Lesechallenge c) {
         HorizontalLayout aktionen = new HorizontalLayout();
-        aktionen.getStyle().set("flex-wrap", "wrap");
-        aktionen.add(new Button("Teilnehmer", e -> zeigeTeilnehmer(c)));
+        aktionen.getStyle().set("flex-wrap", "nowrap").set("gap", "4px");
+        aktionen.add(symbolButton(VaadinIcon.USERS, "Teilnehmer", e -> zeigeTeilnehmer(c)));
         if (c.isGeloescht()) {
-            aktionen.add(new Button("Wiederherstellen", e -> bestaetige("Wiederherstellen", c,
+            aktionen.add(symbolButton(VaadinIcon.REFRESH, "Wiederherstellen", e -> bestaetige("Wiederherstellen", c,
                     "Die Challenge wird als deaktiviert wiederhergestellt.",
                     () -> challengeService.stelleChallengeWiederHer(c.getId()))));
         } else {
-            aktionen.add(new Button("Bearbeiten", e -> ladeBearbeitung(c)));
+            aktionen.add(symbolButton(VaadinIcon.EDIT, "Bearbeiten", e -> ladeBearbeitung(c)));
             String aktion = c.isAktiv() ? "Deaktivieren" : "Aktivieren";
-            aktionen.add(new Button(aktion, e -> bestaetige(aktion, c,
+            aktionen.add(symbolButton(c.isAktiv() ? VaadinIcon.PAUSE : VaadinIcon.PLAY, aktion, e -> bestaetige(aktion, c,
                     "Teilnahmen und Belohnungen bleiben erhalten.", () -> {
                         if (c.isAktiv()) challengeService.deaktiviereChallenge(c.getId());
                         else challengeService.aktiviereChallenge(c.getId());
                     })));
-            Button loeschen = new Button("Löschen", e -> bestaetige("Löschen", c,
+            Button loeschen = symbolButton(VaadinIcon.TRASH, "Löschen", e -> bestaetige("Löschen", c,
                     "Die Challenge wird ausgeblendet. Teilnahmen und Belohnungen bleiben erhalten.",
                     () -> challengeService.loescheChallenge(c.getId())));
             loeschen.getStyle().set("color", "#B42318");
             aktionen.add(loeschen);
         }
         return aktionen;
+    }
+
+    // Erstellt eine Symbolschaltfläche mit zugänglicher Bezeichnung.
+    private Button symbolButton(VaadinIcon symbol, String text, ComponentEventListener<ClickEvent<Button>> listener) {
+        Button button = new Button(symbol.create(), listener);
+        button.getElement().setAttribute("title", text);
+        button.getElement().setAttribute("aria-label", text);
+        return button;
+    }
+
+    // Erstellt ein Statussymbol mit zugänglicher Bezeichnung.
+    private Span erstelleStatusSymbol(VaadinIcon symbol, String text) {
+        Span status = new Span(symbol.create());
+        status.getElement().setAttribute("title", text);
+        status.getElement().setAttribute("role", "img");
+        status.getElement().setAttribute("aria-label", text);
+        status.getStyle().set("color", "Aktiv".equals(text) ? "var(--lumo-success-text-color)"
+                : "Gelöscht".equals(text) ? "var(--lumo-error-text-color)" : "var(--lumo-secondary-text-color)");
+        return status;
     }
 
     // Zeigt einen einheitlichen Bestätigungsdialog an.
