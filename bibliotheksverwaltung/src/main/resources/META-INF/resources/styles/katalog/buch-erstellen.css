@@ -5,6 +5,13 @@
     min-height: 100%;
 }
 
+vaadin-text-field::part(required-indicator)::after,
+vaadin-text-area::part(required-indicator)::after,
+vaadin-combo-box::part(required-indicator)::after,
+vaadin-integer-field::part(required-indicator)::after {
+    content: "*";
+}
+
 .buch-hochladen-container {
     max-width: 1180px;
     width: 100%;

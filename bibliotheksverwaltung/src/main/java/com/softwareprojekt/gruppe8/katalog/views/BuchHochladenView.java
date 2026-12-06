@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Set;
 
 @Route(value = "buch-hochladen", layout = MainLayout.class)
-@PageTitle("Buch erstellen / hochladen | Readly")
+@PageTitle("Buch hochladen | Readly")
 @StyleSheet("styles/katalog/buch-erstellen.css")
 @PermitAll
 public class BuchHochladenView extends Div {
@@ -42,9 +42,7 @@ public class BuchHochladenView extends Div {
     private final BuchAngabenCard angabenCard;
     private final BuchCoverCard coverCard;
     private final BuchHochladenCard buchHochladenCard;
-    private final Checkbox rechteCheckbox = new Checkbox(
-            "Ich bin zur Veröffentlichung berechtigt und besitze die nötigen Rechte an Text und Cover."
-    );
+    private final Checkbox rechteCheckbox = new Checkbox("Ich bin zur Veröffentlichung berechtigt und besitze die nötigen Rechte an Text und Cover.");
     private final Span footerHint = new Span();
     private final Button publishButton = new Button("Buch veröffentlichen");
 
@@ -76,7 +74,7 @@ public class BuchHochladenView extends Div {
     }
 
     private Div createHeader() {
-        H1 title = new H1("Buch erstellen / hochladen");
+        H1 title = new H1("Buch hochladen");
         title.addClassName("buch-hochladen-title");
 
         Paragraph subtitle = new Paragraph("Bringe deine nächste Geschichte in die Readly-Bibliothek.");
