@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
-import com.softwareprojekt.gruppe8.empfehlung.service.Empfehlungsdaten;
+import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.*;
@@ -29,7 +29,7 @@ public class Empfehlungskarte extends Div {
 
     private static final String PLATZHALTER_COVER = "/images/cover-placeholder.png";
 
-    public Empfehlungskarte(Empfehlungsdaten empfehlungsdaten, Consumer<Feedback> beiFeedback,  Consumer<Boolean> beiSpeichern) {
+    public Empfehlungskarte(EmpfehlungDto empfehlungsdaten, Consumer<Feedback> beiFeedback, Consumer<Boolean> beiSpeichern) {
         addClassName("empfehlungskarte");
         this.beiFeedback = beiFeedback;
         this.beiSpeichern = beiSpeichern;

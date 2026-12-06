@@ -1,8 +1,8 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
-import com.softwareprojekt.gruppe8.empfehlung.service.Empfehlungsdaten;
 import com.softwareprojekt.gruppe8.empfehlung.service.GenreAuswahl;
 import com.softwareprojekt.gruppe8.empfehlung.service.LieblingsgenreService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -123,7 +123,7 @@ public class EmpfehlungView extends VerticalLayout {
 
 
     private void ladeNaechsteRunde() {
-        List<Empfehlungsdaten> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
+        List<EmpfehlungDto> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
         if (!empfehlungen.isEmpty()) {
             zeigeKarten(empfehlungen);
         } else {
@@ -154,14 +154,14 @@ public class EmpfehlungView extends VerticalLayout {
         karte.getElement().executeJs(javaScriptMethode, getElement());
     }
 
-    private void feedbackErhalten(Empfehlungsdaten empfehlungsdaten, Feedback feedback) {
+    private void feedbackErhalten(EmpfehlungDto empfehlungsdaten, Feedback feedback) {
         empfehlungService.speichereFeedback(empfehlungsdaten.getEmpfehlungId(), feedback, benutzer.get());
         for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.getBuchId())) {
             karte.setzeFeedback(feedback);
         }
     }
 
-    private void speichernKlickErhalten(Empfehlungsdaten daten, boolean istGespeichert) {
+    private void speichernKlickErhalten(EmpfehlungDto daten, boolean istGespeichert) {
         if (istGespeichert) {
             empfehlungService.speichereInBibliothek(benutzer.get(), daten.getBuchId());
         } else {
@@ -170,9 +170,9 @@ public class EmpfehlungView extends VerticalLayout {
         kartenZuBuch.get(daten.getBuchId()).forEach(karte -> karte.setzeGespeichert(istGespeichert));
     }
 
-    private void zeigeKarten(List<Empfehlungsdaten> empfehlungen) {
+    private void zeigeKarten(List<EmpfehlungDto> empfehlungen) {
         for (int i = 0; i < empfehlungen.size(); i++) {
-            Empfehlungsdaten aktuelleEmpfehlung = empfehlungen.get(i);
+            EmpfehlungDto aktuelleEmpfehlung = empfehlungen.get(i);
             Empfehlungskarte karte = new Empfehlungskarte(
                     aktuelleEmpfehlung,
                     feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback),
@@ -243,7 +243,7 @@ public class EmpfehlungView extends VerticalLayout {
     }
 
     private void zeigeEmpfehlungen() {
-        List<Empfehlungsdaten> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
+        List<EmpfehlungDto> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
         if (letzteEmpfehlungen.isEmpty()) {
             ladeNaechsteRunde();
         } else {

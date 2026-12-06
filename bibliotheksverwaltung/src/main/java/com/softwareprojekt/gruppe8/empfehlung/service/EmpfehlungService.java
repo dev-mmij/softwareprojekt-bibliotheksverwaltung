@@ -4,6 +4,7 @@ package com.softwareprojekt.gruppe8.empfehlung.service;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.*;
+import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Empfehlung;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
@@ -44,7 +45,7 @@ public class EmpfehlungService {
     }
 
     @Transactional
-    public List<Empfehlungsdaten> erzeugeNaechsteEmpfehlungsrunde(User benutzer) {
+    public List<EmpfehlungDto> erzeugeNaechsteEmpfehlungsrunde(User benutzer) {
         Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurueckuebersetzen in Buecher
         Verlauf verlauf = ladeVerlauf(benutzer);
         Set<Long> lieblingsgenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer);
@@ -78,7 +79,7 @@ public class EmpfehlungService {
     }
 
     @Transactional
-    public List<Empfehlungsdaten> ladeLetzteEmpfehlungen(User benutzer) {
+    public List<EmpfehlungDto> ladeLetzteEmpfehlungen(User benutzer) {
         Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
         List<Empfehlung> letzteEmpfehlungen = empfehlungRepository.findTop10ByBenutzerOrderByPositionDesc(benutzer).reversed();
         return letzteEmpfehlungen.stream()
@@ -124,7 +125,7 @@ public class EmpfehlungService {
         return new VerlaufEintrag(empfehlung.getBuch().getId(), empfehlung.getPosition(), empfehlung.getFeedback());
     }
 
-    private Empfehlungsdaten zuEmpfehlungsdaten(Empfehlung empfehlung) {
+    private EmpfehlungDto zuEmpfehlungsdaten(Empfehlung empfehlung) {
         List<String> autorenNamen = new ArrayList<>();
         List<String> genreBezeichnungen = new ArrayList<>();
         for (Autor autor : empfehlung.getBuch().getAutoren()) {
@@ -133,7 +134,7 @@ public class EmpfehlungService {
         for (Genre genre : empfehlung.getBuch().getGenres()) {
             genreBezeichnungen.add(genre.getBezeichnung());
         }
-        return new Empfehlungsdaten(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getId(), empfehlung.getBuch().getTitel(),
+        return new EmpfehlungDto(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getId(), empfehlung.getBuch().getTitel(),
                 autorenNamen, genreBezeichnungen, empfehlung.getBuch().getCoverUrl(),
                 empfehlung.getGrund(), empfehlung.getFeedback(), empfehlung.istExploration());
     }

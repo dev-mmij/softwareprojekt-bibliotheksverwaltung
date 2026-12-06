@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.empfehlung.service;
+package com.softwareprojekt.gruppe8.empfehlung.dto;
 
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
@@ -11,7 +11,7 @@ import java.util.List;
  * @author Niklas Prell
  */
 
-public final class Empfehlungsdaten {
+public final class EmpfehlungDto {
     private final Long empfehlungId;
     private final Long buchId;
     private final String buchTitel;
@@ -22,8 +22,8 @@ public final class Empfehlungsdaten {
     private final Feedback feedback;
     private final boolean istExploration;
 
-    public Empfehlungsdaten(Long empfehlungId, Long buchId, String buchTitel, List<String> autoren, List<String> buchGenres, String buchCoverUrl,
-                            String empfehlungsgrund, Feedback feedback, boolean istExploration) {
+    public EmpfehlungDto(Long empfehlungId, Long buchId, String buchTitel, List<String> autoren, List<String> buchGenres, String buchCoverUrl,
+                         String empfehlungsgrund, Feedback feedback, boolean istExploration) {
         this.empfehlungId = empfehlungId;
         this.buchId = buchId;
         this.buchTitel = buchTitel;
