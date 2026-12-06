@@ -181,6 +181,6 @@ public class BuchHochladenView extends Div {
                         4000, Notification.Position.TOP_CENTER)
                 .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
-        UI.getCurrent().navigate(BuchDetailsView.class, String.valueOf(gespeichert.getId()));
+        UI.getCurrent().navigate(BuchDetailsView.class, String.valueOf(gespeichert.getIsbn()));
     }
 }
