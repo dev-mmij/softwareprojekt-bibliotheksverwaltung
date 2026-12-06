@@ -29,11 +29,15 @@ import org.vaadin.lineawesome.LineAwesomeIconUrl;
 import java.util.*;
 
 /**
- * View zum Anzeigen der Empfehlungen (Fuer-Dich)
+ * Startseite mit den persönlichen Buchempfehlungen. Die Empfehlungen werden als Karten
+ * untereinander angezeigt, die einzeln durchgescrollt werden. Kurz vor dem Ende der geladenen Karten
+ * wird automatisch die nächste Empfehlungsrunde nachgeladen.
+ * <p>
+ * Hat der Benutzer noch keine Lieblingsgenres gewählt, wird zuerst die Genreauswahl angezeigt.
+ * Außerdem kann er seine Lieblingsgenres ändern und seinen Verlauf zurücksetzen.
  *
  * @author Niklas Prell
  */
-
 @PageTitle("Für Dich")
 @Route("fuer-dich")
 @RouteAlias("")
@@ -42,14 +46,30 @@ import java.util.*;
 @StyleSheet("styles/empfehlung/empfehlung.css")
 public class EmpfehlungView extends VerticalLayout {
 
+    /**
+     * Anzahl der Karten vor dem Ende einer Runde, ab der die nächste Runde nachgeladen wird
+     */
     private static final int NEULADE_POSITION_VOR_ENDE = 2;
+
     private final EmpfehlungService empfehlungService;
     private final LieblingsgenreService lieblingsgenreService;
     private final Optional<User> benutzer;
     private Div kartenbereich;
     private final Map<Long, List<Empfehlungskarte>> kartenZuBuch = new HashMap<>();
+    /**
+     * Gibt an, ob der Browser gerade eine neue Runde anfordern darf. Wird beim Beobachten einer Karte
+     * gesetzt und bei der Anforderung zurückgesetzt, damit pro Runde nur einmal eine neue Runde generiert wird.
+     */
     private boolean nachladenErlaubt;
 
+    /**
+     * Erzeugt die Empfehlungsseite. Ist der Benutzer angemeldet, werden Seitenkopf, Kartenbereich und Navigation
+     * aufgebaut und anschließend entweder die Genreauswahl oder die Empfehlungen angezeigt.
+     *
+     * @param empfehlungService     Service zum Laden und Bewerten der Empfehlungen
+     * @param lieblingsgenreService Service für die Lieblingsgenres
+     * @param authenticatedUser     liefert den angemeldeten Benutzer
+     */
     public EmpfehlungView(EmpfehlungService empfehlungService, LieblingsgenreService lieblingsgenreService, AuthenticatedUser authenticatedUser) {
         this.empfehlungService = empfehlungService;
         this.lieblingsgenreService = lieblingsgenreService;
@@ -59,35 +79,32 @@ public class EmpfehlungView extends VerticalLayout {
         addClassName("empfehlung-view");
 
         if (benutzer.isPresent()) {
-            //Ueberschrift
+            // Überschrift
             H2 ueberschrift = new H2("Für dich");
             ueberschrift.addClassName("seiten-titel");
-
             Paragraph seitenBeschreibung = new Paragraph("Entdecke Bücher, die dir gefallen könnten!");
             seitenBeschreibung.addClassName("seiten-beschreibung");
-
             Div seitenkopfText = new Div(ueberschrift, seitenBeschreibung);
 
+            // Buttons im Kopfbereich der Seite
             Button lieblingsgenresAendern = new Button("Lieblingsgenres ändern", new Icon(VaadinIcon.SLIDERS));
             lieblingsgenresAendern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             lieblingsgenresAendern.addClickListener(e -> oeffneLieblingsgenreAenderung());
-
             Button verlaufZuruecksetzen = new Button(new Icon(VaadinIcon.TIME_BACKWARD));
             verlaufZuruecksetzen.setTooltipText("Verlauf zurücksetzen");
             verlaufZuruecksetzen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
             verlaufZuruecksetzen.addClickListener(e -> oeffneVerlaufZuruecksetzen());
-
-            Div seitenkopfButtons = new Div(lieblingsgenresAendern,  verlaufZuruecksetzen);
+            Div seitenkopfButtons = new Div(lieblingsgenresAendern, verlaufZuruecksetzen);
             seitenkopfButtons.addClassName("seitenkopf-buttons");
 
             Div seitenkopf = new Div(seitenkopfText, seitenkopfButtons);
             seitenkopf.addClassName("seitenkopf");
 
-            //Karten
+            // Empfehlungskarten
             kartenbereich = new Div();
             kartenbereich.addClassName("kartenbereich");
 
-            //Navigationsbutton
+            // Navigationsbutton
             Button scrollNachOben = new Button(new Icon(VaadinIcon.CHEVRON_UP));
             scrollNachOben.addThemeVariants(ButtonVariant.LUMO_ICON);
             scrollNachOben.addClassName("navigation-button");
@@ -103,11 +120,11 @@ public class EmpfehlungView extends VerticalLayout {
             Div navigationsleiste = new Div(scrollNachOben, scrollNachUnten);
             navigationsleiste.addClassName("navigationsleiste");
 
-            //Inhaltsbereich
+            // Inhaltsbereich
             Div inhalt = new Div(kartenbereich, navigationsleiste);
             inhalt.addClassName("inhalt");
 
-            //Hinzufuegen aller Elemente
+            // Hinzufügen aller Elemente
             add(seitenkopf, inhalt);
             setFlexGrow(1, inhalt);
 
@@ -121,7 +138,23 @@ public class EmpfehlungView extends VerticalLayout {
         }
     }
 
+    /**
+     * Zeigt beim Öffnen der Seite die zuletzt erhaltenen Empfehlungen an. Gibt es noch keine,
+     * wird direkt eine neue Runde erzeugt.
+     */
+    private void zeigeEmpfehlungen() {
+        List<EmpfehlungDto> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
+        if (letzteEmpfehlungen.isEmpty()) {
+            ladeNaechsteRunde();
+        } else {
+            zeigeKarten(letzteEmpfehlungen);
+        }
+    }
 
+    /**
+     * Erzeugt die nächste Empfehlungsrunde und hängt ihre Karten an den Kartenbereich. Gibt es keine Empfehlungen mehr,
+     * wird stattdessen ein entsprechender Hinweis angezeigt.
+     */
     private void ladeNaechsteRunde() {
         List<EmpfehlungDto> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
         if (!empfehlungen.isEmpty()) {
@@ -134,42 +167,13 @@ public class EmpfehlungView extends VerticalLayout {
         }
     }
 
-    @ClientCallable
-    private void fordereNaechsteRundeAn() {
-        if(nachladenErlaubt) {
-            nachladenErlaubt = false;
-            ladeNaechsteRunde();
-        }
-    }
-
-    private void beobachte(Empfehlungskarte karte) {
-        nachladenErlaubt = true;
-        String javaScriptMethode = "const view = $0;" //Speichern der als Parameter uebergebenen EmpfehlungView (festgelegeter Name)
-                + "new IntersectionObserver((eintraege, beobachter) => {"
-                + "if (eintraege[0].isIntersecting) {"
-                + "beobachter.disconnect();"    //Deaktivieren des Observers, damit nicht jede Karte eine neue Empfehlungsrunde generiert
-                + "view.$server.fordereNaechsteRundeAn();"
-                + "}"
-                + "}).observe(this);";
-        karte.getElement().executeJs(javaScriptMethode, getElement());
-    }
-
-    private void feedbackErhalten(EmpfehlungDto empfehlungsdaten, Feedback feedback) {
-        empfehlungService.speichereFeedback(empfehlungsdaten.empfehlungId(), feedback, benutzer.get());
-        for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.buchId())) {
-            karte.setzeFeedback(feedback);
-        }
-    }
-
-    private void speichernKlickErhalten(EmpfehlungDto daten, boolean istGespeichert) {
-        if (istGespeichert) {
-            empfehlungService.speichereInBibliothek(benutzer.get(), daten.buchId());
-        } else {
-            empfehlungService.entferneAusBibliothek(benutzer.get(), daten.buchId());
-        }
-        kartenZuBuch.get(daten.buchId()).forEach(karte -> karte.setzeGespeichert(istGespeichert));
-    }
-
+    /**
+     * Erzeugt für jede Empfehlung eine Karte und hängt sie an den Kartenbereich an. Die Karte an der
+     * {@value #NEULADE_POSITION_VOR_ENDE} Position(en) vor dem Ende wird beobachtet, um rechtzeitig die
+     * nächste Runde nachzuladen.
+     *
+     * @param empfehlungen anzuzeigende Empfehlungen in der Reihenfolge ihrer Position
+     */
     private void zeigeKarten(List<EmpfehlungDto> empfehlungen) {
         for (int i = 0; i < empfehlungen.size(); i++) {
             EmpfehlungDto aktuelleEmpfehlung = empfehlungen.get(i);
@@ -177,19 +181,93 @@ public class EmpfehlungView extends VerticalLayout {
                     aktuelleEmpfehlung,
                     feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback),
                     istGespeichert -> speichernKlickErhalten(aktuelleEmpfehlung, istGespeichert));
-            if (i == Math.max(0, empfehlungen.size() - NEULADE_POSITION_VOR_ENDE)) { //Neuladen der naechsten Empfehlungen ab dieser Karte
+
+            // Math.max soll verhindern, dass eine negative Position entsteht,
+            // wenn eine Runde weniger Karten hat als der Abstand zum Ende groß ist
+            if (i == Math.max(0, empfehlungen.size() - NEULADE_POSITION_VOR_ENDE)) {
                 beobachte(karte);
             }
             kartenbereich.add(karte);
-            kartenZuBuch.computeIfAbsent(aktuelleEmpfehlung.buchId(), id -> new ArrayList<>()).add(karte); //Fuegt die Karte der Map hinzu. Existiert die Liste als Value noch nicht wird diese erzeugt.
+            // Ein Buch kann mehrfach vorkommen. Daher werden alle seine Karten gemerkt, um sie gemeinsam zu aktualisieren
+            kartenZuBuch.computeIfAbsent(aktuelleEmpfehlung.buchId(), id -> new ArrayList<>()).add(karte);
         }
     }
 
+    /**
+     * Startet im Browser die Beobachtung einer Karte. Sobald die Karte sichtbar
+     * wird, fordert der Browser über {@link #fordereNaechsteRundeAn()} die nächste Empfehlungsrunde an.
+     * <p>
+     * Dafür wird hier ein JavaScript {@code IntersectionObserver} verwendet. Dieser meldet, wenn ein Element
+     * sichtbar wird, ohne dass bei jedem Scrollen zusätzlicher Code ausgeführt werden muss.
+     *
+     * @param karte Karte, bei deren Sichtbarwerden nachgeladen wird
+     */
+    private void beobachte(Empfehlungskarte karte) {
+        nachladenErlaubt = true;
+        // "$0" steht hier für den ersten übergebenen Parameter, also das Element dieser View.
+        // Über "view.$server" können im Browser Methoden mit @ClientCallable
+        // aufgerufen werden.
+        String javaScriptMethode = "const view = $0;"
+                + "new IntersectionObserver((eintraege, beobachter) => {"
+                + "     if (eintraege[0].isIntersecting) {"
+                + "         beobachter.disconnect();"    // Deaktivieren des Observers, damit die Karte nicht mehrere Empfehlungsrunden generiert
+                + "         view.$server.fordereNaechsteRundeAn();" // Browser führt die Methode auf dem Server aus
+                + "     }"
+                + "}).observe(this);";
+        karte.getElement().executeJs(javaScriptMethode, getElement());
+    }
+
+    /**
+     * Wird vom Browser aufgerufen, wenn die beobachtete Karte sichtbar wird, und lädt die nächste Runde.
+     */
+    @ClientCallable
+    private void fordereNaechsteRundeAn() {
+        if (nachladenErlaubt) {
+            nachladenErlaubt = false;
+            ladeNaechsteRunde();
+        }
+    }
+
+    /**
+     * Speichert die Bewertung einer Empfehlung und überträgt sie auf alle Karten desselben Buches.
+     *
+     * @param empfehlungsdaten bewertete Empfehlung
+     * @param feedback         neues Feedback
+     */
+    private void feedbackErhalten(EmpfehlungDto empfehlungsdaten, Feedback feedback) {
+        empfehlungService.speichereFeedback(empfehlungsdaten.empfehlungId(), feedback, benutzer.get());
+        for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.buchId())) {
+            karte.setzeFeedback(feedback);
+        }
+    }
+
+    /**
+     * Speichert ein Buch in der Bibliothek oder entfernt es wieder und überträgt den Status auf alle
+     * Karten desselben Buches.
+     *
+     * @param empfehlungsdaten Empfehlung, deren Buch gespeichert oder entfernt wird
+     * @param istGespeichert   {@code true}, wenn das Buch gespeichert werden soll
+     */
+    private void speichernKlickErhalten(EmpfehlungDto empfehlungsdaten, boolean istGespeichert) {
+        if (istGespeichert) {
+            empfehlungService.speichereInBibliothek(benutzer.get(), empfehlungsdaten.buchId());
+        } else {
+            empfehlungService.entferneAusBibliothek(benutzer.get(), empfehlungsdaten.buchId());
+        }
+        for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.buchId())) {
+            karte.setzeGespeichert(istGespeichert);
+        }
+    }
+
+    /**
+     * Öffnet den Dialog zum Ändern der Lieblingsgenres. Die bisherige Auswahl ist vorausgewählt,
+     * und die neue Auswahl wirkt ab der nächsten Empfehlungsrunde.
+     */
     private void oeffneLieblingsgenreAenderung() {
         Dialog genreDialog = new Dialog();
         List<GenreAuswahlDto> alleGenres = lieblingsgenreService.alleGenres();
         Set<Long> ausgewaehlteGenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get());
-        String kopfZeileText = "Lieblingsgenre ändern";
+        String kopfZeileText = "Lieblingsgenres ändern";
         String ueberschriftText = "Was liest du gerne?";
         String beschreibungText = "Wähle mindestens ein Genre. Daraus entstehen deine Empfehlungen. Mit jeder Bewertung"
                 + " werden die Empfehlungen für dich genauer.";
@@ -212,11 +290,16 @@ public class EmpfehlungView extends VerticalLayout {
         genreDialog.open();
     }
 
+    /**
+     * Öffnet den Dialog zur ersten Auswahl der Lieblingsgenres. Der Dialog lässt sich nicht schließen,
+     * ohne eine Auswahl zu speichern, da ohne Lieblingsgenres keine passenden Empfehlungen erzeugt werden können.
+     * Nach dem Speichern werden die Empfehlungen angezeigt.
+     */
     private void oeffneLieblingsgenreOnboarding() {
         Dialog genreDialog = new Dialog();
         List<GenreAuswahlDto> alleGenres = lieblingsgenreService.alleGenres();
         Set<Long> ausgewaehlteGenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get());
-        String kopfZeileText = "Lieblingsgenre auswählen";
+        String kopfZeileText = "Lieblingsgenres auswählen";
         String ueberschriftText = "Was liest du gerne?";
         String beschreibungText = "Wähle mindestens ein Genre. Daraus entstehen deine Empfehlungen. Mit jeder Bewertung"
                 + " werden die Empfehlungen für dich genauer.";
@@ -236,21 +319,16 @@ public class EmpfehlungView extends VerticalLayout {
                     zeigeEmpfehlungen();
                 });
         lieblingsgenreKarte.addClassName("im-dialog");
+        // Ohne Lieblingsgenres können keine passenden Empfehlungen erzeugt werden
         genreDialog.setCloseOnEsc(false);
         genreDialog.setCloseOnOutsideClick(false);
         genreDialog.add(lieblingsgenreKarte);
         genreDialog.open();
     }
 
-    private void zeigeEmpfehlungen() {
-        List<EmpfehlungDto> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
-        if (letzteEmpfehlungen.isEmpty()) {
-            ladeNaechsteRunde();
-        } else {
-            zeigeKarten(letzteEmpfehlungen);
-        }
-    }
-
+    /**
+     * Öffnet einen Bestätigungsdialog, bevor der Verlauf zurückgesetzt wird.
+     */
     private void oeffneVerlaufZuruecksetzen() {
         Dialog dialog = new Dialog();
         H2 ueberschrift = new H2("Verlauf zurücksetzen?");
@@ -278,6 +356,9 @@ public class EmpfehlungView extends VerticalLayout {
         dialog.open();
     }
 
+    /**
+     * Löscht den Verlauf, entfernt alle angezeigten Karten und erzeugt eine neue erste Runde.
+     */
     private void verlaufZuruecksetzen() {
         empfehlungService.setzeVerlaufZurueck(benutzer.get());
         kartenbereich.removeAll();
@@ -285,9 +366,20 @@ public class EmpfehlungView extends VerticalLayout {
         zeigeEmpfehlungen();
     }
 
+    /**
+     * Steuert das Scrollen durch die Karten über Buttonsklicks als Alternative zum Mausradscroll.
+     * <p>
+     * Das Scrollen läuft komplett im Browser ab, ohne Anfrage an den Server. Dadurch reagieren die Pfeile
+     * sofort, auch wenn der Server gerade die nächste Empfehlungsrunde lädt.
+     *
+     * @param button   Navigationsbutton
+     * @param richtung {@code -1} für nach oben, {@code 1} für nach unten
+     */
     private void scrolltBeiKlick(Button button, int richtung) {
+        // "this" ist der Button, "$0" der Kartenbereich und "$1" die Richtung. Da jede Karte genau so hoch ist
+        // wie der gesamte sichtbare Kartenbereich (clientHeight), wird pro Klick genau eine Karte weitergescrollt.
         String javaScriptMethode = "this.addEventListener('click', () => "
-            + "$0.scrollBy({top: $1 * $0.clientHeight, behavior: 'smooth'}))"; //ClientHeight entspricht der Höhe einer Karte
+                + "$0.scrollBy({top: $1 * $0.clientHeight, behavior: 'smooth'}))";
         button.getElement().executeJs(javaScriptMethode, kartenbereich.getElement(), richtung);
     }
 }
