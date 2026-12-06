@@ -1,0 +1,38 @@
+package com.softwareprojekt.gruppe8.katalog.service;
+
+import com.softwareprojekt.gruppe8.katalog.views.components.BuchAngabenCard;
+import com.softwareprojekt.gruppe8.katalog.views.components.BuchHochladenCard;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class BuchUploadValidator {
+
+    public record ValidationResult(boolean valid, String statusMessage) {}
+
+    public ValidationResult validate(BuchAngabenCard angaben,
+                                     BuchHochladenCard buchHochladenCard,
+                                     boolean rechteBestaetigt) {
+        List<String> fehlend = new ArrayList<>();
+
+        if (isBlank(angaben.getTitel())) fehlend.add("der Buchtitel");
+        if (isBlank(angaben.getAutor())) fehlend.add("Autor/in");
+        if (isBlank(angaben.getGenre())) fehlend.add("das Genre");
+        if (isBlank(angaben.getKlappentext())) fehlend.add("der Klappentext");
+        if (isBlank(angaben.getSprache())) fehlend.add("die Sprache");
+        if (!buchHochladenCard.hasFile()) fehlend.add("die Buchdatei");
+        if (!rechteBestaetigt) fehlend.add("die Rechtebestätigung");
+
+        if (fehlend.isEmpty()) {
+            return new ValidationResult(true, "* Erforderlich · Bereit zum Veröffentlichen.");
+        }
+        if (fehlend.size() == 1) {
+            return new ValidationResult(false, "* Erforderlich · Zum Veröffentlichen fehlt noch " + fehlend.get(0) + ".");
+        }
+        return new ValidationResult(false, "* Erforderlich · Bitte fülle noch alle Pflichtfelder aus (" + fehlend.size() + " offen).");
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+}

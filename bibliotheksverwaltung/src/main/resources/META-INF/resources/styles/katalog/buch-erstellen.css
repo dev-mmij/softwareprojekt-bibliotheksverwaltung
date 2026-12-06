@@ -1,0 +1,212 @@
+.buch-hochladen-view {
+    background-color: var(--readly-bg, #f7f3eb);
+    padding: 2rem 2.5rem;
+    box-sizing: border-box;
+    min-height: 100%;
+}
+
+.buch-hochladen-container {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.buch-hochladen-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.buch-hochladen-title {
+    margin: 0 0 0.25rem 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--readly-text, #2b211e);
+}
+
+.buch-hochladen-subtitle {
+    margin: 0;
+    color: var(--readly-text-sekundaer, #6e6259);
+    font-size: 0.95rem;
+}
+
+.buch-hochladen-status-badge {
+    background-color: #efe5d8;
+    color: var(--readly-primary, #6d2932);
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.buch-hochladen-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.buch-hochladen-left-col,
+.buch-hochladen-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.readly-upload-card {
+    background-color: #ffffff;
+    border: 1px solid #e6ddd0;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(43, 33, 30, 0.04);
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.readly-upload-card-title {
+    margin: 0 0 1rem 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--readly-text, #2b211e);
+}
+
+.form-row-two-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    width: 100%;
+}
+
+.form-row-three-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+    width: 100%;
+}
+
+@media (max-width: 900px) {
+    .form-row-three-cols {
+        grid-template-columns: 1fr;
+    }
+}
+
+.rights-checkbox-hint {
+    margin: 0.5rem 0 0 1.75rem;
+    font-size: 0.85rem;
+    color: var(--readly-text-sekundaer, #6e6259);
+}
+
+.cover-upload-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.cover-preview-box {
+    width: 130px;
+    height: 195px;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: var(--readly-primary, #6d2932);
+    color: #f7f3eb;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.9rem 0.65rem;
+    text-align: center;
+    box-shadow: 0 6px 14px rgba(43, 33, 30, 0.16);
+    box-sizing: border-box;
+}
+
+.cover-preview-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cover-fallback-author {
+    font-size: 0.68rem;
+    opacity: 0.85;
+}
+
+.cover-fallback-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.cover-fallback-genre {
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.8;
+}
+
+.readly-upload-dropzone {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.upload-meta-hint {
+    margin: 0.65rem 0 0 0;
+    font-size: 0.8rem;
+    color: var(--readly-text-sekundaer, #6e6259);
+    text-align: center;
+}
+
+.file-selected-badge {
+    margin-top: 0.5rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--readly-primary, #6d2932);
+    text-align: center;
+    display: block;
+}
+
+.buch-hochladen-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding-top: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.footer-validation-hint {
+    font-size: 0.88rem;
+    color: var(--readly-text-sekundaer, #6e6259);
+}
+
+.publish-button {
+    background-color: var(--readly-primary, #6d2932);
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 0.6rem 1.4rem;
+    font-weight: 600;
+}
+
+.publish-button[disabled] {
+    background-color: #e6d7d5;
+    color: #9e8a88;
+}
+
+@media (max-width: 900px) {
+    .buch-hochladen-grid {
+        grid-template-columns: 1fr;
+    }
+    .form-row-two-cols {
+        grid-template-columns: 1fr;
+    }
+}
