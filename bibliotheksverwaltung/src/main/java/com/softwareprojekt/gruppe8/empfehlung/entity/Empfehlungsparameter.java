@@ -56,14 +56,6 @@ public class Empfehlungsparameter {
         this.wert = wert;
     }
 
-    public double getStandardwert() {
-        return definition.getStandardwert();
-    }
-
-    public String getBeschreibung() {
-        return definition.getBeschreibung();
-    }
-
     /**
      * Setzt den Wert auf den Standardwert der Definition zurück.
      */

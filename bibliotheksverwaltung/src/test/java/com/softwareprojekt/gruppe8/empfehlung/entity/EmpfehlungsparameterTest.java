@@ -11,7 +11,7 @@ class EmpfehlungsparameterTest {
     @Test
     void setztStandardWertBeimErzeugen() {
         Empfehlungsparameter parameter = new Empfehlungsparameter(EmpfehlungsparameterDefinition.ZUFALL_MAX);
-        assertEquals(parameter.getStandardwert(), parameter.getWert(), TOLERANZ);
+        assertEquals(parameter.getDefinition().getStandardwert(), parameter.getWert(), TOLERANZ);
     }
 
     @Test

@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.entity.Empfehlungsparameter;
+import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungsparameterDto;
 import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungsparameterService;
 import com.vaadin.flow.component.button.Button;
@@ -40,7 +40,7 @@ public class EmpfehlungsparameterView extends VerticalLayout {
 
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final Div parameterListe;
-    private final Map<Empfehlungsparameter, DecimalSlider> empfehlungsparameterFelder = new HashMap<>();
+    private final Map<EmpfehlungsparameterDto, DecimalSlider> empfehlungsparameterFelder = new HashMap<>();
     private final Div statusBalken;
 
 
@@ -89,10 +89,10 @@ public class EmpfehlungsparameterView extends VerticalLayout {
      * @param empfehlungsparameter
      * @return VerticalLayout mit Kennung und Beschreibung eines Empfehlungsparameters
      */
-    private VerticalLayout parameterMitBeschreibung(Empfehlungsparameter empfehlungsparameter) {
-        H4 parameterKennung = new H4(empfehlungsparameter.getDefinition().name());
+    private VerticalLayout parameterMitBeschreibung(EmpfehlungsparameterDto empfehlungsparameter) {
+        H4 parameterKennung = new H4(empfehlungsparameter.definition().name());
         parameterKennung.addClassName("parameter-kennung");
-        Paragraph parameterBeschreibung = new Paragraph(empfehlungsparameter.getBeschreibung());
+        Paragraph parameterBeschreibung = new Paragraph(empfehlungsparameter.definition().getBeschreibung());
         parameterBeschreibung.addClassName("parameter-beschreibung");
         VerticalLayout zelle = new VerticalLayout(parameterKennung, parameterBeschreibung);
         zelle.setSpacing(false);
@@ -106,12 +106,12 @@ public class EmpfehlungsparameterView extends VerticalLayout {
      * @param empfehlungsparameter
      * @return HorizontalLayout mit DecimalSlider und NumberField zum Einstellen eines Empfehlungsparameters.
      */
-    private HorizontalLayout wertEingabe(Empfehlungsparameter empfehlungsparameter) {
-        EmpfehlungsparameterDefinition parameterDefinition = empfehlungsparameter.getDefinition();
+    private HorizontalLayout wertEingabe(EmpfehlungsparameterDto empfehlungsparameter) {
+        EmpfehlungsparameterDefinition parameterDefinition = empfehlungsparameter.definition();
         //Slider
         DecimalSlider slider = new DecimalSlider(parameterDefinition.getMinimum(), parameterDefinition.getMaximum());
         slider.setStep(parameterDefinition.getSchrittweite());
-        slider.setValue(empfehlungsparameter.getWert());
+        slider.setValue(empfehlungsparameter.wert());
         slider.setMinMaxVisible(true);
         slider.addClassName("wert-slider");
 
@@ -120,7 +120,7 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         feld.setMin(parameterDefinition.getMinimum());
         feld.setMax(parameterDefinition.getMaximum());
         feld.setStep(parameterDefinition.getSchrittweite());
-        feld.setValue(empfehlungsparameter.getWert());
+        feld.setValue(empfehlungsparameter.wert());
         feld.addClassName("parameter-feld");
 
         //Synchronisieren der beiden Elemente
@@ -158,7 +158,7 @@ public class EmpfehlungsparameterView extends VerticalLayout {
 
         //Parameterzeilen
         kopfzeile.addClassNames("parameter-zeile", "parameter-kopf");
-        for(Empfehlungsparameter parameter : empfehlungsparameterService.getEmpfehlungsparameter()){
+        for(EmpfehlungsparameterDto parameter : empfehlungsparameterService.getEmpfehlungsparameter()){
             Div zeile = new Div(parameterMitBeschreibung(parameter), wertEingabe(parameter));
             zeile.addClassName("parameter-zeile");
             parameterListe.add(zeile);
@@ -190,7 +190,8 @@ public class EmpfehlungsparameterView extends VerticalLayout {
 
     private void speichern() {
         Map<EmpfehlungsparameterDefinition, Double> neueParameterWerte = new HashMap<>();
-        empfehlungsparameterFelder.forEach((parameter, slider) -> neueParameterWerte.put(parameter.getDefinition(), slider.getValue()));
+        empfehlungsparameterFelder.forEach((parameter, slider)
+                -> neueParameterWerte.put(parameter.definition(), slider.getValue()));
         try {
             empfehlungsparameterService.speichern(neueParameterWerte);
             zeigeStatus(Statusart.ERFOLG, "Die Änderungen wurden erfolgreich gespeichert.");
@@ -211,8 +212,8 @@ public class EmpfehlungsparameterView extends VerticalLayout {
     }
 
     private boolean gibtUngespeicherteAenderungen() {
-        for (Map.Entry<Empfehlungsparameter, DecimalSlider> eintrag : empfehlungsparameterFelder.entrySet()) {
-            if (eintrag.getKey().getWert() != eintrag.getValue().getValue()) {
+        for (Map.Entry<EmpfehlungsparameterDto, DecimalSlider> eintrag : empfehlungsparameterFelder.entrySet()) {
+            if (eintrag.getKey().wert() != eintrag.getValue().getValue()) {
                 return true;
             }
         }
