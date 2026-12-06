@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.empfehlung.domain;
+package com.softwareprojekt.gruppe8.empfehlung.entity;
 
 public enum EmpfehlungsparameterDefinition {
     STARTWERT_LIEBLINGSGENRE(0.0, 1.0, 0.01, 0.3, "Startwert für jedes Genre, das als Lieblingsgenre ausgewählt wurde."),

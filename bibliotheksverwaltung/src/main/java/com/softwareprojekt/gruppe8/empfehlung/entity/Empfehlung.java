@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.empfehlung.domain;
+package com.softwareprojekt.gruppe8.empfehlung.entity;
 
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;

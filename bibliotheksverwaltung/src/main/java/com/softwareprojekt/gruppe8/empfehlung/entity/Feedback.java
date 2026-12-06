@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.empfehlung.domain;
+package com.softwareprojekt.gruppe8.empfehlung.entity;
 
 /**
  * Rueckmeldungsmoeglichkeiten eines Benutzers auf eine Empfehlung

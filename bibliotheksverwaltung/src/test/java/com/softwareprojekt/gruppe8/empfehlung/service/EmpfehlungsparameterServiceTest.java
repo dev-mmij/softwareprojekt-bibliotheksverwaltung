@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
+import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsparameterRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

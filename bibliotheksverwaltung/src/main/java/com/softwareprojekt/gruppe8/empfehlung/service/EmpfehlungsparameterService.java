@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlungsparameter;
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Empfehlungsparameter;
+import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsparameterRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

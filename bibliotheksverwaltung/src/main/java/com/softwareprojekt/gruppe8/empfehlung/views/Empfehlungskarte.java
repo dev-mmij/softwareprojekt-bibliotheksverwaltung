@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.service.Empfehlungsdaten;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;

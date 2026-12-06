@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
 import java.util.*;
 import java.util.stream.Collectors;

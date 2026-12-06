@@ -1,12 +1,11 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlungsparameter;
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Empfehlungsparameter;
+import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungsparameterService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.StyleSheet;
-import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;

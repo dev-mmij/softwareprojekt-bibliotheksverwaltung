@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

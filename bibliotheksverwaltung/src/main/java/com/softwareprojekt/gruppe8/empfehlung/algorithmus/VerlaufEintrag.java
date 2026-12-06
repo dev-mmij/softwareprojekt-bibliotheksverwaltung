@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
 /**
  * Kapselung der Daten bisheriger Empfehlungen zur Berechnung zukuenftiger Empfehlungen
