@@ -27,18 +27,19 @@ public class TagebuchService {
     private final AuthenticatedUser authenticatedUser;
     private final BibliothekService bibliothekService;
     private final ChallengeService challengeService;
+    private final BelohnungService belohnungService;
 
     // Initialisiert die benötigten Dienste und das Repository.
-    // Initialisiert TagebuchService.
     public TagebuchService(
             TagebucheintragRepository repository,
             AuthenticatedUser authenticatedUser,
-            BibliothekService bibliothekService, ChallengeService challengeService) {
+            BibliothekService bibliothekService, ChallengeService challengeService, BelohnungService belohnungService) {
 
         this.repository = repository;
         this.authenticatedUser = authenticatedUser;
         this.bibliothekService = bibliothekService;
         this.challengeService = challengeService;
+        this.belohnungService = belohnungService;
     }
 
     // Prüft und speichert einen neuen Tagebucheintrag.
@@ -57,6 +58,7 @@ public class TagebuchService {
 
         Tagebucheintrag gespeichert = repository.saveAndFlush(eintrag);
         challengeService.pruefeAbschluesse(benutzerId);
+        belohnungService.pruefeLeseserie(benutzerId);
         return gespeichert;
     }
 
@@ -102,6 +104,7 @@ public class TagebuchService {
 
         Tagebucheintrag gespeichert = repository.saveAndFlush(eintrag);
         challengeService.pruefeAbschluesse(benutzerId);
+        belohnungService.pruefeLeseserie(benutzerId);
         return gespeichert;
     }
 
@@ -137,14 +140,9 @@ public class TagebuchService {
     public void markiereBuchAlsGelesen(Long benutzerId, Long buchId) {
         User benutzer = pruefeBenutzer(benutzerId);
         pruefeBuchId(buchId);
-        Bibliothekseintrag eintrag = bibliothekService.getBibliothek(benutzer).stream()
-                .filter(e -> e.getBuch() != null && buchId.equals(e.getBuch().getId()))
-                .findFirst()
-                .orElseThrow(() -> new AccessDeniedException(
-                        "Dieses Buch gehört nicht zu deiner Bibliothek."));
+        Bibliothekseintrag eintrag = ladeBibliothekseintrag(benutzer, buchId);
         Integer gesamtseiten = eintrag.getBuch().getSeitenzahl();
-        if (gesamtseiten == null || gesamtseiten <= 0
-                || berechneGesamtseitenFuerBuch(benutzerId, buchId) != gesamtseiten) {
+        if (!istVollstaendigGelesen(berechneGesamtseitenFuerBuch(benutzerId, buchId), gesamtseiten)) {
             throw new IllegalStateException("Das Buch muss vollständig gelesen sein.");
         }
         if (eintrag.getLesestatus() != Lesestatus.GELESEN) {
@@ -175,6 +173,11 @@ public class TagebuchService {
                 .filter(eintrag -> eintrag.getBuch() != null
                         && buchId.equals(eintrag.getBuch().getId()))
                 .toList()));
+    }
+
+    // Prüft den Zugriff auf persönliche Daten auch für andere Dienste.
+    public void pruefeZugriff(Long benutzerId) {
+        pruefeBenutzer(benutzerId);
     }
 
     // Prüft die Identität des angemeldeten Benutzers.
@@ -284,12 +287,7 @@ public class TagebuchService {
     public String ermittleAutoren(Long benutzerId, Long buchId) {
         User benutzer = pruefeBenutzer(benutzerId);
         pruefeBuchId(buchId);
-        Buch buch = bibliothekService.getBibliothek(benutzer).stream()
-                .map(eintrag -> eintrag.getBuch())
-                .filter(b -> b != null && buchId.equals(b.getId()))
-                .findFirst()
-                .orElseThrow(() -> new AccessDeniedException(
-                        "Dieses Buch gehört nicht zu deiner Bibliothek."));
+        Buch buch = ladeBibliothekseintrag(benutzer, buchId).getBuch();
         String autoren = buch.getAutoren().stream()
                 .map(Autor::getName)
                 .filter(name -> name != null && !name.isBlank())
@@ -297,4 +295,52 @@ public class TagebuchService {
                 .collect(Collectors.joining(", "));
         return autoren.isBlank() ? "Unbekannt" : autoren;
     }
+
+    // Lädt einen Bibliothekseintrag des angemeldeten Benutzers.
+    private Bibliothekseintrag ladeBibliothekseintrag(User benutzer, Long buchId) {
+        pruefeBuchId(buchId);
+        return bibliothekService.getBibliothek(benutzer).stream()
+                .filter(e -> e.getBuch() != null && buchId.equals(e.getBuch().getId()))
+                .findFirst()
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Dieses Buch gehört nicht zu deiner Bibliothek."));
+    }
+
+    // Lädt ein Buch aus der eigenen Bibliothek.
+    @Transactional(readOnly = true)
+    public Buch ermittleEigenesBuch(Long benutzerId, Long buchId) {
+        return ladeBibliothekseintrag(pruefeBenutzer(benutzerId), buchId).getBuch();
+    }
+
+    // Lädt gültige Bücher, die gerade gelesen werden.
+    @Transactional(readOnly = true)
+    public List<Bibliothekseintrag> findeAktuelleBuecher(Long benutzerId) {
+        return bibliothekService.getBibliothek(pruefeBenutzer(benutzerId)).stream()
+                .filter(e -> e.getLesestatus() == Lesestatus.LESE_ICH_GERADE)
+                .filter(e -> e.getBuch() != null && e.getBuch().getId() != null)
+                .toList();
+    }
+
+    // Prüft den Lesestatus eines eigenen Buches.
+    @Transactional(readOnly = true)
+    public boolean istBereitsGelesen(Long benutzerId, Long buchId) {
+        return ladeBibliothekseintrag(pruefeBenutzer(benutzerId), buchId)
+                .getLesestatus() == Lesestatus.GELESEN;
+    }
+
+    // Berechnet den Lesefortschritt in Prozent.
+    public double berechneLesefortschritt(int gelesen, Integer gesamt) {
+        return gesamt == null || gesamt <= 0 ? 0 : Math.min(100.0, 100.0 * gelesen / gesamt);
+    }
+
+    // Berechnet die verbleibenden Seiten.
+    public int berechneRestseiten(int gelesen, int gesamt) {
+        return Math.max(0, gesamt - gelesen);
+    }
+
+    // Prüft, ob die gesamte Buchlänge gelesen wurde.
+    public boolean istVollstaendigGelesen(int gelesen, Integer gesamt) {
+        return gesamt != null && gesamt > 0 && gelesen == gesamt;
+    }
+
 }

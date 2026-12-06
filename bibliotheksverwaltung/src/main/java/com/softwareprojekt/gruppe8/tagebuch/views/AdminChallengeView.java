@@ -90,11 +90,7 @@ public class AdminChallengeView extends VerticalLayout {
 
         this.challengeService = challengeService;
 
-        setWidthFull();
-        setMaxWidth("1100px");
-        setPadding(true);
-        setSpacing(true);
-        getStyle().set("margin", "0 auto");
+        VerticalLayout seitenContainer = erstelleSeitenContainer();
 
         H1 titel = new H1("Challenge-Verwaltung");
 
@@ -113,6 +109,8 @@ public class AdminChallengeView extends VerticalLayout {
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("margin-top", "0");
 
+        hauptTabs.setWidthFull();
+        statusTabs.setWidthFull();
         Div formular = erstelleFormularKarte();
         Div verwaltung = erstelleVerwaltungsKarte();
         verwaltung.setVisible(false);
@@ -122,7 +120,7 @@ public class AdminChallengeView extends VerticalLayout {
             verwaltung.setVisible(!erstellen);
             if (!erstellen) ladeAktiveChallenges();
         });
-        add(titel, beschreibung, hauptTabs, formular, verwaltung);
+        seitenContainer.add(titel, beschreibung, hauptTabs, formular, verwaltung);
     }
 
     // Erstellt das gemeinsame Formular.
@@ -240,7 +238,6 @@ public class AdminChallengeView extends VerticalLayout {
                 .set("border-radius", "8px");
 
 
-
         Paragraph hinweis = new Paragraph(
                 "Gelöschte Challenges können wiederhergestellt werden. Teilnahmen und Belohnungen bleiben erhalten."
         );
@@ -249,7 +246,9 @@ public class AdminChallengeView extends VerticalLayout {
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("font-size", "0.875rem");
 
-        karte.add(formular, new HorizontalLayout(speichern, abbrechen), hinweis);
+        HorizontalLayout aktionen = new HorizontalLayout(speichern, abbrechen);
+        aktionen.getStyle().set("flex-wrap", "wrap");
+        karte.add(formular, aktionen, hinweis);
 
         return karte;
     }
@@ -381,10 +380,7 @@ public class AdminChallengeView extends VerticalLayout {
     private void ladeAktiveChallenges() {
         try {
             Tab tab = statusTabs.getSelectedTab();
-            challengeGrid.setItems(challengeService.findeAdminChallenges().stream()
-                    .filter(c -> tab == geloeschtTab ? c.isGeloescht()
-                            : !c.isGeloescht() && (tab == aktivTab ? c.isAktiv() : !c.isAktiv()))
-                    .toList());
+            challengeGrid.setItems(challengeService.findeAdminChallenges(tab == aktivTab, tab == geloeschtTab));
         } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
     }
 
@@ -444,6 +440,7 @@ public class AdminChallengeView extends VerticalLayout {
             Dialog dialog = new Dialog();
             dialog.setHeaderTitle("Teilnehmer: " + c.getTitel());
             dialog.setWidth("700px");
+            dialog.setMaxWidth("95vw");
             dialog.add(grid);
             dialog.getFooter().add(new Button("Schließen", e -> dialog.close()));
             dialog.open();
@@ -626,5 +623,26 @@ public class AdminChallengeView extends VerticalLayout {
     // Zeigt eine rote Fehlermeldung an.
     private void zeigeFehler(String nachricht) {
         Notification.show(nachricht == null ? "Ein Fehler ist aufgetreten." : nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
+    }
+
+    // Erstellt den zentrierten, responsiven Seitencontainer.
+    private VerticalLayout erstelleSeitenContainer() {
+        setWidthFull();
+        setPadding(false);
+        setSpacing(false);
+        getStyle().set("min-width", "0").set("box-sizing", "border-box");
+
+        VerticalLayout container = new VerticalLayout();
+        container.setWidthFull();
+        container.setMaxWidth("1100px");
+        container.setPadding(true);
+        container.setSpacing(true);
+        container.getStyle()
+                .set("margin", "0 auto")
+                .set("min-width", "0")
+                .set("box-sizing", "border-box")
+                .set("overflow-wrap", "anywhere");
+        add(container);
+        return container;
     }
 }

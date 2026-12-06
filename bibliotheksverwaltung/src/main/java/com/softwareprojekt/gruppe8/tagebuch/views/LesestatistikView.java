@@ -18,14 +18,20 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
 import java.util.Locale;
+import java.time.Month;
+import java.time.format.TextStyle;
+import com.vaadin.flow.component.select.Select;
 
 @Route(value = "lesestatistik", layout = MainLayout.class)
 @PermitAll
-public class LesestatistikView extends VerticalLayout {
+public class LesestatistikView extends VerticalLayout implements com.vaadin.flow.router.BeforeEnterObserver {
 
     private final LesestatistikService lesestatistikService;
     private final AuthenticatedUser authenticatedUser;
     private final VerticalLayout inhalt = new VerticalLayout();
+
+    private boolean monatsansicht = false;
+    private Month ausgewaehlterMonat = java.time.LocalDate.now().getMonth();
 
     // Initialisiert die Ansicht der Lesestatistik
     public LesestatistikView(LesestatistikService lesestatistikService,
@@ -33,18 +39,18 @@ public class LesestatistikView extends VerticalLayout {
         this.lesestatistikService = lesestatistikService;
         this.authenticatedUser = authenticatedUser;
 
-        setWidthFull();
-        setMaxWidth("1100px");
-        setPadding(true);
-        setSpacing(true);
-        getStyle().set("margin", "0 auto");
+        VerticalLayout seitenContainer = erstelleSeitenContainer();
 
 
         inhalt.setWidthFull();
         inhalt.setPadding(false);
-        Button aktualisieren = new Button("Aktualisieren", event -> ladeStatistik());
-        aktualisieren.getStyle().set("color", "var(--readly-primaer)");
-        add(aktualisieren, inhalt);
+        seitenContainer.add(inhalt);
+        ladeStatistik();
+    }
+
+    // Aktualisiert die Statistik bei jeder Navigation.
+    @Override
+    public void beforeEnter(com.vaadin.flow.router.BeforeEnterEvent event) {
         ladeStatistik();
     }
 
@@ -59,20 +65,63 @@ public class LesestatistikView extends VerticalLayout {
 
         try {
             Lesestatistik statistik = lesestatistikService.berechneStatistik(benutzer);
-            inhalt.add(erstelleJahreskarte(statistik.jahr(), statistik.gelesenImJahr(),
-                    statistik.geplant(), statistik.aktuell()));
-            inhalt.add(erstelleKennzahlen(statistik.gelesenImMonat(),
-                    statistik.seitenImMonat(), statistik.seitenProKalendertag()));
-            inhalt.add(erstelleMonatsdiagramm(statistik.jahr(), statistik.buecherProMonat()));
+            inhalt.add(erstelleUebersicht(statistik));
+            inhalt.add(erstelleKennzahlen(statistik));
+            inhalt.add(erstelleLeseserie(statistik));
         } catch (RuntimeException exception) {
             inhalt.add(new Paragraph("Lesestatistik konnte nicht geladen werden."));
         }
     }
 
+    // Ermöglicht den Wechsel zwischen Jahres- und Monatsübersicht.
+    private Div erstelleUebersicht(Lesestatistik statistik) {
+        Div bereich = new Div();
+        bereich.setWidthFull();
+        Select<String> ansicht = new Select<>();
+        ansicht.setItems("Jahresübersicht", "Monatsübersicht");
+        ansicht.setValue(monatsansicht ? "Monatsübersicht" : "Jahresübersicht");
+        Select<Month> monat = new Select<>();
+        monat.setItems(java.util.Arrays.asList(Month.values()).subList(0, java.time.LocalDate.now().getMonthValue()));
+        monat.setItemLabelGenerator(wert -> wert.getDisplayName(TextStyle.FULL, Locale.GERMAN));
+        monat.setValue(ausgewaehlterMonat);
+        monat.setVisible(monatsansicht);
+        Button aktualisierenButton = new Button("Aktualisieren", event -> ladeStatistik());
+        aktualisierenButton.getStyle().set("color", "var(--readly-primaer)").set("margin-inline-start", "auto");
+        HorizontalLayout auswahl = new HorizontalLayout(ansicht, monat, aktualisierenButton);
+        auswahl.setAlignItems(Alignment.CENTER);
+        auswahl.setWidthFull();
+        auswahl.getStyle().set("flex-wrap", "wrap");
+        Div diagramm = new Div();
+        diagramm.setWidthFull();
+        Runnable aktualisieren = () -> {
+            diagramm.removeAll();
+            monat.setVisible(monatsansicht);
+            String titel = monatsansicht
+                    ? "Monatsübersicht " + ausgewaehlterMonat.getDisplayName(TextStyle.FULL, Locale.GERMAN) + " " + statistik.jahr()
+                    : "Jahresübersicht " + statistik.jahr();
+            int gelesen = monatsansicht ? statistik.buecherProMonat()[ausgewaehlterMonat.getValue() - 1] : statistik.gelesenImJahr();
+            diagramm.add(erstelleJahreskarte(titel, monatsansicht ? "Gelesen im ausgewählten Monat" : "Gelesen in diesem Jahr",
+                    gelesen, statistik.geplant(), statistik.aktuell()));
+        };
+        ansicht.addValueChangeListener(event -> {
+            monatsansicht = "Monatsübersicht".equals(event.getValue());
+            ladeStatistik();
+        });
+        monat.addValueChangeListener(event -> {
+            if (event.getValue() != null) {
+                ausgewaehlterMonat = event.getValue();
+                ladeStatistik();
+            }
+        });
+        bereich.add(auswahl, diagramm);
+        aktualisieren.run();
+        return bereich;
+    }
+
     // Erstellt die Jahresübersicht mit drei Ringen
-    private Div erstelleJahreskarte(int jahr, int gelesen, int geplant, int aktuell) {
+    private Div erstelleJahreskarte(String titel, String gelesenLabel, int gelesen, int geplant, int aktuell) {
         Div karte = erstelleKarte();
-        karte.add(new H3("Jahresübersicht " + jahr));
+        karte.add(new H3(titel));
 
         // Die Ringe vergleichen Buchanzahlen, nicht ein unbekanntes Leseziel.
         int maximum = Math.max(1, Math.max(gelesen, Math.max(geplant, aktuell)));
@@ -95,74 +144,68 @@ public class LesestatistikView extends VerticalLayout {
         diagramm.setMaxWidth("100%");
         diagramm.getElement().setProperty("innerHTML", svg.toString());
 
-        VerticalLayout werteBereich = new VerticalLayout();
-        werteBereich.setPadding(false);
-        werteBereich.add(erstelleWert("Gelesen in diesem Jahr", gelesen, farben[0]),
-                erstelleWert("Geplant", geplant, farben[1]),
+        HorizontalLayout werteBereich = new HorizontalLayout(
+                erstelleWert(gelesenLabel, gelesen, farben[0]),
+                erstelleWert("Geplant (aktuell)", geplant, farben[1]),
                 erstelleWert("Aktuell in Lektüre", aktuell, farben[2]));
-        HorizontalLayout zeile = new HorizontalLayout(diagramm, werteBereich);
+        werteBereich.setWidthFull();
+        werteBereich.setJustifyContentMode(JustifyContentMode.CENTER);
+        werteBereich.getStyle().set("flex-wrap", "wrap").set("text-align", "center");
+        VerticalLayout zeile = new VerticalLayout(diagramm, werteBereich);
         zeile.setWidthFull();
+        zeile.setPadding(false);
         zeile.setAlignItems(Alignment.CENTER);
-        zeile.getStyle().set("flex-wrap", "wrap");
-        zeile.setFlexGrow(1, werteBereich);
         karte.add(zeile);
-        karte.add(new Paragraph("Die Ringe zeigen relative Buchanzahlen, kein Challenge-Ziel. Bücher auf der Wunschliste werden hier nicht mit Bibliotheksbüchern vermischt."));
         return karte;
     }
 
     // Erstellt die monatlichen Kennzahlen
-    private HorizontalLayout erstelleKennzahlen(int buecher, int seiten, double tempo) {
+    private HorizontalLayout erstelleKennzahlen(Lesestatistik s) {
         HorizontalLayout zeile = new HorizontalLayout();
-        zeile.setWidthFull();
-        zeile.getStyle().set("flex-wrap", "wrap");
-        Div gelesen = erstelleKennzahl("Gelesen diesen Monat", buecher + " Bücher");
-        Div seitenKarte = erstelleKennzahl("Seiten diesen Monat", seiten + " Seiten");
-        Div durchschnitt = erstelleKennzahl("Lesetempo diesen Monat",
-                String.format(Locale.GERMAN, "%.1f Seiten/Tag", tempo));
-        zeile.add(gelesen, seitenKarte, durchschnitt);
-        zeile.setFlexGrow(1, gelesen, seitenKarte, durchschnitt);
+        zeile.add(erstelleKennzahl("Gelesen diesen Monat", s.gelesenImMonat() + " Bücher"),
+                erstelleKennzahl("Seiten diesen Monat", s.seitenImMonat() + " Seiten"),
+                erstelleKennzahl("Ø Seiten pro Kalendertag", String.format(Locale.GERMAN, "%.1f", s.seitenProKalendertag())),
+                erstelleKennzahl("Ø Seiten pro Lesetag", String.format(Locale.GERMAN, "%.1f", s.seitenProLesetag())));
+        konfiguriereKennzahlen(zeile);
         return zeile;
     }
 
-    //gelesenen Bücher pro Monat
-    private Div erstelleMonatsdiagramm(int jahr, int[] werte) {
+    // Zeigt die aktuelle Leseserie und den nächsten Meilenstein.
+    private Div erstelleLeseserie(Lesestatistik s) {
         Div karte = erstelleKarte();
-        karte.add(new H3("Gelesene Bücher pro Monat · " + jahr));
-        String[] namen = {"Jan", "Feb", "Mär", "Apr", "Mai", "Jun",
-                "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"};
-        int maximum = 1;
-        for (int wert : werte) maximum = Math.max(maximum, wert);
-        HorizontalLayout monate = new HorizontalLayout();
-        monate.setWidthFull();
-        monate.setSpacing(false);
-        for (int i = 0; i < 12; i++) {
-            VerticalLayout spalte = new VerticalLayout();
-            spalte.setPadding(false);
-            spalte.setSpacing(false);
-            spalte.setAlignItems(Alignment.CENTER);
-            Div balkenBereich = new Div();
-            balkenBereich.getStyle().set("height", "120px")
-                    .set("width", "100%")
-                    .set("display", "flex")
-                    .set("flex-direction", "column")
-                    .set("justify-content", "flex-end")
-                    .set("align-items", "center");
-            Span zahl = new Span(String.valueOf(werte[i]));
-            zahl.getStyle().set("font-size", "0.75rem");
-            Div balken = new Div();
-            balken.setWidth("48%");
-            balken.setHeight(Math.max(2, 85 * werte[i] / maximum) + "px");
-            balken.getStyle().set("background", "var(--readly-primaer)")
-                    .set("border-radius", "4px 4px 0 0");
-            balkenBereich.add(zahl, balken);
-            Span name = new Span(namen[i]);
-            name.getStyle().set("font-size", "0.75rem");
-            spalte.add(balkenBereich, name);
-            monate.add(spalte);
-            monate.setFlexGrow(1, spalte);
+        var serie = s.leseserie();
+        karte.add(new H3("Meine Leseserie"));
+        HorizontalLayout werte = new HorizontalLayout(erstelleKennzahl("Aktuelle Leseserie", "🔥 " + formatiereTage(serie.aktuell())),
+                erstelleKennzahl("Längste Leseserie", formatiereTage(serie.laengste())));
+        konfiguriereKennzahlen(werte);
+        karte.add(werte);
+        Div woche = new Div();
+        woche.getStyle().set("display", "grid").set("grid-template-columns", "repeat(7, minmax(0, 1fr))").set("text-align", "center");
+        java.time.LocalDate heute = java.time.LocalDate.now();
+        java.time.LocalDate montag = heute.minusDays(heute.getDayOfWeek().getValue() - 1);
+        String[] namen = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
+        for (int i = 0; i < 7; i++) {
+            Div tag = new Div(new Span(namen[i]), new Div(new Span(serie.lesetage().contains(montag.plusDays(i)) ? "✓" : "–")));
+            woche.add(tag);
         }
-        karte.add(monate);
+        karte.add(woche);
+        if (serie.naechste() != null) {
+            var stufe = serie.naechste();
+            karte.add(new Paragraph("Nächstes Abzeichen: " + stufe.symbol() + " " + stufe.name()),
+                    new Paragraph(Math.max(0, stufe.tage() - serie.aktuell()) + " Tage bis zur nächsten Belohnung"));
+            com.vaadin.flow.component.progressbar.ProgressBar balken = new com.vaadin.flow.component.progressbar.ProgressBar();
+            balken.setValue(Math.min(1.0, (double) serie.aktuell() / stufe.tage()));
+            karte.add(balken);
+        } else karte.add(new Paragraph("Alle Leseserie-Abzeichen freigeschaltet!"));
+        com.vaadin.flow.router.RouterLink erfolgeLink = new com.vaadin.flow.router.RouterLink("Meine Erfolge", ChallengeView.class);
+        erfolgeLink.setQueryParameters(com.vaadin.flow.router.QueryParameters.simple(java.util.Map.of("tab", "erfolge")));
+        karte.add(erfolgeLink);
         return karte;
+    }
+
+    // Formatiert die Anzahl der Tage grammatikalisch korrekt.
+    private String formatiereTage(int tage) {
+        return tage + (tage == 1 ? " Tag" : " Tage");
     }
 
     // Erstellt eine farbige Anzeige für einen Zahlenwert
@@ -199,7 +242,39 @@ public class LesestatistikView extends VerticalLayout {
                 .set("border", "1px solid var(--readly-rahmen)")
                 .set("border-radius", "16px")
                 .set("padding", "24px")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("min-width", "0")
+                .set("overflow-wrap", "anywhere");
         return karte;
+    }
+
+    // Erstellt den zentrierten, responsiven Seitencontainer.
+    private VerticalLayout erstelleSeitenContainer() {
+        setWidthFull();
+        setPadding(false);
+        setSpacing(false);
+        getStyle().set("min-width", "0").set("box-sizing", "border-box");
+
+        VerticalLayout container = new VerticalLayout();
+        container.setWidthFull();
+        container.setMaxWidth("1100px");
+        container.setPadding(true);
+        container.setSpacing(true);
+        container.getStyle()
+                .set("margin", "0 auto")
+                .set("min-width", "0")
+                .set("box-sizing", "border-box")
+                .set("overflow-wrap", "anywhere");
+        add(container);
+        return container;
+    }
+    // Ordnet Kennzahlen bei wenig Platz automatisch untereinander an.
+    private void konfiguriereKennzahlen(HorizontalLayout zeile) {
+        zeile.setWidthFull();
+        zeile.getStyle().set("flex-wrap", "wrap").set("min-width", "0");
+        zeile.getChildren().forEach(komponente -> komponente.getElement().getStyle()
+                .set("flex", "1 1 200px")
+                .set("min-width", "0")
+                .set("max-width", "100%"));
     }
 }

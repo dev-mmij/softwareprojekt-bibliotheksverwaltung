@@ -19,12 +19,14 @@ public class LesestatistikService {
 
     private final BibliothekService bibliothekService;
     private final TagebuchService tagebuchService;
+    private final BelohnungService belohnungService;
 
     // Initialisiert die benötigten Dienste.
     public LesestatistikService(BibliothekService bibliothekService,
-                                TagebuchService tagebuchService) {
+                                TagebuchService tagebuchService, BelohnungService belohnungService) {
         this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
+        this.belohnungService = belohnungService;
     }
 
     // Berechnet die persönliche Jahres- und Monatsstatistik.
@@ -33,6 +35,9 @@ public class LesestatistikService {
         if (benutzer == null || benutzer.getId() == null) {
             throw new IllegalArgumentException("Ein angemeldeter Benutzer ist erforderlich.");
         }
+
+        // Prüft den Benutzer vor dem Zugriff auf die Bibliothek.
+        tagebuchService.pruefeZugriff(benutzer.getId());
 
         LocalDate heute = LocalDate.now();
         YearMonth aktuellerMonat = YearMonth.from(heute);
@@ -73,18 +78,21 @@ public class LesestatistikService {
         }
 
         int seitenImMonat = 0;
+        java.util.Set<LocalDate> lesetage = new java.util.HashSet<>();
         for (Tagebucheintrag eintrag : tagebuch) {
             if (eintrag.getDatum() != null
                     && YearMonth.from(eintrag.getDatum()).equals(aktuellerMonat)
                     && eintrag.getGeleseneSeiten() != null
                     && eintrag.getGeleseneSeiten() > 0) {
                 seitenImMonat += eintrag.getGeleseneSeiten();
+                lesetage.add(eintrag.getDatum());
             }
         }
 
         double seitenProKalendertag = (double) seitenImMonat / heute.getDayOfMonth();
         return new Lesestatistik(heute.getYear(), gelesenImJahr, gelesenImMonat,
-                geplant, aktuell, seitenImMonat, seitenProKalendertag, buecherProMonat);
+                geplant, aktuell, seitenImMonat, seitenProKalendertag, buecherProMonat, lesetage.isEmpty() ? 0 : (double) seitenImMonat / lesetage.size(),
+                belohnungService.berechneLeseserie(benutzer.getId()));
     }
 
     // Daten
@@ -95,7 +103,8 @@ public class LesestatistikService {
                                 int aktuell,
                                 int seitenImMonat,
                                 double seitenProKalendertag,
-                                int[] buecherProMonat) {
+                                int[] buecherProMonat,
+                                double seitenProLesetag, BelohnungService.Leseserie leseserie) {
         // Kopiert die Monatswerte beim Erstellen des Records.
         public Lesestatistik {
             buecherProMonat = buecherProMonat.clone();

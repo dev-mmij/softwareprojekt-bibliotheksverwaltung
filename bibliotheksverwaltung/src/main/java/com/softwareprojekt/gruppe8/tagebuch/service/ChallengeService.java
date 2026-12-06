@@ -29,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -637,4 +639,51 @@ public class ChallengeService {
         challenge.setAktiv(true);
         challengeRepository.save(challenge);
     }
+
+    // Enthält eine Challenge und den persönlichen Teilnahmestatus.
+    public record ChallengeAnzeige(Lesechallenge challenge, TeilnahmeStatus status) {}
+
+    // Prüft, ob eine Challenge noch zur Teilnahme verfügbar ist.
+    public boolean istVerfuegbar(Lesechallenge challenge, LocalDate heute) {
+        return challenge.isAktiv() && !challenge.isGeloescht()
+                && challenge.getEnddatum() != null && !challenge.getEnddatum().isBefore(heute);
+    }
+
+    // Liefert verfügbare Challenges oder die persönliche Teilnahmehistorie.
+    @Transactional(readOnly = true)
+    public List<ChallengeAnzeige> findeChallengeAnzeigen(Long benutzerId, boolean historie) {
+        pruefeBenutzerId(benutzerId);
+        Map<Long, TeilnahmeStatus> status = new HashMap<>();
+        Map<Long, Lesechallenge> challenges = new LinkedHashMap<>();
+        findeAlleChallenges().forEach(c -> challenges.put(c.getId(), c));
+        for (ChallengeTeilnahme t : findeMeineTeilnahmen(benutzerId)) {
+            Lesechallenge c = t.getLesechallenge();
+            status.put(c.getId(), t.getStatus());
+            challenges.putIfAbsent(c.getId(), c);
+            // Initialisiert auch gelöschte Challenges innerhalb der Transaktion.
+            challenges.get(c.getId()).getTitel();
+        }
+        LocalDate heute = LocalDate.now();
+        return challenges.values().stream()
+                .filter(c -> historie
+                        ? status.get(c.getId()) != null && (status.get(c.getId()) == TeilnahmeStatus.ABGESCHLOSSEN || !istVerfuegbar(c, heute))
+                        : istVerfuegbar(c, heute) && status.get(c.getId()) != TeilnahmeStatus.ABGESCHLOSSEN)
+                .sorted(Comparator.comparing(Lesechallenge::getId).reversed())
+                .map(c -> new ChallengeAnzeige(c, status.get(c.getId())))
+                .toList();
+    }
+
+    // Liefert die Challenges der ausgewählten Verwaltungsgruppe.
+    @Transactional(readOnly = true)
+    public List<Lesechallenge> findeAdminChallenges(boolean aktiv, boolean geloescht) {
+        return findeAdminChallenges().stream()
+                .filter(c -> geloescht ? c.isGeloescht() : !c.isGeloescht() && c.isAktiv() == aktiv)
+                .toList();
+    }
+
+    // Berechnet den Fortschritt einer Challenge in ganzen Prozent.
+    public int berechneFortschritt(int gelesen, int ziel) {
+        return ziel <= 0 ? 0 : (int) Math.min(100, (100L * gelesen) / ziel);
+    }
+
 }

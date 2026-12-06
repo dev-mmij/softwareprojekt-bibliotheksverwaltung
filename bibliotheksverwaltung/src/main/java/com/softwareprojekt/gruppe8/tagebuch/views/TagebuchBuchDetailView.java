@@ -2,9 +2,7 @@
 
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
-import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
-import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -15,6 +13,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
@@ -36,14 +35,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 
 @Route(value = "tagebuch/buch", layout = MainLayout.class)
 @PermitAll
 public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlParameter<Long> {
 
     private final AuthenticatedUser authenticatedUser;
-    private final BibliothekService bibliothekService;
+    private Long angezeigterBenutzerId;
     private final TagebuchService tagebuchService;
 
     private final Image buchcover = new Image();
@@ -73,18 +71,12 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
     // Initialisiert TagebuchBuchDetailView.
     public TagebuchBuchDetailView(
             AuthenticatedUser authenticatedUser,
-            BibliothekService bibliothekService,
             TagebuchService tagebuchService) {
 
         this.authenticatedUser = authenticatedUser;
-        this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
 
-        setWidthFull();
-        setMaxWidth("1000px");
-        setPadding(true);
-        setSpacing(true);
-        getStyle().set("margin", "0 auto");
+        VerticalLayout seitenContainer = erstelleSeitenContainer();
 
         buchTitel.getStyle()
                 .set("font-family", "var(--readly-schrift-ueberschrift)")
@@ -99,7 +91,7 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
                 erstelleStatistikKarte("Heute", heute),
                 erstelleStatistikKarte("Noch offen", verbleibend));
         statistik.setWidthFull();
-        statistik.getChildren().forEach(komponente -> statistik.setFlexGrow(1, komponente));
+        konfiguriereKennzahlen(statistik);
 
         Div balkenHintergrund = new Div(fortschrittsBalken);
         balkenHintergrund.setWidthFull();
@@ -137,15 +129,25 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
 
         HorizontalLayout formularAktionen = new HorizontalLayout(
                 speichernButton, abbrechenButton);
+        formularAktionen.getStyle().set("flex-wrap", "wrap");
+        // Ordnet Datum und gelesene Seiten nebeneinander an.
+        FormLayout formularFelder = new FormLayout(datum, seiten);
+        formularFelder.setWidthFull();
+        formularFelder.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("500px", 2));
+        datum.setWidthFull();
+        seiten.setWidthFull();
+
         VerticalLayout formular = new VerticalLayout(
-                formularTitel, datum, seiten, notiz, formularAktionen);
+                formularTitel, formularFelder, notiz, formularAktionen);
         formular.setPadding(false);
         formular.setWidthFull();
 
         eintragsListe.setPadding(false);
         eintragsListe.setWidthFull();
 
-        add(zurueck, erstelleBuchkopf(), fortschrittTitel,
+        seitenContainer.add(zurueck, erstelleBuchkopf(), fortschrittTitel,
                 statistik, fortschrittText, balkenHintergrund, gelesenButton, gelesenHinweis, formular,
                 new H2("Meine Einträge"), eintragsListe);
     }
@@ -154,6 +156,7 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
     private VerticalLayout erstelleBuchkopf() {
         buchcover.setWidth("130px");
         buchcover.setHeight("195px");
+        buchcover.setMaxWidth("100%");
         buchcover.getStyle()
                 .set("object-fit", "contain")
                 .set("border-radius", "8px")
@@ -165,14 +168,14 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
                 buchAutoren, buchIsbn, buchSeiten);
         buchinformationen.setPadding(false);
         buchinformationen.setSpacing(false);
-        buchinformationen.getStyle().set("min-width", "0");
+        buchinformationen.getStyle().set("min-width", "0").set("flex", "1 1 180px");
 
         HorizontalLayout buchdetails = new HorizontalLayout(buchcover, buchinformationen);
         buchdetails.setWidthFull();
         buchdetails.setSpacing(true);
         buchdetails.setAlignItems(Alignment.START);
         buchdetails.setFlexGrow(1, buchinformationen);
-        buchdetails.getStyle().set("flex-wrap", "nowrap");
+        buchdetails.getStyle().set("flex-wrap", "wrap");
 
         VerticalLayout buchkopf = new VerticalLayout(buchTitel, buchdetails);
         buchkopf.setWidthFull();
@@ -190,6 +193,7 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
         }
 
         buchId = parameter;
+        formularZuruecksetzen();
         ladeInhalt();
     }
 
@@ -200,20 +204,29 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
                         "Bitte melde dich zuerst an."));
     }
 
+    // Verhindert Änderungen aus einer veralteten Benutzeransicht.
+    private User pruefeAngezeigtenBenutzer() {
+        User benutzer = ermittleBenutzer();
+        if (!java.util.Objects.equals(angezeigterBenutzerId, benutzer.getId())) {
+            formularZuruecksetzen();
+            ladeInhalt();
+            throw new AccessDeniedException("Benutzer gewechselt. Bitte wiederhole die Aktion.");
+        }
+        return benutzer;
+    }
+
     // Lädt ein Buch aus der eigenen Bibliothek.
     private Buch ermittleEigenesBuch(User benutzer) {
-        return bibliothekService.getBibliothek(benutzer).stream()
-                .map(Bibliothekseintrag::getBuch)
-                .filter(Objects::nonNull)
-                .filter(buch -> buchId.equals(buch.getId()))
-                .findFirst()
-                .orElseThrow(() -> new AccessDeniedException(
-                        "Dieses Buch gehört nicht zu deiner Bibliothek."));
+        return tagebuchService.ermittleEigenesBuch(benutzer.getId(), buchId);
     }
 
     // Aktualisiert Buchdetails, Lesefortschritt und Einträge.
     private void ladeInhalt() {
+        eintragsListe.removeAll();
+        gelesenButton.setVisible(false);
+        gelesenHinweis.setVisible(false);
         User benutzer = ermittleBenutzer();
+        angezeigterBenutzerId = benutzer.getId();
         Buch buch = ermittleEigenesBuch(benutzer);
         Long benutzerId = benutzer.getId();
 
@@ -240,8 +253,8 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
         Integer seitenzahl = buch.getSeitenzahl();
         buchSeiten.setText("Gesamtseiten: " + (seitenzahl != null && seitenzahl > 0 ? seitenzahl : "Unbekannt"));
         if (seitenzahl != null && seitenzahl > 0) {
-            verbleibend.setText(Math.max(0, seitenzahl - geleseneSeiten) + " Seiten");
-            double prozent = Math.min(100.0, 100.0 * geleseneSeiten / seitenzahl);
+            verbleibend.setText(tagebuchService.berechneRestseiten(geleseneSeiten, seitenzahl) + " Seiten");
+            double prozent = tagebuchService.berechneLesefortschritt(geleseneSeiten, seitenzahl);
             fortschrittText.setText(String.format(Locale.GERMAN, "%d / %d Seiten · %.1f %% gelesen", geleseneSeiten, seitenzahl, prozent));
             fortschrittsBalken.getStyle().set("width", prozent + "%");
         } else {
@@ -250,11 +263,8 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
             fortschrittsBalken.getStyle().set("width", "0%");
         }
 
-        boolean bereitsGelesen = bibliothekService.getBibliothek(benutzer).stream()
-                .anyMatch(e -> e.getBuch() != null && buchId.equals(e.getBuch().getId())
-                        && e.getLesestatus() == Lesestatus.GELESEN);
-        boolean vollstaendig = seitenzahl != null && seitenzahl > 0
-                && geleseneSeiten == seitenzahl;
+        boolean bereitsGelesen = tagebuchService.istBereitsGelesen(benutzerId, buchId);
+        boolean vollstaendig = tagebuchService.istVollstaendigGelesen(geleseneSeiten, seitenzahl);
         gelesenButton.setVisible(vollstaendig && !bereitsGelesen);
         gelesenHinweis.setVisible(bereitsGelesen);
 
@@ -276,7 +286,7 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
     private void markiereBuchAlsGelesen() {
         gelesenButton.setEnabled(false);
         try {
-            tagebuchService.markiereBuchAlsGelesen(ermittleBenutzer().getId(), buchId);
+            tagebuchService.markiereBuchAlsGelesen(pruefeAngezeigtenBenutzer().getId(), buchId);
         } catch (RuntimeException exception) {
             zeigeFehler(exception.getMessage());
             return;
@@ -300,24 +310,10 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
             return;
         }
 
-        User benutzer = ermittleBenutzer();
-        Buch buch = ermittleEigenesBuch(benutzer);
-        Long benutzerId = benutzer.getId();
-
-        // Bereits gespeicherte Seiten beim Bearbeiten nicht doppelt zählen
-        int bisher = tagebuchService.berechneGesamtseitenFuerBuch(benutzerId, buchId);
-        int alterWert = eintragInBearbeitung == null ? 0
-                : Objects.requireNonNullElse(eintragInBearbeitung.getGeleseneSeiten(), 0);
-        long neuerGesamtstand = (long) bisher - alterWert + neueSeiten;
-        Integer seitenzahl = buch.getSeitenzahl();
-
-        if (seitenzahl != null && seitenzahl > 0 && neuerGesamtstand > seitenzahl) {
-            seiten.setInvalid(true);
-            zeigeFehler("Die Summe der gelesenen Seiten überschreitet die Buchlänge.");
-            return;
-        }
-
         try {
+            User benutzer = pruefeAngezeigtenBenutzer();
+            Buch buch = ermittleEigenesBuch(benutzer);
+            Long benutzerId = benutzer.getId();
             String text = notiz.getValue() == null ? "" : notiz.getValue().trim();
 
             if (eintragInBearbeitung == null) {
@@ -334,6 +330,9 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
             zeigeErfolg("Leseeintrag gespeichert.");
 
         } catch (RuntimeException exception) {
+            if ("Die Summe der gelesenen Seiten überschreitet die Buchlänge.".equals(exception.getMessage())) {
+                seiten.setInvalid(true);
+            }
             zeigeFehler(exception.getMessage());
         }
     }
@@ -353,6 +352,7 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
         }
 
         Button bearbeiten = new Button("Bearbeiten", event -> {
+            pruefeAngezeigtenBenutzer();
             eintragInBearbeitung = eintrag;
             datum.setValue(eintrag.getDatum());
             seiten.setValue(eintrag.getGeleseneSeiten());
@@ -364,7 +364,9 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
 
         Button loeschen = new Button("Löschen", event -> bestaetigeLoeschen(eintrag));
         loeschen.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        karte.add(new HorizontalLayout(bearbeiten, loeschen));
+        HorizontalLayout aktionen = new HorizontalLayout(bearbeiten, loeschen);
+        aktionen.getStyle().set("flex-wrap", "wrap");
+        karte.add(aktionen);
 
         return karte;
     }
@@ -426,7 +428,9 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
                 .set("border", "1px solid var(--readly-rahmen)")
                 .set("border-radius", "16px")
                 .set("padding", "20px")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("min-width", "0")
+                .set("overflow-wrap", "anywhere");
         return karte;
     }
     // Zeigt eine grüne Erfolgsmeldung an.
@@ -437,5 +441,35 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
     // Zeigt eine rote Fehlermeldung an.
     private void zeigeFehler(String nachricht) {
         Notification.show(nachricht == null ? "Ein Fehler ist aufgetreten." : nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
+    }
+
+    // Erstellt den zentrierten, responsiven Seitencontainer.
+    private VerticalLayout erstelleSeitenContainer() {
+        setWidthFull();
+        setPadding(false);
+        setSpacing(false);
+        getStyle().set("min-width", "0").set("box-sizing", "border-box");
+
+        VerticalLayout container = new VerticalLayout();
+        container.setWidthFull();
+        container.setMaxWidth("1000px");
+        container.setPadding(true);
+        container.setSpacing(true);
+        container.getStyle()
+                .set("margin", "0 auto")
+                .set("min-width", "0")
+                .set("box-sizing", "border-box")
+                .set("overflow-wrap", "anywhere");
+        add(container);
+        return container;
+    }
+    // Ordnet Kennzahlen bei wenig Platz automatisch untereinander an.
+    private void konfiguriereKennzahlen(HorizontalLayout zeile) {
+        zeile.setWidthFull();
+        zeile.getStyle().set("flex-wrap", "wrap").set("min-width", "0");
+        zeile.getChildren().forEach(komponente -> komponente.getElement().getStyle()
+                .set("flex", "1 1 200px")
+                .set("min-width", "0")
+                .set("max-width", "100%"));
     }
 }
