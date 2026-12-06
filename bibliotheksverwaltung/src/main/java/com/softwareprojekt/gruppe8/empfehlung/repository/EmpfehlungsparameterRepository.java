@@ -7,7 +7,7 @@ import org.springframework.data.repository.ListCrudRepository;
 import java.util.List;
 
 /**
- * Speichern und Laden der Empfehlungsparameter
+ * Speichert und lädt die Empfehlungsparameter.
  *
  * @author Niklas Prell
  */

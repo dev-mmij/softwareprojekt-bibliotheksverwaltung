@@ -9,11 +9,10 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Speichern und Laden der Empfehlungen
+ * Speichert und lädt die Empfehlungen der Benutzer.
  *
  * @author Niklas Prell
  */
-
 public interface EmpfehlungRepository extends ListCrudRepository<Empfehlung, Long> {
 
     List<Empfehlung> findAllByBenutzer(User benutzer);

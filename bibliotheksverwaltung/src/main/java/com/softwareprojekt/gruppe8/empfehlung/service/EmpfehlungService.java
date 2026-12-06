@@ -1,6 +1,5 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
-
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.*;
@@ -11,7 +10,7 @@ import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
-import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
+import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -19,23 +18,39 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
+/**
+ * Verbindet den Empfehlungsalgorithmus mit Datenbank und Oberfläche. Der Service lädt die benötigten Daten,
+ * lässt neue Empfehlungsrunden berechnen und speichert sie. Außerdem verwaltet er das Feedback zu
+ * Empfehlungen, das Zurücksetzen des Verlaufs und das Speichern empfohlener Bücher in der Bibliothek.
+ * <p>
+ * Nach außen gibt der Service nur {@link EmpfehlungDto}s weiter, um die View von den Entitäten loszulösen.
+ *
+ * @author Niklas Prell
+ */
 @Service
 public class EmpfehlungService {
 
-    private final BuchRepository buchRepository;
+    private final BuchService buchService;
     private final EmpfehlungRepository empfehlungRepository;
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final LieblingsgenreService lieblingsgenreService;
     private final BibliothekService bibliothekService;
     private final BegruendungsFormulierer begruendungsFormulierer;
-
-
-
     private final Empfehlungsalgorithmus algorithmus;
 
-    public EmpfehlungService(BuchRepository buchRepository, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService,
+    /**
+     * Erzeugt den Service mit allen benötigten Abhängigkeiten.
+     *
+     * @param buchService                 Zugriff auf alle Bücher
+     * @param empfehlungRepository        Zugriff auf die Empfehlungen der Benutzer
+     * @param empfehlungsparameterService liefert die aktuellen Parameterwerte
+     * @param lieblingsgenreService       liefert die Lieblingsgenres eines Benutzers
+     * @param bibliothekService           liefert und ändert die Bücher in Bibliothek und Wunschliste
+     * @param begruendungsFormulierer     erzeugt die Begründungstexte der Empfehlungen
+     */
+    public EmpfehlungService(BuchService buchService, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService,
                              LieblingsgenreService lieblingsgenreService, BibliothekService bibliothekService, BegruendungsFormulierer begruendungsFormulierer) {
-        this.buchRepository = buchRepository;
+        this.buchService = buchService;
         this.empfehlungRepository = empfehlungRepository;
         this.empfehlungsparameterService = empfehlungsparameterService;
         this.lieblingsgenreService = lieblingsgenreService;
@@ -44,9 +59,15 @@ public class EmpfehlungService {
         algorithmus = new Empfehlungsalgorithmus(new Random());
     }
 
+    /**
+     * Berechnet die nächste Runde an Buchempfehlungen für einen Benutzer und speichert sie.
+     *
+     * @param benutzer Benutzer, für den die Empfehlungen erzeugt werden
+     * @return neue Empfehlungen in der Reihenfolge ihrer Position (leer, wenn kein Buch infrage kommt)
+     */
     @Transactional
     public List<EmpfehlungDto> erzeugeNaechsteEmpfehlungsrunde(User benutzer) {
-        Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurueckuebersetzen in Buecher
+        Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurückübersetzen in Bücher
         Verlauf verlauf = ladeVerlauf(benutzer);
         Set<Long> lieblingsgenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer);
         Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
@@ -62,12 +83,24 @@ public class EmpfehlungService {
 
         List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, empfehlungsparameterService.getAktuelleWerte());
         List<Empfehlung> empfehlungen = speichereVorschlaege(benutzer, verlauf, buecherNachId, empfehlungsvorschlaege);
-        return empfehlungen.stream().map(this::zuEmpfehlungsdaten).toList();
+        return empfehlungen.stream().map(this::zuEmpfehlungDto).toList();
     }
 
+    /**
+     * Speichert das Feedback eines Benutzers zu einer Empfehlung. Das Feedback wird für alle Empfehlungen
+     * desselben Buches übernommen, damit ein Buch im Verlauf immer nur eine aktuelle Bewertung hat.
+     *
+     * @param empfehlungId ID der bewerteten Empfehlung
+     * @param feedback     neues Feedback
+     * @param benutzer     angemeldeter Benutzer
+     * @throws NoSuchElementException wenn es keine Empfehlung mit dieser ID gibt
+     * @throws AccessDeniedException  wenn die Empfehlung zu einem anderen Benutzer gehört
+     */
     @Transactional
     public void speichereFeedback(Long empfehlungId, Feedback feedback, User benutzer) {
-        Empfehlung empfehlung = empfehlungRepository.findById(empfehlungId).orElseThrow(() -> new NoSuchElementException("Empfehlung mit der ID " + empfehlungId + " wurde nicht gefunden."));
+        Empfehlung empfehlung = empfehlungRepository.findById(empfehlungId)
+                .orElseThrow(() -> new NoSuchElementException("Empfehlung mit der ID " + empfehlungId + " wurde nicht gefunden."));
+        // Zusätzliche Absicherung, auch wenn die View nur eigene Empfehlungen anzeigt
         if (empfehlung.getBenutzer().getId().equals(benutzer.getId())) {
             List<Empfehlung> alleEmpfehlungen = empfehlungRepository.findAllByBenutzerAndBuch(empfehlung.getBenutzer(), empfehlung.getBuch());
             for (Empfehlung andereEmpfehlung : alleEmpfehlungen) {
@@ -78,37 +111,70 @@ public class EmpfehlungService {
         }
     }
 
+    /**
+     * Lädt die letzte Empfehlungsrunde eines Benutzers.
+     * Bücher, die inzwischen in Bibliothek oder Wunschliste stehen, werden ausgelassen.
+     *
+     * @param benutzer Benutzer, dessen Empfehlungen geladen werden
+     * @return Empfehlungen in aufsteigender Reihenfolge ihrer Position (leer, wenn es noch keine gibt)
+     */
     @Transactional
     public List<EmpfehlungDto> ladeLetzteEmpfehlungen(User benutzer) {
         Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
         List<Empfehlung> letzteEmpfehlungen = empfehlungRepository.findTop10ByBenutzerOrderByPositionDesc(benutzer).reversed();
         return letzteEmpfehlungen.stream()
                 .filter(empfehlung -> !ausgeschlosseneBuchIds.contains(empfehlung.getBuch().getId()))
-                .map(this::zuEmpfehlungsdaten)
+                .map(this::zuEmpfehlungDto)
                 .toList();
     }
 
+    /**
+     * Löscht alle vergangenen Empfehlungen eines Benutzers. Bewertungen gehen dabei verloren, wobei
+     * die Lieblingsgenres nicht beeinflusst werden.
+     *
+     * @param benutzer Benutzer, dessen Empfehlungen gelöscht werden
+     */
     @Transactional
     public void setzeVerlaufZurueck(User benutzer) {
         empfehlungRepository.deleteAllByBenutzer(benutzer);
     }
 
+    /**
+     * Speichert ein empfohlenes Buch mit dem Status {@code Lesestatus.MOECHTE_ICH_LESEN} in der Bibliothek des Benutzers.
+     *
+     * @param benutzer Benutzer, in dessen Bibliothek das Buch gespeichert wird
+     * @param buchId   ID des Buches
+     * @throws NoSuchElementException wenn es kein Buch mit der buchId gibt
+     */
     @Transactional
     public void speichereInBibliothek(User benutzer, Long buchId) {
-        if(!bibliothekService.ladeBuchIds(benutzer).contains(buchId)) {
-            Buch buch = buchRepository.findById(buchId).orElseThrow();
+        if (!bibliothekService.ladeBuchIds(benutzer).contains(buchId)) {
+            Buch buch = buchService.findById(buchId).orElseThrow();
             bibliothekService.buchHinzufuegen(benutzer, buch, Lesestatus.MOECHTE_ICH_LESEN);
         }
     }
 
+    /**
+     * Entfernt ein empfohlenes Buch aus der Bibliothek des Benutzers.
+     *
+     * @param benutzer Benutzer, aus dessen Bibliothek das Buch entfernt wird
+     * @param buchId   ID des Buches
+     * @throws NoSuchElementException wenn es kein Buch mit dieser ID gibt
+     */
     @Transactional
     public void entferneAusBibliothek(User benutzer, Long buchId) {
-        if(bibliothekService.ladeBuchIds(benutzer).contains(buchId)) {
-            Buch buch = buchRepository.findById(buchId).orElseThrow();
+        if (bibliothekService.ladeBuchIdsInBibliothek(benutzer).contains(buchId)) {
+            Buch buch = buchService.findById(buchId).orElseThrow();
             bibliothekService.buchEntfernen(benutzer, buch);
         }
     }
 
+    /**
+     * Wandelt eine Buch-Entity in eine {@link BuchInfo} für den Algorithmus um.
+     *
+     * @param buch umzuwandelndes Buch
+     * @return BuchInfo mit ID, Titel, Genres und Autoren des Buches
+     */
     private BuchInfo zuBuchInfo(Buch buch) {
         Map<Long, String> genres = new HashMap<>();
         Map<Long, String> autoren = new HashMap<>();
@@ -121,11 +187,23 @@ public class EmpfehlungService {
         return new BuchInfo(buch.getId(), buch.getTitel(), genres, autoren);
     }
 
+    /**
+     * Wandelt eine Empfehlung-Entity in einen {@link VerlaufEintrag} für den Verlauf um.
+     *
+     * @param empfehlung umzuwandelnde Empfehlung
+     * @return VerlaufEintrag mit Buch-ID, Position und Feedback der Empfehlung
+     */
     private VerlaufEintrag zuVerlaufEintrag(Empfehlung empfehlung) {
         return new VerlaufEintrag(empfehlung.getBuch().getId(), empfehlung.getPosition(), empfehlung.getFeedback());
     }
 
-    private EmpfehlungDto zuEmpfehlungsdaten(Empfehlung empfehlung) {
+    /**
+     * Wandelt eine Empfehlung-Entity in ein {@link EmpfehlungDto} für die Anzeige auf der Empfehlungsseite um.
+     *
+     * @param empfehlung umzuwandelnde Empfehlung
+     * @return EmpfehlungDto mit den Daten der Empfehlung und des empfohlenen Buches
+     */
+    private EmpfehlungDto zuEmpfehlungDto(Empfehlung empfehlung) {
         List<String> autorenNamen = new ArrayList<>();
         List<String> genreBezeichnungen = new ArrayList<>();
         for (Autor autor : empfehlung.getBuch().getAutoren()) {
@@ -139,8 +217,14 @@ public class EmpfehlungService {
                 empfehlung.getGrund(), empfehlung.getFeedback(), empfehlung.istExploration());
     }
 
+    /**
+     * Lädt alle Bücher und ordnet sie ihrer ID zu, damit die Vorschläge des Algorithmus
+     * wieder den Buch-Entities zugeordnet werden können.
+     *
+     * @return alle Bücher, zugeordnet von Buch-ID zu Buch
+     */
     private Map<Long, Buch> ladeBuecherNachId() {
-        List<Buch> alleBuecher = buchRepository.findAll();
+        List<Buch> alleBuecher = buchService.findAllBuecher();
         Map<Long, Buch> buecherNachId = new HashMap<>();
         for (Buch buch : alleBuecher) {
             buecherNachId.put(buch.getId(), buch);
@@ -148,18 +232,38 @@ public class EmpfehlungService {
         return buecherNachId;
     }
 
+    /**
+     * Lädt alle bisherigen Empfehlungen eines Benutzers als {@link Verlauf} für den Algorithmus.
+     *
+     * @param benutzer Benutzer, dessen Verlauf geladen wird
+     * @return Verlauf des Benutzers (leer, wenn er noch keine Empfehlungen erhalten hat)
+     */
     private Verlauf ladeVerlauf(User benutzer) {
         return new Verlauf(empfehlungRepository.findAllByBenutzer(benutzer).stream().map(this::zuVerlaufEintrag).toList());
     }
 
+    /**
+     * Ermittelt die Position, die die nächste Empfehlung im Verlauf eines Benutzers erhalten soll.
+     *
+     * @param benutzer Benutzer, für den die nächste Position bestimmt wird
+     * @return Position nach der neuesten Empfehlung (1, wenn es noch keine Empfehlung gibt)
+     */
     private int ermittleNaechstePosition(User benutzer) {
         return empfehlungRepository.findTopByBenutzerOrderByPositionDesc(benutzer)
-                .map(letzteEmpfehlung -> letzteEmpfehlung.getPosition() + 1).orElse(1); //Liefert die naechste Position, oder 1 bei keiner Empfehlung
+                .map(letzteEmpfehlung -> letzteEmpfehlung.getPosition() + 1).orElse(1);
     }
 
+    /**
+     * Speichert die Vorschläge einer Empfehlungsrunde als Empfehlungen in der Datenbank.
+     *
+     * @param benutzer      Benutzer, für den die Vorschläge gespeichert werden
+     * @param verlauf       bisheriger Verlauf, aus dem das aktuelle Feedback der Bücher stammt
+     * @param buecherNachId alle Bücher, zugeordnet von Buch-ID zu Buch
+     * @param vorschlaege   vom Algorithmus berechnete Vorschläge
+     * @return gespeicherte Empfehlungen in der Reihenfolge der Vorschläge
+     */
     private List<Empfehlung> speichereVorschlaege(User benutzer, Verlauf verlauf, Map<Long, Buch> buecherNachId, List<Vorschlag> vorschlaege) {
         List<Empfehlung> empfehlungen = new ArrayList<>();
-
         for (Vorschlag vorschlag : vorschlaege) {
             String begruendung = begruendungsFormulierer.formuliere(vorschlag.begruendung());
             empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), begruendung, verlauf.aktuellesFeedback(vorschlag.buchId()), vorschlag.score(),

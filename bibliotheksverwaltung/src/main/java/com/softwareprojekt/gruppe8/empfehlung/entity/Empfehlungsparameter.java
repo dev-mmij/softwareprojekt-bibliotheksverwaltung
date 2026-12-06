@@ -3,8 +3,9 @@ package com.softwareprojekt.gruppe8.empfehlung.entity;
 import jakarta.persistence.*;
 
 /**
- * Einstellbarer Wert des Empfehlungsalgorithmus, der von Admins geaendert werden kann, um das Verhalten
- * der Empfehlungsauswahl zu beeinflussen.
+ * Einstellbarer Wert des Empfehlungsalgorithmus, den Admins ändern können, um das Verhalten der
+ * Empfehlungsauswahl zu beeinflussen. Grenzen, Standardwert und Beschreibung stammen aus der
+ * zugehörigen {@link EmpfehlungsparameterDefinition}, gespeichert wird nur der aktuelle Wert.
  *
  * @author Niklas Prell
  */
@@ -12,7 +13,7 @@ import jakarta.persistence.*;
 @Entity
 public class Empfehlungsparameter {
 
-    //Definition des gesamten Parameters, Zuordnung in der Datenbank ist als Kennung gespeichert
+    // Die Definition ist zugleich der Primärschlüssel und wird über ihren Namen als Kennung gespeichert
     @Id
     @Enumerated(EnumType.STRING)
     @Column(name = "kennung")
@@ -21,16 +22,20 @@ public class Empfehlungsparameter {
     @Column(nullable = false)
     private double wert;
 
-    //Parameterloser Konstruktor fuer JPA
+    // Parameterloser Konstruktor für JPA
     protected Empfehlungsparameter() {
         super();
     }
 
+    /**
+     * Erzeugt einen Parameter mit dem Standardwert seiner Definition.
+     *
+     * @param definition Definition des Parameters
+     */
     public Empfehlungsparameter(EmpfehlungsparameterDefinition definition) {
         this.definition = definition;
         setWert(this.definition.getStandardwert());
     }
-
 
     public EmpfehlungsparameterDefinition getDefinition() {
         return definition;
@@ -40,6 +45,12 @@ public class Empfehlungsparameter {
         return wert;
     }
 
+    /**
+     * Setzt einen neuen Wert, sofern er innerhalb der Grenzen der Definition liegt.
+     *
+     * @param wert neuer Wert
+     * @throws IllegalArgumentException wenn der Wert außerhalb der erlaubten Grenzen liegt
+     */
     public void setWert(double wert) {
         definition.pruefe(wert);
         this.wert = wert;
@@ -53,6 +64,9 @@ public class Empfehlungsparameter {
         return definition.getBeschreibung();
     }
 
+    /**
+     * Setzt den Wert auf den Standardwert der Definition zurück.
+     */
     public void aufStandardZuruecksetzen() {
         setWert(definition.getStandardwert());
     }
