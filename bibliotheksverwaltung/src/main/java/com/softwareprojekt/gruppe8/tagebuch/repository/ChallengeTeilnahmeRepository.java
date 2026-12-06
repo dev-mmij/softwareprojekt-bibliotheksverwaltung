@@ -9,6 +9,8 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.EntityGraph;
+import com.softwareprojekt.gruppe8.tagebuch.domain.TeilnahmeStatus;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Optional;
@@ -21,10 +23,18 @@ public interface ChallengeTeilnahmeRepository
         extends JpaRepository<ChallengeTeilnahme, Long> {
 
     // Findet alle Teilnahmen eines bestimmten Benutzers.
+    @EntityGraph(attributePaths = "lesechallenge")
     List<ChallengeTeilnahme> findByBenutzerId(Long benutzerId);
 
     // Findet alle Teilnahmen an einer bestimmten Challenge.
     List<ChallengeTeilnahme> findByLesechallenge_Id(Long challengeId);
+
+    // Prüft, ob mindestens eine Teilnahme für die Challenge vorhanden ist.
+    boolean existsByLesechallenge_Id(Long challengeId);
+
+    // Serialisiert Schreiboperationen für einen Benutzer, auch ohne vorhandene Teilnahme.
+    @Query(value = "select 1 from pg_advisory_xact_lock(hashtextextended('readly:challenge:' || cast(:benutzerId as text), 0))", nativeQuery = true)
+    Integer sperreBenutzer(@Param("benutzerId") Long benutzerId);
 
     // Findet die Teilnahme eines Benutzers an einer Challenge.
     Optional<ChallengeTeilnahme> findByBenutzerIdAndLesechallenge_Id(
@@ -41,6 +51,12 @@ public interface ChallengeTeilnahmeRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from ChallengeTeilnahme t where t.benutzerId = :benutzerId and t.lesechallenge.id = :challengeId")
     Optional<ChallengeTeilnahme> findGesperrt(@Param("benutzerId") Long benutzerId, @Param("challengeId") Long challengeId);
+
+    // Sperrt nur Teilnahmen mit dem angegebenen Status in fester Reihenfolge.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from ChallengeTeilnahme t where t.benutzerId = :benutzerId and t.status = :status order by t.id")
+    List<ChallengeTeilnahme> findGesperrtByBenutzerIdAndStatus(@Param("benutzerId") Long benutzerId,
+            @Param("status") TeilnahmeStatus status);
 
     // Sperrt die Teilnahmen eines Benutzers in fester Reihenfolge.
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -23,12 +23,10 @@ import jakarta.annotation.security.PermitAll;
 @PermitAll
 public class MeineErfolgeView extends VerticalLayout {
 
+    // Initialisiert die Ansicht der persönlichen Erfolge.
     public MeineErfolgeView() {
 
-        setWidthFull();
-        setMaxWidth("1100px");
-        setPadding(true);
-        setSpacing(true);
+        VerticalLayout seitenContainer = erstelleSeitenContainer();
 
 
         H1 titel = new H1("Meine Erfolge");
@@ -48,7 +46,7 @@ public class MeineErfolgeView extends VerticalLayout {
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("margin", "0");
 
-        add(titel, beschreibung);
+        seitenContainer.add(titel, beschreibung);
 
         //Punkte und Abzeichen
 
@@ -71,9 +69,9 @@ public class MeineErfolgeView extends VerticalLayout {
         );
 
         kennzahlen.add(punkte, abzeichen);
-        kennzahlen.setFlexGrow(1, punkte, abzeichen);
+        konfiguriereKennzahlen(kennzahlen);
 
-        add(kennzahlen);
+        seitenContainer.add(kennzahlen);
 
 // Abzeichen-Bereich
 
@@ -83,7 +81,7 @@ public class MeineErfolgeView extends VerticalLayout {
                 .set("font-family",
                         "var(--readly-schrift-ueberschrift)");
 
-        add(abzeichenTitel);
+        seitenContainer.add(abzeichenTitel);
 
         Div abzeichenKarte = erstelleKarte();
 
@@ -97,7 +95,7 @@ public class MeineErfolgeView extends VerticalLayout {
 
         abzeichenKarte.add(keineAbzeichen);
 
-        add(abzeichenKarte);
+        seitenContainer.add(abzeichenKarte);
 
 // Belohnungserlauf
 
@@ -107,7 +105,7 @@ public class MeineErfolgeView extends VerticalLayout {
                 .set("font-family",
                         "var(--readly-schrift-ueberschrift)");
 
-        add(verlaufTitel);
+        seitenContainer.add(verlaufTitel);
 
         Div verlaufKarte = erstelleKarte();
 
@@ -121,9 +119,10 @@ public class MeineErfolgeView extends VerticalLayout {
 
         verlaufKarte.add(keinVerlauf);
 
-        add(verlaufKarte);
+        seitenContainer.add(verlaufKarte);
     }
 
+    // Erstellt eine Kennzahl mit Symbol und Beschriftung.
     private Div erstelleKennzahl(
             String bezeichnung,
             String wert,
@@ -164,6 +163,7 @@ public class MeineErfolgeView extends VerticalLayout {
     }
 
 
+    // Erstellt eine Karte im Readly-Design.
     private Div erstelleKarte() {
 
         Div karte = new Div();
@@ -179,5 +179,34 @@ public class MeineErfolgeView extends VerticalLayout {
 
         return karte;
     }
-}
 
+    // Erstellt den zentrierten, responsiven Seitencontainer.
+    private VerticalLayout erstelleSeitenContainer() {
+        setWidthFull();
+        setPadding(false);
+        setSpacing(false);
+        getStyle().set("min-width", "0").set("box-sizing", "border-box");
+
+        VerticalLayout container = new VerticalLayout();
+        container.setWidthFull();
+        container.setMaxWidth("1100px");
+        container.setPadding(true);
+        container.setSpacing(true);
+        container.getStyle()
+                .set("margin", "0 auto")
+                .set("min-width", "0")
+                .set("box-sizing", "border-box")
+                .set("overflow-wrap", "anywhere");
+        add(container);
+        return container;
+    }
+    // Ordnet Kennzahlen bei wenig Platz automatisch untereinander an.
+    private void konfiguriereKennzahlen(HorizontalLayout zeile) {
+        zeile.setWidthFull();
+        zeile.getStyle().set("flex-wrap", "wrap").set("min-width", "0");
+        zeile.getChildren().forEach(komponente -> komponente.getElement().getStyle()
+                .set("flex", "1 1 200px")
+                .set("min-width", "0")
+                .set("max-width", "100%"));
+    }
+}

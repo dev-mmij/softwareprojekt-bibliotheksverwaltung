@@ -4,7 +4,6 @@ package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
-import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -24,17 +23,14 @@ import com.softwareprojekt.gruppe8.tagebuch.service.LesestatistikService;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
-import org.springframework.security.access.AccessDeniedException;
 
-import java.util.List;
 
 @Route(value = "tagebuch", layout = MainLayout.class)
 @Menu(title = "Mein Lesetagebuch", order = 210)
 @PermitAll
-public class TagebuchView extends VerticalLayout {
+public class TagebuchView extends VerticalLayout implements com.vaadin.flow.router.BeforeEnterObserver {
 
     private final AuthenticatedUser authenticatedUser;
-    private final BibliothekService bibliothekService;
     private final TagebuchService tagebuchService;
 
     private final LesestatistikService lesestatistikService;
@@ -48,20 +44,14 @@ public class TagebuchView extends VerticalLayout {
     // Initialisiert die Ansicht mit beiden Tabs.
     public TagebuchView(
             AuthenticatedUser authenticatedUser,
-            BibliothekService bibliothekService,
             TagebuchService tagebuchService,
             LesestatistikService lesestatistikService) {
 
         this.authenticatedUser = authenticatedUser;
-        this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
         this.lesestatistikService = lesestatistikService;
 
-        setWidthFull();
-        setMaxWidth("1100px");
-        setPadding(true);
-        setSpacing(true);
-        getStyle().set("margin", "0 auto");
+        VerticalLayout seitenContainer = erstelleSeitenContainer();
 
         H1 titel = new H1("Mein Lesetagebuch");
         titel.getStyle()
@@ -80,22 +70,43 @@ public class TagebuchView extends VerticalLayout {
         tabs.addSelectedChangeListener(event -> ladeAktivenTab());
         inhalt.setWidthFull();
         inhalt.setPadding(false);
-        add(titel, beschreibung, tabs, inhalt);
+        // Zeigt die Überschrift mit Beschreibung links am Seitenanfang.
+        VerticalLayout kopf = new VerticalLayout(titel, beschreibung);
+        kopf.setWidthFull();
+        kopf.setPadding(true);
+        kopf.setSpacing(true);
+        kopf.setAlignItems(Alignment.START);
+        kopf.getStyle().set("padding-bottom", "0").set("text-align", "left")
+                .set("box-sizing", "border-box");
+        addComponentAtIndex(0, kopf);
+        seitenContainer.add(tabs, inhalt);
+    }
+
+    // Lädt die persönlichen Daten bei jeder Navigation erneut.
+    @Override
+    public void beforeEnter(com.vaadin.flow.router.BeforeEnterEvent event) {
         ladeAktivenTab();
     }
 
     // Lädt den Inhalt des ausgewählten Tabs.
     private void ladeAktivenTab() {
         inhalt.removeAll();
+        buchListe.removeAll();
+        heuteGesamt.setText("—");
+        aktiveBuecher.setText("—");
+        User benutzer = authenticatedUser.get().orElse(null);
+        if (benutzer == null) return;
         if (statistikTab.isSelected()) {
-            inhalt.add(new LesestatistikView(lesestatistikService, authenticatedUser));
+            LesestatistikView statistik = new LesestatistikView(lesestatistikService, authenticatedUser);
+            statistik.ladeStatistik();
+            inhalt.add(statistik);
         } else {
-            zeigeTagebuch();
+            zeigeTagebuch(benutzer);
         }
     }
 
     // Erstellt die Übersicht des Lesetagebuchs.
-    private void zeigeTagebuch() {
+    private void zeigeTagebuch(User benutzer) {
         H2 bereichTitel = new H2("Aktuell lese ich");
         bereichTitel.getStyle()
                 .set("font-family", "var(--readly-schrift-ueberschrift)");
@@ -108,23 +119,14 @@ public class TagebuchView extends VerticalLayout {
         Div buecherKarte = erstelleStatistikKarte("Aktive Bücher", aktiveBuecher, "Bücher");
         HorizontalLayout statistik = new HorizontalLayout(tagesKarte, buecherKarte);
         statistik.setWidthFull();
-        statistik.setFlexGrow(1, tagesKarte, buecherKarte);
+        konfiguriereKennzahlen(statistik);
 
         inhalt.add(bereichTitel, buchListe, statistik);
-        ladeTagebuch();
+        ladeTagebuch(benutzer);
     }
-
-    // Ermittelt den angemeldeten Benutzer.
-    private User ermittleBenutzer() {
-        return authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException(
-                        "Bitte melde dich zuerst an."));
-    }
-
 
     // Lädt aktive Bücher und die Tagesstatistik.
-    private void ladeTagebuch() {
-        User benutzer = ermittleBenutzer();
+    private void ladeTagebuch(User benutzer) {
         Long benutzerId = benutzer.getId();
         if (benutzerId == null) {
             throw new IllegalStateException("Keine gültige Benutzer-ID vorhanden.");
@@ -133,27 +135,22 @@ public class TagebuchView extends VerticalLayout {
         buchListe.removeAll();
 
         // Nur Bücher mit dem Status LESE_ICH_GERADE anzeigen
-        List<Bibliothekseintrag> aktuelleBuecher = bibliothekService.getBibliothek(benutzer)
-                .stream()
-                .filter(eintrag -> eintrag.getLesestatus() == Lesestatus.LESE_ICH_GERADE)
-                .toList();
+        var uebersicht = tagebuchService.ladeUebersicht(benutzerId);
 
         int anzahl = 0;
-        for (Bibliothekseintrag eintrag : aktuelleBuecher) {
+        for (Bibliothekseintrag eintrag : uebersicht.buecher()) {
             Buch buch = eintrag.getBuch();
             if (buch == null || buch.getId() == null) {
                 continue;
             }
 
-            int geleseneSeiten = tagebuchService
-                    .berechneGesamtseitenFuerBuch(benutzerId, buch.getId());
+            int geleseneSeiten = uebersicht.seitenProBuch().getOrDefault(buch.getId(), 0);
             buchListe.add(erstelleBuchKarte(buch, geleseneSeiten));
             anzahl++;
         }
 
         aktiveBuecher.setText(String.valueOf(anzahl));
-        heuteGesamt.setText(String.valueOf(
-                tagebuchService.berechneTagesseiten(benutzerId)));
+        heuteGesamt.setText(String.valueOf(uebersicht.heuteGesamt()));
 
         if (anzahl == 0) {
             buchListe.add(new Paragraph(
@@ -188,6 +185,7 @@ public class TagebuchView extends VerticalLayout {
         information.setPadding(false);
         information.setSpacing(false);
         information.setWidthFull();
+        information.getStyle().set("min-width", "0").set("flex", "1 1 180px");
 
         H2 buchTitel = new H2(buch.getTitel() == null ? "Ohne Titel" : buch.getTitel());
         buchTitel.getStyle()
@@ -203,8 +201,7 @@ public class TagebuchView extends VerticalLayout {
 
         Integer gesamtseiten = buch.getSeitenzahl();
         if (gesamtseiten != null && gesamtseiten > 0) {
-            int prozent = (int) Math.round(Math.min(100.0,
-                    100.0 * geleseneSeiten / gesamtseiten));
+            int prozent = (int) Math.round(tagebuchService.berechneLesefortschritt(geleseneSeiten, gesamtseiten));
             information.add(
                     new Span(geleseneSeiten + " / " + gesamtseiten + " Seiten · " + prozent + " %"),
                     erstelleFortschrittsbalken(prozent));
@@ -220,6 +217,7 @@ public class TagebuchView extends VerticalLayout {
         HorizontalLayout inhalt = new HorizontalLayout(cover, information, pfeil);
         inhalt.setWidthFull();
         inhalt.setAlignItems(Alignment.CENTER);
+        inhalt.getStyle().set("flex-wrap", "wrap").set("min-width", "0");
         inhalt.setFlexGrow(1, information);
         karte.add(inhalt);
 
@@ -275,7 +273,39 @@ public class TagebuchView extends VerticalLayout {
                 .set("border", "1px solid var(--readly-rahmen)")
                 .set("border-radius", "16px")
                 .set("padding", "20px")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("min-width", "0")
+                .set("overflow-wrap", "anywhere");
         return karte;
+    }
+
+    // Erstellt den zentrierten, responsiven Seitencontainer.
+    private VerticalLayout erstelleSeitenContainer() {
+        setWidthFull();
+        setPadding(false);
+        setSpacing(false);
+        getStyle().set("min-width", "0").set("box-sizing", "border-box");
+
+        VerticalLayout container = new VerticalLayout();
+        container.setWidthFull();
+        container.setMaxWidth("1100px");
+        container.setPadding(true);
+        container.setSpacing(true);
+        container.getStyle()
+                .set("margin", "0 auto")
+                .set("min-width", "0")
+                .set("box-sizing", "border-box")
+                .set("overflow-wrap", "anywhere");
+        add(container);
+        return container;
+    }
+    // Ordnet Kennzahlen bei wenig Platz automatisch untereinander an.
+    private void konfiguriereKennzahlen(HorizontalLayout zeile) {
+        zeile.setWidthFull();
+        zeile.getStyle().set("flex-wrap", "wrap").set("min-width", "0");
+        zeile.getChildren().forEach(komponente -> komponente.getElement().getStyle()
+                .set("flex", "1 1 200px")
+                .set("min-width", "0")
+                .set("max-width", "100%"));
     }
 }
