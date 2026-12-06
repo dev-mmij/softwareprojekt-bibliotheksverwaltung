@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.service.GenreAuswahl;
+import com.softwareprojekt.gruppe8.empfehlung.dto.GenreAuswahlDto;
 import com.vaadin.flow.component.button.Button;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ class LieblingsgenreAuswahlTest {
     @BeforeEach
     void setUp() {
         auswahl = new LieblingsgenreAuswahl(
-                List.of(new GenreAuswahl(FANTASY, "Fantasy"), new GenreAuswahl(KRIMI, "Krimi")),
+                List.of(new GenreAuswahlDto(FANTASY, "Fantasy"), new GenreAuswahlDto(KRIMI, "Krimi")),
                 ids -> gespeicherteAuswahl = ids);
         fantasyButton = (Button) auswahl.getChildren().toList().getFirst();
     }

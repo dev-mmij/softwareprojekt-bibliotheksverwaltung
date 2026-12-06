@@ -1,5 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
+import com.softwareprojekt.gruppe8.empfehlung.dto.GenreAuswahlDto;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.repository.GenreRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -23,7 +24,7 @@ public class LieblingsgenreService {
     }
 
     @Transactional
-    public List<GenreAuswahl> alleGenres() {
+    public List<GenreAuswahlDto> alleGenres() {
         return genreRepository.findAll().stream().map(this::zuGenreAuswahl).toList();
     }
 
@@ -45,7 +46,7 @@ public class LieblingsgenreService {
         return userRepository.findById(benutzer.getId()).orElseThrow(() -> new NoSuchElementException("Benutzer " + benutzer.getId() + " existiert nicht."));
     }
 
-    private GenreAuswahl zuGenreAuswahl(Genre genre) {
-        return new GenreAuswahl(genre.getId(), genre.getBezeichnung());
+    private GenreAuswahlDto zuGenreAuswahl(Genre genre) {
+        return new GenreAuswahlDto(genre.getId(), genre.getBezeichnung());
     }
 }

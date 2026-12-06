@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.service.GenreAuswahl;
+import com.softwareprojekt.gruppe8.empfehlung.dto.GenreAuswahlDto;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.Icon;
@@ -14,10 +14,10 @@ public class LieblingsgenreAuswahl extends Div {
     private final Set<Long> ausgewaehlteGenreIds = new HashSet<>();
     private final Consumer<Set<Long>> beiAenderung;
 
-    public LieblingsgenreAuswahl(List<GenreAuswahl> genres, Consumer<Set<Long>> beiAenderung) {
+    public LieblingsgenreAuswahl(List<GenreAuswahlDto> genres, Consumer<Set<Long>> beiAenderung) {
         addClassName("lieblingsgenre-auswahl");
         this.beiAenderung = beiAenderung;
-        for (GenreAuswahl genre : genres) {
+        for (GenreAuswahlDto genre : genres) {
             Button genreButton = new Button(genre.bezeichnung());
             genreButton.addClickListener(e -> umschalten(genre.id()));
             genreButton.addClassName("genre-chip");

@@ -3,7 +3,7 @@ package com.softwareprojekt.gruppe8.empfehlung.views;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
-import com.softwareprojekt.gruppe8.empfehlung.service.GenreAuswahl;
+import com.softwareprojekt.gruppe8.empfehlung.dto.GenreAuswahlDto;
 import com.softwareprojekt.gruppe8.empfehlung.service.LieblingsgenreService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
@@ -187,7 +187,7 @@ public class EmpfehlungView extends VerticalLayout {
 
     private void oeffneLieblingsgenreAenderung() {
         Dialog genreDialog = new Dialog();
-        List<GenreAuswahl> alleGenres = lieblingsgenreService.alleGenres();
+        List<GenreAuswahlDto> alleGenres = lieblingsgenreService.alleGenres();
         Set<Long> ausgewaehlteGenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get());
         String kopfZeileText = "Lieblingsgenre ändern";
         String ueberschriftText = "Was liest du gerne?";
@@ -214,7 +214,7 @@ public class EmpfehlungView extends VerticalLayout {
 
     private void oeffneLieblingsgenreOnboarding() {
         Dialog genreDialog = new Dialog();
-        List<GenreAuswahl> alleGenres = lieblingsgenreService.alleGenres();
+        List<GenreAuswahlDto> alleGenres = lieblingsgenreService.alleGenres();
         Set<Long> ausgewaehlteGenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get());
         String kopfZeileText = "Lieblingsgenre auswählen";
         String ueberschriftText = "Was liest du gerne?";

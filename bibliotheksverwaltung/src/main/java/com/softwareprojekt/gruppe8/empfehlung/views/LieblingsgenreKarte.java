@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.service.GenreAuswahl;
+import com.softwareprojekt.gruppe8.empfehlung.dto.GenreAuswahlDto;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.StyleSheet;
@@ -18,7 +18,7 @@ public class LieblingsgenreKarte extends Div {
     private final Span genreZaehler;
     private final Button bestaetigung;
 
-    public LieblingsgenreKarte(List<GenreAuswahl> genres, Set<Long> ausgewaehlteGenreIds, String kopfzeileText, String ueberschriftText, String beschreibungText,
+    public LieblingsgenreKarte(List<GenreAuswahlDto> genres, Set<Long> ausgewaehlteGenreIds, String kopfzeileText, String ueberschriftText, String beschreibungText,
                                String hinweisText, String buttonText, Consumer<Set<Long>> beiBestaetigung) {
         addClassName("lieblingsgenre-karte");
         Span kopfzeile = new Span(kopfzeileText);
