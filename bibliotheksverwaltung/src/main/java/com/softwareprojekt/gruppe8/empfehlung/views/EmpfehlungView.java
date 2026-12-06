@@ -155,19 +155,19 @@ public class EmpfehlungView extends VerticalLayout {
     }
 
     private void feedbackErhalten(EmpfehlungDto empfehlungsdaten, Feedback feedback) {
-        empfehlungService.speichereFeedback(empfehlungsdaten.getEmpfehlungId(), feedback, benutzer.get());
-        for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.getBuchId())) {
+        empfehlungService.speichereFeedback(empfehlungsdaten.empfehlungId(), feedback, benutzer.get());
+        for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.buchId())) {
             karte.setzeFeedback(feedback);
         }
     }
 
     private void speichernKlickErhalten(EmpfehlungDto daten, boolean istGespeichert) {
         if (istGespeichert) {
-            empfehlungService.speichereInBibliothek(benutzer.get(), daten.getBuchId());
+            empfehlungService.speichereInBibliothek(benutzer.get(), daten.buchId());
         } else {
-            empfehlungService.entferneAusBibliothek(benutzer.get(), daten.getBuchId());
+            empfehlungService.entferneAusBibliothek(benutzer.get(), daten.buchId());
         }
-        kartenZuBuch.get(daten.getBuchId()).forEach(karte -> karte.setzeGespeichert(istGespeichert));
+        kartenZuBuch.get(daten.buchId()).forEach(karte -> karte.setzeGespeichert(istGespeichert));
     }
 
     private void zeigeKarten(List<EmpfehlungDto> empfehlungen) {
@@ -181,7 +181,7 @@ public class EmpfehlungView extends VerticalLayout {
                 beobachte(karte);
             }
             kartenbereich.add(karte);
-            kartenZuBuch.computeIfAbsent(aktuelleEmpfehlung.getBuchId(), id -> new ArrayList<>()).add(karte); //Fuegt die Karte der Map hinzu. Existiert die Liste als Value noch nicht wird diese erzeugt.
+            kartenZuBuch.computeIfAbsent(aktuelleEmpfehlung.buchId(), id -> new ArrayList<>()).add(karte); //Fuegt die Karte der Map hinzu. Existiert die Liste als Value noch nicht wird diese erzeugt.
         }
     }
 

@@ -33,7 +33,7 @@ public class Empfehlungskarte extends Div {
         addClassName("empfehlungskarte");
         this.beiFeedback = beiFeedback;
         this.beiSpeichern = beiSpeichern;
-        aktuellesFeedback = empfehlungsdaten.getFeedback();
+        aktuellesFeedback = empfehlungsdaten.feedback();
 
         Span explorationTag = new Span(new Icon(VaadinIcon.COMPASS), new Span("Mal was Neues"));
         explorationTag.addClassName("exploration-tag");
@@ -41,11 +41,11 @@ public class Empfehlungskarte extends Div {
 
         Div buchCover = new Div();
         buchCover.addClassName("buch-cover");
-        String coverUrl = empfehlungsdaten.getBuchCoverUrl();
+        String coverUrl = empfehlungsdaten.buchCoverUrl();
         if (coverUrl != null && !coverUrl.isBlank()) {
             Image farbflaeche = new Image(coverUrl, "");
             farbflaeche.addClassName("cover-farbflaeche");
-            Image cover = new Image(empfehlungsdaten.getBuchCoverUrl(), "Cover von " + empfehlungsdaten.getBuchTitel());
+            Image cover = new Image(empfehlungsdaten.buchCoverUrl(), "Cover von " + empfehlungsdaten.buchTitel());
             cover.addClassName("cover-bild");
             cover.getElement().addEventListener("error", event -> {
                 cover.setSrc(PLATZHALTER_COVER);
@@ -55,7 +55,7 @@ public class Empfehlungskarte extends Div {
         }
 
 
-        H4 buchTitel = new H4(empfehlungsdaten.getBuchTitel());
+        H4 buchTitel = new H4(empfehlungsdaten.buchTitel());
         buchTitel.addClassName("buch-titel");
 
         speichernButton = new Button(new Icon(VaadinIcon.BOOKMARK_O));
@@ -68,7 +68,7 @@ public class Empfehlungskarte extends Div {
         titelZeile.addClassName("titel-zeile");
 
         HorizontalLayout autorLeiste = new HorizontalLayout();
-        for (String autor : empfehlungsdaten.getAutoren()) {
+        for (String autor : empfehlungsdaten.autoren()) {
             Span autorSpan = new Span(autor);
             autorSpan.addClassName("buch-autor");
             autorLeiste.add(autorSpan);
@@ -77,13 +77,13 @@ public class Empfehlungskarte extends Div {
 
         HorizontalLayout genreLeiste = new HorizontalLayout();
         genreLeiste.addClassName("genre-leiste");
-        for (String buchGenre : empfehlungsdaten.getBuchGenres()) {
+        for (String buchGenre : empfehlungsdaten.buchGenres()) {
             Span genreSpan = new Span(buchGenre);
             genreLeiste.add(genreSpan);
             genreSpan.addClassName("buch-genre");
         }
 
-        Paragraph empfehlungsGrund = new Paragraph(new Icon(VaadinIcon.INFO_CIRCLE_O), new Span(empfehlungsdaten.getEmpfehlungsgrund()));
+        Paragraph empfehlungsGrund = new Paragraph(new Icon(VaadinIcon.INFO_CIRCLE_O), new Span(empfehlungsdaten.empfehlungsgrund()));
         empfehlungsGrund.addClassName("grund");
 
         Span passungsAbfrage = new Span("Passt das zu dir?");
