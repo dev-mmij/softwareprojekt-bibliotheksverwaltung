@@ -3,7 +3,6 @@ package com.softwareprojekt.gruppe8.katalog.service;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
-import com.softwareprojekt.gruppe8.katalog.entity.Verlag;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.GenreRepository;
@@ -12,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 @Service
@@ -63,15 +63,60 @@ public class BuchService {
         }
     }
 
-    public List<Verlag> findAllVerlage() {
-        return verlagRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<String> getAlleAutorenNamen() {
+        return autorRepository.findAll().stream()
+                .map(Autor::getName)
+                .sorted()
+                .toList();
     }
 
-    public List<Autor> findAllAutoren() {
-        return autorRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<String> getAlleGenreBezeichnungen() {
+        return genreRepository.findAll().stream()
+                .map(Genre::getBezeichnung)
+                .sorted()
+                .toList();
     }
 
-    public List<Genre> findAllGenres() {
-        return genreRepository.findAll();
+    @Transactional
+    public Buch veroeffentlicheBuch(String titel,
+                                    String autorName,
+                                    String genreName,
+                                    String klappentext,
+                                    String sprache,
+                                    Integer seitenzahl,
+                                    String isbn) {
+        String cleanTitel = titel.trim();
+        String cleanAutorName = autorName.trim();
+
+        Buch neuesBuch = new Buch();
+        neuesBuch.setTitel(cleanTitel);
+        neuesBuch.setBeschreibung(klappentext.trim());
+        neuesBuch.setSprache(sprache);
+
+        if (seitenzahl != null) {
+            neuesBuch.setSeitenzahl(seitenzahl);
+        }
+        if (isbn != null && !isbn.isBlank()) {
+            neuesBuch.setIsbn(isbn.replaceAll("[^0-9Xx]", ""));
+        }
+
+        Autor autor = autorRepository.findAll().stream()
+                .filter(a -> a.getName() != null && a.getName().equalsIgnoreCase(cleanAutorName))
+                .findFirst()
+                .orElseGet(() -> {
+                    Autor neu = new Autor();
+                    neu.setName(cleanAutorName);
+                    return autorRepository.save(neu);
+                });
+        neuesBuch.setAutoren(Set.of(autor));
+
+        genreRepository.findAll().stream()
+                .filter(g -> g.getBezeichnung() != null && g.getBezeichnung().equalsIgnoreCase(genreName))
+                .findFirst()
+                .ifPresent(genre -> neuesBuch.setGenres(Set.of(genre)));
+
+        return buchRepository.save(neuesBuch);
     }
 }

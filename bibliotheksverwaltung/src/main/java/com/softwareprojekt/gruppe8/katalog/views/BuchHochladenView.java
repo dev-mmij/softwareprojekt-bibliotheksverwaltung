@@ -7,6 +7,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.GenreRepository;
+import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.katalog.service.BuchUploadValidator;
 import com.softwareprojekt.gruppe8.katalog.views.components.BuchAngabenCard;
 import com.softwareprojekt.gruppe8.katalog.views.components.BuchCoverCard;
@@ -34,9 +35,7 @@ import java.util.Set;
 @PermitAll
 public class BuchHochladenView extends Div {
 
-    private final BuchRepository buchRepository;
-    private final AutorRepository autorRepository;
-    private final GenreRepository genreRepository;
+    private final BuchService buchService;
     private final BuchUploadValidator validator = new BuchUploadValidator();
 
     private final BuchAngabenCard angabenCard;
@@ -46,17 +45,13 @@ public class BuchHochladenView extends Div {
     private final Span footerHint = new Span();
     private final Button publishButton = new Button("Buch veröffentlichen");
 
-    public BuchHochladenView(BuchRepository buchRepository,
-                             AutorRepository autorRepository,
-                             GenreRepository genreRepository) {
-        this.buchRepository = buchRepository;
-        this.autorRepository = autorRepository;
-        this.genreRepository = genreRepository;
+    public BuchHochladenView(BuchService buchService) {
+        this.buchService = buchService;
 
         addClassName("buch-hochladen-view");
 
-        List<String> autorenNamen = autorRepository.findAll().stream().map(Autor::getName).sorted().toList();
-        List<String> genreNamen = genreRepository.findAll().stream().map(Genre::getBezeichnung).sorted().toList();
+        List<String> autorenNamen = buchService.getAlleAutorenNamen();
+        List<String> genreNamen = buchService.getAlleGenreBezeichnungen();
 
         this.angabenCard = new BuchAngabenCard(autorenNamen, genreNamen, this::updateFormState);
         this.coverCard = new BuchCoverCard();
@@ -143,42 +138,20 @@ public class BuchHochladenView extends Div {
     }
 
     private void handlePublish() {
-        String titel = angabenCard.getTitel().trim();
-        String autorName = angabenCard.getAutor().trim();
-        String genreName = angabenCard.getGenre();
-
-        Buch neuesBuch = new Buch();
-        neuesBuch.setTitel(titel);
-        neuesBuch.setBeschreibung(angabenCard.getKlappentext().trim());
-        neuesBuch.setSprache(angabenCard.getSprache());
-        if (angabenCard.getSeiten() != null) {
-            neuesBuch.setSeitenzahl(angabenCard.getSeiten());
-        }
-        if (coverCard.getValidIsbn() != null) {
-            neuesBuch.setIsbn(coverCard.getValidIsbn());
-        }
-
-        Autor autor = autorRepository.findAll().stream()
-                .filter(a -> a.getName() != null && a.getName().equalsIgnoreCase(autorName))
-                .findFirst()
-                .orElseGet(() -> {
-                    Autor neu = new Autor();
-                    neu.setName(autorName);
-                    return autorRepository.save(neu);
-                });
-        neuesBuch.setAutoren(Set.of(autor));
-
-        genreRepository.findAll().stream()
-                .filter(g -> g.getBezeichnung() != null && g.getBezeichnung().equalsIgnoreCase(genreName))
-                .findFirst()
-                .ifPresent(genre -> neuesBuch.setGenres(Set.of(genre)));
-
-        Buch gespeichert = buchRepository.save(neuesBuch);
+        Buch gespeichert = buchService.veroeffentlicheBuch(
+                angabenCard.getTitel(),
+                angabenCard.getAutor(),
+                angabenCard.getGenre(),
+                angabenCard.getKlappentext(),
+                angabenCard.getSprache(),
+                angabenCard.getSeiten(),
+                coverCard.getValidIsbn()
+        );
 
         Notification.show("„" + gespeichert.getTitel() + "“ wurde erfolgreich veröffentlicht!",
                         4000, Notification.Position.TOP_CENTER)
                 .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
 
-        UI.getCurrent().navigate(BuchDetailsView.class, String.valueOf(gespeichert.getIsbn()));
+        UI.getCurrent().navigate(BuchDetailsView.class, gespeichert.getIsbn());
     }
 }
