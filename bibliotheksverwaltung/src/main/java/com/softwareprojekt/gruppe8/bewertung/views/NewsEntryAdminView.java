@@ -138,7 +138,7 @@ public class NewsEntryAdminView extends VerticalLayout {
         tabelle.addColumn(NewsEntryDto::title).setHeader("Titel").setFlexGrow(1).setWidth("250px");
         tabelle.addColumn(NewsEntryDto::authorName).setHeader("Erstellt von").setAutoWidth(true);
         tabelle.addColumn(e -> ZEITFORMAT.format(e.updatedAt()))
-                .setHeader("Zuletzt geändert (Berliner Zeit)").setAutoWidth(true);
+                .setHeader("Zuletzt geändert").setAutoWidth(true);
         tabelle.addComponentColumn(eintrag -> {
             Button bearbeiten = new Button("Bearbeiten", event -> starteBearbeitung(eintrag));
             bearbeiten.getElement().setAttribute("aria-label", "Bearbeiten: " + eintrag.title());

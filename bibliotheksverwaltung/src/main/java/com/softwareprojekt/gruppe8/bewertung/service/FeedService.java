@@ -23,11 +23,11 @@ import java.util.Objects;
 
 /**
  * Stellt den Newsfeed des angemeldeten Nutzers seitenweise zusammen: Aktivitäten der
- * Freunde und Ankündigungen werden mit Namen, Buchdaten und Zeitangaben aufbereitet.
+ * Freunde und Ankündigungen werden mit Namen, Profilbildern, Buchdaten und Zeitangaben
+ * aufbereitet.
  *
  * @author Moritz Rohla
  */
-
 @Service
 public class FeedService {
 
@@ -98,8 +98,9 @@ public class FeedService {
             return new FeedEntryDto(
                     type,
                     zeile.getActivityId(),
-                    zeile.getActorId(),
-                    zeile.getActorUsername(),
+                    null,
+                    null,
+                    null,
                     null,
                     null,
                     null,
@@ -130,6 +131,7 @@ public class FeedService {
                 zeile.getActivityId(),
                 freund.userId(),
                 name,
+                freund.profilbild(),
                 buch.getId(),
                 buch.getTitel(),
                 buch.getIsbn(),
