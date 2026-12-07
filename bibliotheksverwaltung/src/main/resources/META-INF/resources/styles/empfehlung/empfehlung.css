@@ -1,37 +1,90 @@
+/*
+ * Gestaltungsregeln für die gesamte Empfehlungsseite (EmpfehlungView, Empfehlungskarte)
+ * sowie das Fenster zum Zurücksetzen des Verlaufs
+ *
+ * @author Niklas Prell
+ */
+
+/* Gesamte Seite */
 .empfehlung-view {
     padding: var(--lumo-space-l) var(--lumo-space-xl);
     gap: var(--lumo-space-m);
 }
 
+/* Seitenkopfzeile */
 .empfehlung-view .seitenkopf {
     display: flex;
-    justify-content: space-between;
+    justify-content: space-between; /* Titel linksbündig und Buttons rechtsbündig */
     align-items: flex-start;
     width: 100%;
-    flex-wrap: wrap;
+    flex-wrap: wrap; /* Buttons rutschen unter den Titel bei zu wenig Platz */
     gap: var(--lumo-space-m);
 }
 
+/* Überschrift der Seite */
+.empfehlung-view .seiten-titel {
+    margin: 0;
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+/* Seitenbeschreibung */
+.empfehlung-view .seiten-beschreibung {
+    margin: 0;
+    color: var(--readly-text-sekundaer);
+}
+
+/* Inhaltsbereich der Seite bestehend aus dem Kartenbereich und den Navigationsbuttons */
 .empfehlung-view .inhalt {
     display: flex;
     align-items: center;
     gap: var(--lumo-space-m);
     flex: 1;
-    min-height: 0;
+    min-height: 0; /* Scrollen statt unbegrenztes Wachsen des Kartenbereichs */
     width: 100%;
     justify-content: center;
 }
 
+/* Scrollbarer Bereich, in dem die Empfehlungen angezeigt werden */
+.empfehlung-view .kartenbereich {
+    flex: 0 1 1100px; /* Maximale Breite sind 1100px, auf kleineren Bildschirmen auch kleiner möglich */
+    min-width: 0;
+    height: 100%;
+    overflow-y: auto; /* Scrollbar */
+    scroll-snap-type: y mandatory; /* Beim Scrollen wird immer auf einer Karte eingerastet */
+    scroll-behavior: smooth;
+    scrollbar-width: none; /* Scrollbar ausblenden (Firefox) */
+    container-type: inline-size; /* Container-Query ermöglichen */
+}
+
+/* Scrollbar ausblenden für andere Browservarianten (Chrome, Edge, Safari) */
+.empfehlung-view .kartenbereich::-webkit-scrollbar {
+    display: none;
+}
+
+/* Hinweis, wenn keine weiteren Empfehlungen verfügbar sind */
+.empfehlung-view .empfehlungen-hinweis {
+    text-align: center;
+    font-style: italic;
+    color: var(--lumo-secondary-text-color);
+    padding: var(--lumo-space-xl) 0;
+    margin: 0;
+    scroll-snap-align: end; /* Hinweis rastet am unteren Rand des Kartenbereichs ein */
+}
+
+/* Pfeilbuttons als Scroll-Ersatz */
 .empfehlung-view .navigationsleiste {
     display: flex;
     flex-direction: column; /* Buttons untereinander */
     justify-content: center;
     gap: var(--lumo-space-s);
-    align-self: stretch;
-    padding: var(--lumo-space-m) 0 110px 0;
+    align-self: stretch; /* Volle Höhe, damit die Pfeile wie die Karte mittig ausgerichtet werden können */
+    padding: var(--lumo-space-m) 0 110px 0; /* Gleicher Abstand wie bei der Karte, damit die Pfeile zur Karte mittig stehen */
     box-sizing: border-box;
 }
 
+/* Einzelner Pfeilbutton */
 .empfehlung-view .navigation-button {
     width: 44px;
     height: 44px;
@@ -40,47 +93,11 @@
     border: 1px solid var(--readly-rahmen);
 }
 
-.empfehlung-view .kartenbereich {
-    flex: 0 1 1100px;
-    min-width: 0;
-    height: 100%;
-    overflow-y: auto;
-    scroll-snap-type: y mandatory;
-    scroll-behavior: smooth;
-    scrollbar-width: none;
-    container-type: inline-size; /* Container-Query ermöglichen */
-}
-
-/* Scrollbar unsichtbar */
-.empfehlung-view .kartenbereich::-webkit-scrollbar {
-    display: none;
-}
-
-.empfehlung-view .seiten-titel {
-    margin: 0;
-    font-family: var(--readly-schrift-ueberschrift);
-    font-size: 2rem;
-    font-weight: 600;
-}
-
-.empfehlung-view .seiten-beschreibung {
-    margin: 0;
-    color: var(--readly-text-sekundaer);
-}
-
-.empfehlung-view .empfehlungen-hinweis {
-    text-align: center;
-    font-style: italic;
-    color: var(--lumo-secondary-text-color);
-    padding: var(--lumo-space-xl) 0;
-    margin: 0;
-    scroll-snap-align: end;
-}
-
+/* Eine einzelne Empfehlungskarte */
 .empfehlung-view .empfehlungskarte {
     height: 100%;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    scroll-snap-align: start; /* Die Karte wird zu ihrem Startpunkt eingerastet */
+    scroll-snap-stop: always; /* Beim schnellen Scrollen wird keine Karte übersprungen */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -88,23 +105,23 @@
     box-sizing: border-box;
 }
 
+/* Gesamter Inhalt einer Empfehlungskarte */
 .empfehlung-view .empfehlungskarte .karten-inhalt {
     background: var(--readly-flaeche);
     border-radius: 16px;
     border: 1px solid var(--readly-rahmen);
     width: 100%;
-    max-width: 1100px;
     height: 560px;
     max-height: 100%;
-    padding: 0;
     gap: 0;
-    align-items: stretch;
+    align-items: stretch; /* Cover und Details nehmen die volle Höhe der Karte ein */
     overflow: hidden;
     box-shadow: 0 8px 24px rgba(43, 36, 32, 0.08);
 }
 
+/* Coverbereich im Format 2:3 */
 .empfehlung-view .empfehlungskarte .buch-cover {
-    position: relative;
+    position: relative; /* Als Bezugspunkt für die dahinterliegende Farbfläche */
     overflow: hidden;
     height: 100%;
     aspect-ratio: 2 / 3;
@@ -117,6 +134,7 @@
     background: var(--lumo-primary-color-10pct);
 }
 
+/* Stark verschwommene und vergrößerte Kopie des Covers als farbiger Hintergrund */
 .empfehlung-view .empfehlungskarte .cover-farbflaeche {
     position: absolute;
     inset: 0;
@@ -127,6 +145,7 @@
     transform: scale(1.8);
 }
 
+/* Eigentliches Buch-Cover */
 .empfehlung-view .empfehlungskarte .cover-bild {
     position: relative;
     z-index: 1;
@@ -134,9 +153,10 @@
     max-height: 100%;
     border-radius: 3px 6px 6px 3px;
     box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35),
-    0 6px 12px rgba(0, 0, 0, 0.2);
+    0 6px 12px rgba(0, 0, 0, 0.2); /* Schatten eines Buches simulieren */
 }
 
+/* Bereich mit Titel, Autoren, Genres, Begründung und Feedback */
 .empfehlung-view .empfehlungskarte .buch-details {
     flex: 1;
     min-width: 0;
@@ -145,9 +165,8 @@
     gap: var(--lumo-space-s);
 }
 
+/* Hinweis bei Entdeckungen */
 .empfehlung-view .exploration-tag {
-    align-items: center;
-    gap: var(--lumo-space-xs);
     padding: 2px 10px;
     border-radius: 16px;
     background: rgba(200, 150, 62, 0.18);
@@ -156,6 +175,7 @@
     font-weight: 600;
 }
 
+/* Icon bei Entdeckungen */
 .empfehlung-view .exploration-tag vaadin-icon {
     width: 14px;
     height: 14px;
@@ -163,46 +183,49 @@
     margin-right: 2px;
 }
 
+/* Zeile mit Titel und Speichernbutton */
 .empfehlung-view .empfehlungskarte .titel-zeile {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: var(--lumo-space-m);
     width: 100%;
 }
 
+/* Buch-Titel auf der Empfehlungskarte */
 .empfehlung-view .empfehlungskarte .buch-titel {
     margin: 0;
     font-family: var(--readly-schrift-ueberschrift);
     font-size: 1.75rem;
     font-weight: 700;
     line-height: 1.2;
-    padding-right: 48px;
+    padding-right: 48px; /* Platz lassen für den Speichernbutton rechts daneben */
 }
 
+/* Button zum Speichern einer Empfehlung in der Bibliothek */
 .empfehlung-view .empfehlungskarte .speichern-button {
     position: absolute;
     top: var(--lumo-space-l);
-    right: var(--lumo-space-m);
+    right: var(--lumo-space-m); /* oben rechts auf der Empfehlungskarte */
     margin: 0;
     color: var(--lumo-primary-color);
 }
 
+/* Icon des Speichernbuttons */
 .empfehlung-view .empfehlungskarte .speichern-button vaadin-icon {
     width: 34px;
     height: 34px;
 }
 
+/* Autor eines Buches auf der Empfehlungskarte */
 .empfehlung-view .empfehlungskarte .buch-autor {
     margin: 0;
     color: var(--readly-text-sekundaer);
 }
 
+/* Leiste mit den Genres eines Buches auf der Empfehlungskarte */
 .empfehlung-view .empfehlungskarte .genre-leiste {
     gap: var(--lumo-space-s);
     flex-wrap: wrap;
 }
 
+/* Einzelnes Genre auf der Empfehlungskarte */
 .empfehlung-view .empfehlungskarte .buch-genre {
     padding: 2px 10px;
     background: var(--lumo-primary-color-10pct);
@@ -210,10 +233,11 @@
     font-size: var(--lumo-font-size-s);
 }
 
+/* Begründung einer Empfehlung auf der Empfehlungskarte */
 .empfehlung-view .empfehlungskarte .grund {
     width: 100%;
     box-sizing: border-box;
-    margin-top: auto;
+    margin-top: auto; /* Schieben der Begründung an den unteren Rand der Empfehlung */
     display: flex;
     align-items: center;
     gap: var(--lumo-space-s);
@@ -223,21 +247,25 @@
     border-radius: 8px;
 }
 
+/* Leiste mit Abfrage und Feedbackbuttons */
+.empfehlung-view .passung-leiste {
+    width: 100%;
+    align-items: center;
+    justify-content: space-between; /* Anordnen der Frage links und die Buttons rechts */
+}
+
+/* Abfrage, ob eine Empfehlung passend war */
 .empfehlung-view .passung-frage {
     font-size: var(--lumo-font-size-s);
     color: var(--readly-text-sekundaer);
 }
 
-.empfehlung-view .passung-leiste {
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-}
-
+/* Leiste mit den Feedbackbuttons */
 .empfehlung-view .button-leiste {
     gap: var(--lumo-space-s);
 }
 
+/* Ein einzelner Feedbackbutton */
 .empfehlung-view .bewerte-button {
     width: 44px;
     height: 44px;
@@ -247,34 +275,40 @@
     border: 1px solid var(--readly-rahmen);
     background: var(--readly-flaeche);
     color: var(--readly-text-sekundaer);
-    cursor: pointer;
+    cursor: pointer; /* Umstellen des Mauszeigers auf Pointer */
 }
 
+/* Beim Hovern über einen Feedbackbutton */
 .empfehlung-view .bewerte-button:hover {
     background: var(--readly-hintergrund);
 }
 
+/* Ausgewählter Daumen-Hoch-Button */
 .empfehlung-view .daumen-hoch.ausgewaehlt {
     background: var(--readly-primaer);
     border-color: var(--readly-primaer);
     color: white;
 }
 
+/* Ausgewählter Daumen-Runter-Button */
 .empfehlung-view .daumen-runter.ausgewaehlt {
     background: var(--readly-text);
     border-color: var(--readly-text);
     color: white;
 }
 
+/* Regeln für ein schmales Browserfenster für responsives Design */
 @media (max-width: 700px) {
     .empfehlung-view {
         padding: var(--lumo-space-m);
     }
+
     .empfehlung-view .navigationsleiste {
         display: none;
     }
 }
 
+/* Regeln für ein niedriges Browserfenster für responsives Design */
 @media (max-height: 600px) {
     .empfehlung-view .empfehlungskarte {
         height: auto;
@@ -291,6 +325,7 @@
     }
 }
 
+/* Regeln für schmalen Kartenbereich */
 @container (max-width: 700px) {
     .empfehlung-view .empfehlungskarte {
         height: auto;
@@ -316,36 +351,39 @@
     .empfehlung-view .empfehlungskarte .buch-titel {
         font-size: 1.4rem;
     }
+}
 
-}
+/* Fenster zur Bestätigung der Verlaufslöschung. */
+/* Präfix .empfehlung-view hier nicht möglich, da das Fenster direkt in den body eingefügt wird */
 .bestaetigung-inhalt {
-    width: min(700px, 90vw);
-    margin: 0;
-    border: none;
-    box-shadow: none;
-    background: transparent;
-    padding: 0;
+    width: min(700px, 80vw);
 }
+
+/* Überschrift des Fensters */
 .bestaetigung-ueberschrift {
     font-family: var(--readly-schrift-ueberschrift);
     margin: 0 0 var(--lumo-space-s);
 }
 
+/* Erklärungstext des Fensters */
 .bestaetigung-text {
     margin: 0 0 var(--lumo-space-l);
     color: var(--lumo-secondary-text-color);
     line-height: 1.6;
 }
 
-.bestaetigung-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--lumo-space-s);
-}
+/* Trennlinie innerhalb des Fensters */
 .bestaetigung-inhalt hr {
     margin: var(--lumo-space-l) 0;
     border: none;
     border-top: 1px solid var(--readly-rahmen);
+}
+
+/* Buttons zur Bestätigung */
+.bestaetigung-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--lumo-space-s);
 }
 
 

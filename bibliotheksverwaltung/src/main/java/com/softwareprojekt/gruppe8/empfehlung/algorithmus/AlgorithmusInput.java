@@ -4,14 +4,15 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Kapselung aller Werte die der Algorithmus zur Berechnung einer neuen Empfehlung benoetigt.
+ * Enthält alle Daten, die der Algorithmus zur Berechnung einer neuen Runde von Buchempfehlungen benötigt.
  *
- * @param alleBuecher
- * @param verlauf
- * @param lieblingsgenreIds
- * @param gefolgteAutorIds
- * @param ausgeschlosseneBuchIds
- * @param naechstePosition
+ * @param alleBuecher            alle Bücher, die grundsätzlich empfohlen werden können
+ * @param verlauf                bisherige Empfehlungen des Benutzers mit Feedback und Positionen
+ * @param lieblingsgenreIds      IDs der vom Benutzer gewählten Lieblingsgenres
+ * @param gefolgteAutorIds       IDs der Autoren, denen der Benutzer folgt
+ * @param ausgeschlosseneBuchIds IDs der Bücher, die nicht empfohlen werden sollen, da sie bereits in der Bibliothek oder
+ *                               auf der Wunschliste des Benutzers stehen
+ * @param naechstePosition       Position, die der erste Vorschlag einer neuen Empfehlungsrunde erhält
  * @author Niklas Prell
  */
 

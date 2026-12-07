@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
 import java.util.*;
 
@@ -20,7 +20,7 @@ import java.util.*;
  * Jedes Gewicht wird am Ende auf den Bereich zwischen {@code GEWICHT_MIN} und {@code GEWICHT_MAX} begrenzt.
  * <p>
  * Das Profil wird für jede Empfehlungsrunde neu aus dem Verlauf berechnet und nicht gespeichert. Dadurch ist es
- * immer aktuell, Parameteränderungen wirken ab der nächsten Empfehlungsrunde.
+ * immer aktuell und Parameteränderungen wirken ab der nächsten Empfehlungsrunde.
  *
  * @author Niklas Prell
  */
@@ -35,7 +35,7 @@ public class Interessenprofil {
      * @param parameter aktuelle Werte aller Empfehlungsparameter; jeder Parameter muss enthalten sein
      */
     public Interessenprofil(AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameter) {
-       //Lieblingsgenres
+        //Lieblingsgenres
         for (Long genreId : input.lieblingsgenreIds()) {
             summiereGewichte(genreGewichte, genreId, parameter.get(EmpfehlungsparameterDefinition.STARTWERT_LIEBLINGSGENRE));
         }
@@ -51,7 +51,7 @@ public class Interessenprofil {
                 genreWert = -(parameter.get(EmpfehlungsparameterDefinition.DAUMEN_RUNTER_GENRE));
                 autorWert = -(parameter.get(EmpfehlungsparameterDefinition.DAUMEN_RUNTER_AUTOR));
             } else {
-                continue; //Uebersprungene Buecher oder nie empfohlene Bücher
+                continue; //Übersprungene Bücher oder nie empfohlene Bücher
             }
             int alterBewertung = input.naechstePosition() - input.verlauf().letztePosition(buch.id());
             double verfallFaktor = Math.pow(0.5, alterBewertung / parameter.get(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG));
@@ -71,10 +71,10 @@ public class Interessenprofil {
         }
 
         //Begrenzen der Gewichte
-        genreGewichte.replaceAll((id, gewicht) -> begrenze(gewicht, parameter.get(EmpfehlungsparameterDefinition.GEWICHT_MIN),
-                parameter.get(EmpfehlungsparameterDefinition.GEWICHT_MAX)));
-        autorGewichte.replaceAll((id, gewicht) -> begrenze(gewicht, parameter.get(EmpfehlungsparameterDefinition.GEWICHT_MIN),
-                parameter.get(EmpfehlungsparameterDefinition.GEWICHT_MAX)));
+        double min = parameter.get(EmpfehlungsparameterDefinition.GEWICHT_MIN);
+        double max = parameter.get(EmpfehlungsparameterDefinition.GEWICHT_MAX);
+        genreGewichte.replaceAll((id, gewicht) -> begrenze(gewicht, min, max));
+        autorGewichte.replaceAll((id, gewicht) -> begrenze(gewicht, min, max));
     }
 
     /**

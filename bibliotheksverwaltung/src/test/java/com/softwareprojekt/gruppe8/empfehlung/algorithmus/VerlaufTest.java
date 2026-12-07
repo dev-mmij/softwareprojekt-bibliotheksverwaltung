@@ -1,90 +1,89 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 /**
- * Unit-Test fuer den Verlauf zum Speichern der neuesten Empfehlung
+ * Testet, dass der Verlauf pro Buch nur die neueste Empfehlung berücksichtigt, und prüft die
+ * Abfragen zu Feedback und Mindestabstand.
  *
  * @author Niklas Prell
  */
-
 class VerlaufTest {
-    private static final Long HOBBIT = 100L;
+    private static final Long HOBBIT_ID = 100L;
 
     @Test
     void neuesteEmpfehlungWirdBetrachtet() {
         Verlauf verlauf = new Verlauf(List.of(
-                new VerlaufEintrag(HOBBIT, 1, Feedback.LIKE),
-                new VerlaufEintrag(HOBBIT, 5, Feedback.DISLIKE)
+                new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE),
+                new VerlaufEintrag(HOBBIT_ID, 5, Feedback.DISLIKE)
         ));
-        assertTrue(verlauf.wurdeEmpfohlen(HOBBIT));
-        assertTrue(verlauf.hatFeedback(HOBBIT, Feedback.DISLIKE));
-        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.LIKE));
-        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.NICHT_BEWERTET));
+        assertTrue(verlauf.wurdeEmpfohlen(HOBBIT_ID));
+        assertTrue(verlauf.hatFeedback(HOBBIT_ID, Feedback.DISLIKE));
+        assertFalse(verlauf.hatFeedback(HOBBIT_ID, Feedback.LIKE));
+        assertFalse(verlauf.hatFeedback(HOBBIT_ID, Feedback.NICHT_BEWERTET));
     }
 
     @Test
     void neuesteEmpfehlungReihenfolgeInDerListeEgal() {
         Verlauf verlauf = new Verlauf(List.of(
-                new VerlaufEintrag(HOBBIT, 5, Feedback.DISLIKE),
-                new VerlaufEintrag(HOBBIT, 1, Feedback.LIKE)
+                new VerlaufEintrag(HOBBIT_ID, 5, Feedback.DISLIKE),
+                new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE)
         ));
-        assertTrue(verlauf.wurdeEmpfohlen(HOBBIT));
-        assertTrue(verlauf.hatFeedback(HOBBIT, Feedback.DISLIKE));
-        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.LIKE));
-        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.NICHT_BEWERTET));
+        assertTrue(verlauf.wurdeEmpfohlen(HOBBIT_ID));
+        assertTrue(verlauf.hatFeedback(HOBBIT_ID, Feedback.DISLIKE));
+        assertFalse(verlauf.hatFeedback(HOBBIT_ID, Feedback.LIKE));
+        assertFalse(verlauf.hatFeedback(HOBBIT_ID, Feedback.NICHT_BEWERTET));
     }
 
     @Test
     void liefertFalseBeiJedemFeedbackWennBuchNichtImVerlauf() {
         Verlauf verlauf = new Verlauf(List.of());
-        assertFalse(verlauf.wurdeEmpfohlen(HOBBIT));
-        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.DISLIKE));
-        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.LIKE));
-        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.NICHT_BEWERTET));
+        assertFalse(verlauf.wurdeEmpfohlen(HOBBIT_ID));
+        assertFalse(verlauf.hatFeedback(HOBBIT_ID, Feedback.DISLIKE));
+        assertFalse(verlauf.hatFeedback(HOBBIT_ID, Feedback.LIKE));
+        assertFalse(verlauf.hatFeedback(HOBBIT_ID, Feedback.NICHT_BEWERTET));
     }
 
     @Test
     void wurdeKuerzlichEmpfohlenWirdErkannt() {
         Verlauf verlauf = new Verlauf(List.of(
-                new VerlaufEintrag(HOBBIT, 5, Feedback.DISLIKE)
+                new VerlaufEintrag(HOBBIT_ID, 5, Feedback.DISLIKE)
         ));
-        assertTrue(verlauf.wurdeEmpfohlen(HOBBIT));
-        assertTrue(verlauf.wurdeKuerzlichEmpfohlen(HOBBIT, 24, 20));
-        assertFalse(verlauf.wurdeKuerzlichEmpfohlen(HOBBIT, 25, 20));
-        assertFalse(verlauf.wurdeKuerzlichEmpfohlen(HOBBIT, 26, 20));
+        assertTrue(verlauf.wurdeEmpfohlen(HOBBIT_ID));
+        assertTrue(verlauf.wurdeKuerzlichEmpfohlen(HOBBIT_ID, 24, 20));
+        assertFalse(verlauf.wurdeKuerzlichEmpfohlen(HOBBIT_ID, 25, 20));
+        assertFalse(verlauf.wurdeKuerzlichEmpfohlen(HOBBIT_ID, 26, 20));
     }
 
     @Test
     void zurueckgenommeneBewertungGilt() {
         Verlauf verlauf = new Verlauf(List.of(
-                new VerlaufEintrag(HOBBIT, 5, Feedback.LIKE),
-                new VerlaufEintrag(HOBBIT, 30, Feedback.NICHT_BEWERTET)
+                new VerlaufEintrag(HOBBIT_ID, 5, Feedback.LIKE),
+                new VerlaufEintrag(HOBBIT_ID, 30, Feedback.NICHT_BEWERTET)
         ));
-        assertFalse(verlauf.hatFeedback(HOBBIT, Feedback.LIKE));
-        assertTrue(verlauf.hatFeedback(HOBBIT, Feedback.NICHT_BEWERTET));
-        assertEquals(Feedback.NICHT_BEWERTET, verlauf.aktuellesFeedback(HOBBIT));
+        assertFalse(verlauf.hatFeedback(HOBBIT_ID, Feedback.LIKE));
+        assertTrue(verlauf.hatFeedback(HOBBIT_ID, Feedback.NICHT_BEWERTET));
+        assertEquals(Feedback.NICHT_BEWERTET, verlauf.aktuellesFeedback(HOBBIT_ID));
     }
 
     @Test
     void aktuellesFeedbackLiefertNeuestenEintrag() {
         Verlauf verlauf = new Verlauf(List.of(
-                new VerlaufEintrag(HOBBIT, 80, Feedback.DISLIKE),
-                new VerlaufEintrag(HOBBIT, 30, Feedback.NICHT_BEWERTET),
-                new VerlaufEintrag(HOBBIT, 5, Feedback.LIKE)
+                new VerlaufEintrag(HOBBIT_ID, 80, Feedback.DISLIKE),
+                new VerlaufEintrag(HOBBIT_ID, 30, Feedback.NICHT_BEWERTET),
+                new VerlaufEintrag(HOBBIT_ID, 5, Feedback.LIKE)
         ));
-        assertEquals(Feedback.DISLIKE, verlauf.aktuellesFeedback(HOBBIT));
+        assertEquals(Feedback.DISLIKE, verlauf.aktuellesFeedback(HOBBIT_ID));
     }
 
     @Test
     void aktuellesFeedbackOhneEintragIstNichtBewertet() {
         Verlauf verlauf = new Verlauf(List.of());
-        assertEquals(Feedback.NICHT_BEWERTET,  verlauf.aktuellesFeedback(HOBBIT));
+        assertEquals(Feedback.NICHT_BEWERTET, verlauf.aktuellesFeedback(HOBBIT_ID));
     }
-
 }

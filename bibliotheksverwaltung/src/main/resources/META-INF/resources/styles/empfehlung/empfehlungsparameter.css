@@ -1,11 +1,17 @@
+/*
+ * Gestaltungsregeln für die Admin-Ansicht der Empfehlungsparameter (EmpfehlungsparameterView)
+ *
+ * @author Niklas Prell
+ */
+
+/* Gesamte Seite */
 .empfehlungsparameter-view {
     background: var(--readly-hintergrund);
-    min-height: 100%;
-    box-sizing: border-box;
     padding: var(--lumo-space-l) var(--lumo-space-xl);
     gap: var(--lumo-space-m);
 }
 
+/* Überschrift der Seite */
 .empfehlungsparameter-view .seiten-titel {
     margin: 0;
     font-family: var(--readly-schrift-ueberschrift);
@@ -13,61 +19,26 @@
     font-weight: 600;
 }
 
+/* Beschreibung der Seite */
 .empfehlungsparameter-view .seiten-beschreibung {
     margin: 0;
     color: var(--readly-text-sekundaer);
 }
 
-.empfehlungsparameter-view .statusmeldung {
-    display: flex;
-    align-items: center;
-    gap: var(--lumo-space-s);
-    margin-right: auto;
-    padding: var(--lumo-space-xs) var(--lumo-space-m);
-    border-radius: 8px;
-    font-size: var(--lumo-font-size-s);
-    font-weight: 500;
-}
-
-.empfehlungsparameter-view .statusmeldung vaadin-icon {
-    width: var(--lumo-icon-size-s);
-    height: var(--lumo-icon-size-s);
-}
-
-
-.empfehlungsparameter-view .statusmeldung.status-hinweis {
-    background: rgba(200, 150, 62, 0.15);
-    color: var(--readly-text);
-}
-
-.empfehlungsparameter-view .statusmeldung.status-hinweis vaadin-icon {
-    color: var(--readly-akzent);
-}
-
-
-.empfehlungsparameter-view .statusmeldung.status-erfolg {
-    background: var(--lumo-success-color-10pct);
-    color: var(--lumo-success-text-color);
-}
-
-
-.empfehlungsparameter-view .statusmeldung.status-fehler {
-    background: var(--lumo-error-color-10pct);
-    color: var(--lumo-error-text-color);
-}
-
+/* Tabelle der Parameter */
 .empfehlungsparameter-view .parameter-liste {
     width: 100%;
     background: var(--readly-flaeche);
     border-radius: 12px;
     overflow-y: auto; /* Scroll-Bar */
     flex: 1;
-    min-height: 0;
+    min-height: 0; /* Scrollbar statt weiteres Wachsen der Liste */
     container-type: inline-size; /* Damit Container-Query möglich wird */
     scrollbar-width: thin;
     scrollbar-color: var(--readly-rahmen) transparent;
 }
 
+/* Eine Zeile der Tabelle */
 .empfehlungsparameter-view .parameter-zeile {
     display: flex;
     align-items: center;
@@ -76,23 +47,27 @@
     border-bottom: 1px solid var(--readly-rahmen);
 }
 
+/* Keine Trennlinie unter der letzten Zeile */
+.empfehlungsparameter-view .parameter-zeile:last-child {
+    border-bottom: none;
+}
+
+/* Kopfzeile der Tabelle */
 .empfehlungsparameter-view .parameter-kopf {
     font-size: var(--lumo-font-size-s);
     font-weight: 600;
     color: var(--readly-text-sekundaer);
 }
 
+/* Linke Zelle jeder Tabellenzeile mit der Parameterkennung und Beschreibung */
 .empfehlungsparameter-view .parameter-zelle {
     padding: 0;
     gap: 2px;
-    flex: 1;
+    flex: 1; /* Nimmt den restlichen Platz der Zeile ein */
     min-width: 0;
 }
 
-.empfehlungsparameter-view .parameter-zeile:last-child {
-    border-bottom: none;
-}
-
+/* Parameterkennung */
 .empfehlungsparameter-view .parameter-kennung {
     margin: 0;
     font-family: inherit;
@@ -101,59 +76,107 @@
     letter-spacing: 0.02em;
 }
 
+/* Parameterbeschreibung */
 .empfehlungsparameter-view .parameter-beschreibung {
     margin: 0;
     font-size: var(--lumo-font-size-s);
     color: var(--readly-text-sekundaer);
 }
 
+/* Rechte Zelle einer Tabellenzeile mit Slider und Zahlenfeld */
 .empfehlungsparameter-view .wert-eingabe {
     align-items: center;
-    width: 420px;
-    flex-shrink: 0;
+    width: 420px; /* Feste Breite, damit die Slider untereinander angeordnet bleiben */
+    flex-shrink: 0; /* Zelle wird auch bei weniger Platz nicht schmaler */
     gap: var(--lumo-space-m);
 }
 
+/* Slider */
 .empfehlungsparameter-view .wert-slider {
-    flex: 1;
+    flex: 1; /* Ausfüllen des gesamten Platzes, der durchs Zahlenfeld nicht eingenommen ist */
 }
 
+/* Zahlenfeld */
 .empfehlungsparameter-view .wert-eingabe vaadin-number-field {
     width: 4.5rem;
 }
 
-.empfehlungsparameter-view .button-leiste {
-    width: 100%;
-    justify-content: flex-end;
-    padding: var(--lumo-space-m);
-    background: var(--readly-hintergrund);
-}
-
+/* Hintergrund und Rahmen des Zahlenfelds */
 .empfehlungsparameter-view .wert-eingabe vaadin-number-field::part(input-field) {
     background: var(--readly-flaeche);
     border: 1px solid var(--readly-rahmen);
 }
 
-.empfehlungsparameter-view .wert-eingabe vaadin-number-field > input {
+/* Zentrieren des eingegebenen Wertes ins Zahlenfeld */
+.empfehlungsparameter-view .wert-eingabe vaadin-number-field input {
     text-align: center;
 }
 
-/* Kleinere Bildschirmgrößen */
+/* Leiste mit Statusmeldung und Buttons */
+.empfehlungsparameter-view .button-leiste {
+    width: 100%;
+    justify-content: flex-end; /* Verschieben aller Elemente an den rechten Rand */
+    padding: var(--lumo-space-m);
+    background: var(--readly-hintergrund);
+}
+
+/* Statusmeldung über den Speicherzustand */
+.empfehlungsparameter-view .statusmeldung {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-s);
+    margin-right: auto; /* Verschiebt die Statusmeldung ganz nach links */
+    padding: var(--lumo-space-xs) var(--lumo-space-m);
+    border-radius: 8px;
+    font-size: var(--lumo-font-size-s);
+    font-weight: 500;
+}
+
+/* Icon der Statusmeldung */
+.empfehlungsparameter-view .statusmeldung vaadin-icon {
+    width: var(--lumo-icon-size-s);
+    height: var(--lumo-icon-size-s);
+}
+
+/* Statusmeldung bei Hinweis über ungespeicherte Änderungen */
+.empfehlungsparameter-view .statusmeldung.status-hinweis {
+    background: rgba(200, 150, 62, 0.15);
+    color: var(--readly-text);
+}
+
+/* Icon der Statusmeldung bei Hinweis über ungespeicherte Änderungen */
+.empfehlungsparameter-view .statusmeldung.status-hinweis vaadin-icon {
+    color: var(--readly-akzent);
+}
+
+/* Statusmeldung bei Hinweis über erfolgreiche Speicherung */
+.empfehlungsparameter-view .statusmeldung.status-erfolg {
+    background: var(--lumo-success-color-10pct);
+    color: var(--lumo-success-text-color);
+}
+
+/* Statusmeldung bei Hinweis über fehlgeschlagene Speicherung */
+.empfehlungsparameter-view .statusmeldung.status-fehler {
+    background: var(--lumo-error-color-10pct);
+    color: var(--lumo-error-text-color);
+}
+
+/* Regeln für kleinere Browserfenster für responsives Design */
 @media (max-width: 700px) {
     .empfehlungsparameter-view {
         padding: var(--lumo-space-m);
     }
 
     .empfehlungsparameter-view .button-leiste {
-        flex-wrap: wrap;
+        flex-wrap: wrap; /* Neue Zeile, wenn Platz nicht ausreichend */
     }
 
     .empfehlungsparameter-view .statusmeldung {
-        width: 100%;
+        width: 100%; /* Statusmeldung in eigener Zeile über den Buttons */
     }
-
 }
 
+/* Regeln für schmalere Parametertabelle */
 @container (max-width: 700px) {
     .empfehlungsparameter-view .parameter-zeile {
         flex-direction: column;

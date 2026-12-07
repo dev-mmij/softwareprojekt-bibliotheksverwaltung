@@ -1,13 +1,12 @@
-package com.softwareprojekt.gruppe8.empfehlung.domain;
+package com.softwareprojekt.gruppe8.empfehlung.entity;
 
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import jakarta.persistence.*;
 
-
 /**
- * Ein einzelnes Buch, das einem Benutzer im Rahmen der Empfehlungsseite empfohlen wird.
- * Wird dasselbe Buch spaeter erneut empfohlen, entsteht eine neue Empfehlung.
+ * Ein einzelnes Buch, das einem Benutzer auf der Empfehlungsseite empfohlen wird.
+ * Wird dasselbe Buch später erneut empfohlen, entsteht eine neue Empfehlung.
  *
  * @author Niklas Prell
  */
@@ -43,11 +42,22 @@ public class Empfehlung {
     @Column(nullable = false)
     private boolean istExploration;
 
-    //Parameterloser Konstruktor fuer JPA
+    // Parameterloser Konstruktor für JPA
     protected Empfehlung() {
         super();
     }
 
+    /**
+     * Erzeugt eine neue Empfehlung.
+     *
+     * @param benutzer       Benutzer, dem das Buch empfohlen wird
+     * @param buch           empfohlenes Buch
+     * @param grund          angezeigter Begründungstext
+     * @param feedback       Feedback des Benutzers, bei neuen Empfehlungen {@code NICHT_BEWERTET}
+     * @param score          berechneter Score des Buches
+     * @param position       fortlaufende Position im Verlauf des Benutzers
+     * @param istExploration {@code true}, wenn die Empfehlung auf einem Entdeckungsplatz steht
+     */
     public Empfehlung(User benutzer, Buch buch, String grund, Feedback feedback, double score, int position, boolean istExploration) {
         this.benutzer = benutzer;
         this.buch = buch;

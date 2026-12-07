@@ -1,6 +1,5 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-
 import java.util.Optional;
 
 /**
@@ -10,7 +9,6 @@ import java.util.Optional;
  *
  * @author Niklas Prell
  */
-
 public class BegruendungsErmittlung {
     private final Interessenprofil interessenprofil;
     private final AlgorithmusInput input;
@@ -21,6 +19,7 @@ public class BegruendungsErmittlung {
      *
      * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
      * @param input            Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
+     *                         (Benötigt für die Ermittlung der Begründung)
      * @param anteilAutor      Faktor, mit dem der Beitrag der Autoren gewichtet wird (Parameter ANTEIL_AUTOR)
      */
     public BegruendungsErmittlung(Interessenprofil interessenprofil, AlgorithmusInput input, double anteilAutor) {

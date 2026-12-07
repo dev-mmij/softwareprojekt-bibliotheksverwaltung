@@ -1,12 +1,11 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Empfehlungsparameter;
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
+import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungsparameterDto;
+import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungsparameterService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.StyleSheet;
-import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -26,50 +25,58 @@ import java.util.NoSuchElementException;
 
 
 /**
- * Admin-Ansicht zum Einstellen der Empfehlungsparameter
+ * Admin-Ansicht zum Einstellen der Empfehlungsparameter. Jeder Parameter wird mit Beschreibung,
+ * Slider und Zahlenfeld angezeigt.
+ * <p>
+ * Nur für Benutzer mit der Rolle {@code ADMIN} erreichbar.
  *
  * @author Niklas Prell
  */
-
 @PageTitle("Empfehlungsparameter")
 @Route("admin/empfehlungsparameter")
 @Menu(order = 900, icon = LineAwesomeIconUrl.SLIDERS_H_SOLID)
 @RolesAllowed("ADMIN")
 @StyleSheet("styles/empfehlung/empfehlungsparameter.css")
-
 public class EmpfehlungsparameterView extends VerticalLayout {
+
+    /**
+     * Art der Statusmeldung, die das Icon die Farbe des Statusbalkens bestimmt.
+     */
+    private enum Statusart {ERFOLG, FEHLER, HINWEIS}
 
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final Div parameterListe;
-    private final Map<Empfehlungsparameter, DecimalSlider> empfehlungsparameterFelder = new HashMap<>();
+    private final Map<EmpfehlungsparameterDto, DecimalSlider> empfehlungsparameterFelder = new HashMap<>();
     private final Div statusBalken;
 
-
-    private enum Statusart {ERFOLG, FEHLER, HINWEIS}
-
+    /**
+     * Erzeugt die Ansicht und lädt die aktuellen Parameter.
+     *
+     * @param empfehlungsparameterService Service zum Laden, Speichern und Zurücksetzen der Parameter
+     */
     public EmpfehlungsparameterView(EmpfehlungsparameterService empfehlungsparameterService) {
-
         this.empfehlungsparameterService = empfehlungsparameterService;
         addClassName("empfehlungsparameter-view");
         setSizeFull();
 
-        //Ueberschrift
+        // Seitenüberschrift
         H2 ueberschrift = new H2("Empfehlungsparameter");
         ueberschrift.addClassName("seiten-titel");
         Paragraph seitenBeschreibung = new Paragraph("Lege fest, wie Readly Interessen gewichtet und neue Bücher empfiehlt.");
         seitenBeschreibung.addClassName("seiten-beschreibung");
 
-        //Statusbalken
+        // Statusbalken
         statusBalken = new Div();
         statusBalken.setVisible(false);
         statusBalken.addClassName("statusmeldung");
 
-        //Tabelle der Empfehlungsparameter
+        // Tabelle der Empfehlungsparameter
         parameterListe = new Div();
+        parameterListe.addClassName("parameter-liste");
         ladeParameter();
         setFlexGrow(1.0, parameterListe);
 
-        //Button zum Speichern und Zuruecksetzen
+        // Buttons zum Speichern und Zurücksetzen
         Button zuruecksetzButton = new Button("Zurücksetzen");
         zuruecksetzButton.addClickListener(e -> zuruecksetzen());
         Button speicherButton = new Button("Speichern");
@@ -78,22 +85,20 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         HorizontalLayout buttonLeiste = new HorizontalLayout(statusBalken, zuruecksetzButton, speicherButton);
         buttonLeiste.addClassName("button-leiste");
 
-
-        //Hinzufuegen aller Elemente
+        // Hinzufügen aller Elemente
         add(ueberschrift, seitenBeschreibung, parameterListe, buttonLeiste);
     }
 
     /**
-     * Liefert ein VerticalLayout mit der Kennung eines Empfehlungsparameters mit der Beschreibung unten
-     * drunter.
+     * Erzeugt die linke Zelle einer Parameterzeile mit der Kennung und darunter der Beschreibung.
      *
-     * @param empfehlungsparameter
-     * @return VerticalLayout mit Kennung und Beschreibung eines Empfehlungsparameters
+     * @param empfehlungsparameter anzuzeigender Parameter
+     * @return Zelle mit Kennung und Beschreibung
      */
-    private VerticalLayout parameterMitBeschreibung(Empfehlungsparameter empfehlungsparameter) {
-        H4 parameterKennung = new H4(empfehlungsparameter.getDefinition().name());
+    private VerticalLayout parameterMitBeschreibung(EmpfehlungsparameterDto empfehlungsparameter) {
+        H4 parameterKennung = new H4(empfehlungsparameter.definition().name());
         parameterKennung.addClassName("parameter-kennung");
-        Paragraph parameterBeschreibung = new Paragraph(empfehlungsparameter.getBeschreibung());
+        Paragraph parameterBeschreibung = new Paragraph(empfehlungsparameter.definition().getBeschreibung());
         parameterBeschreibung.addClassName("parameter-beschreibung");
         VerticalLayout zelle = new VerticalLayout(parameterKennung, parameterBeschreibung);
         zelle.setSpacing(false);
@@ -102,29 +107,32 @@ public class EmpfehlungsparameterView extends VerticalLayout {
     }
 
     /**
-     * Liefert ein HorizontalLayout mit den Werten eines Parameters als Slider und Feld.
+     * Erzeugt die rechte Zelle einer Parameterzeile mit Schieberegler und Zahlenfeld. Beide sind
+     * miteinander synchronisiert. Eine Änderung an einem Element wird in das andere übernommen. Eingaben im
+     * Zahlenfeld werden auf den nächsten gültigen Wert gerundet und ein leeres Feld wird auf das Minimum gesetzt.
      *
-     * @param empfehlungsparameter
-     * @return HorizontalLayout mit DecimalSlider und NumberField zum Einstellen eines Empfehlungsparameters.
+     * @param empfehlungsparameter einzustellender Parameter
+     * @return Zelle mit Schieberegler und Zahlenfeld
      */
-    private HorizontalLayout wertEingabe(Empfehlungsparameter empfehlungsparameter) {
-        EmpfehlungsparameterDefinition parameterDefinition = empfehlungsparameter.getDefinition();
-        //Slider
+    private HorizontalLayout wertEingabe(EmpfehlungsparameterDto empfehlungsparameter) {
+        EmpfehlungsparameterDefinition parameterDefinition = empfehlungsparameter.definition();
+
+        // Slider
         DecimalSlider slider = new DecimalSlider(parameterDefinition.getMinimum(), parameterDefinition.getMaximum());
         slider.setStep(parameterDefinition.getSchrittweite());
-        slider.setValue(empfehlungsparameter.getWert());
+        slider.setValue(empfehlungsparameter.wert());
         slider.setMinMaxVisible(true);
         slider.addClassName("wert-slider");
 
-        //Nummernfeld
+        // Zahlenfeld
         NumberField feld = new NumberField();
         feld.setMin(parameterDefinition.getMinimum());
         feld.setMax(parameterDefinition.getMaximum());
         feld.setStep(parameterDefinition.getSchrittweite());
-        feld.setValue(empfehlungsparameter.getWert());
+        feld.setValue(empfehlungsparameter.wert());
         feld.addClassName("parameter-feld");
 
-        //Synchronisieren der beiden Elemente
+        // Synchronisieren der beiden Elemente
         slider.addValueChangeListener(e -> {
             feld.setValue(e.getValue());
             aktualisiereAenderungsstatus();
@@ -139,17 +147,22 @@ public class EmpfehlungsparameterView extends VerticalLayout {
             }
             aktualisiereAenderungsstatus();
         });
+
+        // Slider wird zum Auslesen des aktuellen Wertes verwendet
         empfehlungsparameterFelder.put(empfehlungsparameter, slider);
         HorizontalLayout wertEingabe = new HorizontalLayout(slider, feld);
         wertEingabe.addClassName("wert-eingabe");
         return wertEingabe;
     }
 
+    /**
+     * Lädt alle Parameter neu aus der Datenbank und baut die Tabelle neu auf.
+     */
     private void ladeParameter() {
         parameterListe.removeAll();
         empfehlungsparameterFelder.clear();
 
-        //Kopfzeile
+        // Kopfzeile
         Span kopfParameter = new Span("Parameter & Beschreibung");
         kopfParameter.addClassName("parameter-zelle");
         Span kopfWert = new Span("Wert");
@@ -157,16 +170,18 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         Div kopfzeile = new Div(kopfParameter, kopfWert);
         parameterListe.add(kopfzeile);
 
-        //Parameterzeilen
+        // Parameterzeilen
         kopfzeile.addClassNames("parameter-zeile", "parameter-kopf");
-        for(Empfehlungsparameter parameter : empfehlungsparameterService.getEmpfehlungsparameter()){
+        for (EmpfehlungsparameterDto parameter : empfehlungsparameterService.getEmpfehlungsparameter()) {
             Div zeile = new Div(parameterMitBeschreibung(parameter), wertEingabe(parameter));
             zeile.addClassName("parameter-zeile");
             parameterListe.add(zeile);
         }
-        parameterListe.addClassNames("parameter-liste");
     }
 
+    /**
+     * Zeigt einen Hinweis an, wenn es ungespeicherte Änderungen gibt und blendet den Statusbalken sonst aus.
+     */
     private void aktualisiereAenderungsstatus() {
         if (gibtUngespeicherteAenderungen()) {
             zeigeStatus(Statusart.HINWEIS, "Ungespeicherte Änderungen");
@@ -175,6 +190,12 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         }
     }
 
+    /**
+     * Zeigt eine passende Meldung im Statusbalken an
+     *
+     * @param status Art der Meldung
+     * @param text   anzuzeigender Text
+     */
     private void zeigeStatus(Statusart status, String text) {
         VaadinIcon statusIcon = switch (status) {
             case HINWEIS -> VaadinIcon.INFO_CIRCLE;
@@ -189,9 +210,14 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         statusBalken.setVisible(true);
     }
 
+    /**
+     * Speichert die eingestellten Werte aller Parameter. Bei Erfolg wird die Tabelle neu geladen,
+     * bei einem Fehler wird die Meldung im Statusbalken angezeigt.
+     */
     private void speichern() {
         Map<EmpfehlungsparameterDefinition, Double> neueParameterWerte = new HashMap<>();
-        empfehlungsparameterFelder.forEach((parameter, slider) -> neueParameterWerte.put(parameter.getDefinition(), slider.getValue()));
+        empfehlungsparameterFelder.forEach((parameter, slider)
+                -> neueParameterWerte.put(parameter.definition(), slider.getValue()));
         try {
             empfehlungsparameterService.speichern(neueParameterWerte);
             zeigeStatus(Statusart.ERFOLG, "Die Änderungen wurden erfolgreich gespeichert.");
@@ -201,19 +227,27 @@ public class EmpfehlungsparameterView extends VerticalLayout {
         }
     }
 
+    /**
+     * Setzt alle Parameter auf ihre Standardwerte zurück und lädt die Tabelle neu.
+     */
     private void zuruecksetzen() {
         try {
             empfehlungsparameterService.zuruecksetzen();
             zeigeStatus(Statusart.ERFOLG, "Die Empfehlungsparameter wurden erfolgreich zurückgesetzt.");
-           ladeParameter();
+            ladeParameter();
         } catch (IllegalArgumentException e) {
             zeigeStatus(Statusart.FEHLER, e.getMessage());
         }
     }
 
+    /**
+     * Prüft, ob mindestens ein Slider einen anderen Wert hat als den in der Datenbank gespeicherten Wert.
+     *
+     * @return {@code true}, wenn es ungespeicherte Änderungen gibt
+     */
     private boolean gibtUngespeicherteAenderungen() {
-        for (Map.Entry<Empfehlungsparameter, DecimalSlider> eintrag : empfehlungsparameterFelder.entrySet()) {
-            if (eintrag.getKey().getWert() != eintrag.getValue().getValue()) {
+        for (Map.Entry<EmpfehlungsparameterDto, DecimalSlider> eintrag : empfehlungsparameterFelder.entrySet()) {
+            if (eintrag.getKey().wert() != eintrag.getValue().getValue()) {
                 return true;
             }
         }

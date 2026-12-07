@@ -1,3 +1,10 @@
+/*
+ * Globale Gestaltungsregeln der Anwendung wie die Farbpalette, Schriften und das Hauptlayout
+ *
+ * @author Niklas Prell
+ */
+
+/* Farbpalette und Schriften der gesamten Anwendung als Variablen zur Wiederverwendung */
 html {
     --readly-primaer: #7A2E3A;
     --readly-akzent: #C8963E;
@@ -7,6 +14,7 @@ html {
     --readly-text-sekundaer: #6E625A;
     --readly-rahmen: #E3D8C9;
 
+    /* Vaadin-Farben überschreiben, um alle Komponenten zu vereinheitlichen */
     --lumo-primary-color: var(--readly-primaer);
     --lumo-primary-text-color: var(--readly-primaer);
     --lumo-primary-color-50pct: rgba(122, 46, 58, 0.5);
@@ -15,12 +23,15 @@ html {
     --lumo-header-text-color: var(--readly-text);
     --lumo-secondary-text-color: var(--readly-text-sekundaer);
 
+    /* Schriftart für Überschriften */
     --readly-schrift-ueberschrift: "Fraunces", Georgia, serif;
 }
 
+/* Standardhintergrund */
 body {
     background: var(--readly-hintergrund);
 }
+
 /* Obere Leiste */
 .readly-layout::part(navbar) {
     min-height: 64px;
@@ -30,14 +41,15 @@ body {
     box-shadow: none;
 }
 
-/*Seitenleiste */
+/* Seitenleiste */
 .readly-layout::part(drawer) {
     background: var(--readly-flaeche);
     border-right: 1px solid var(--readly-rahmen);
     width: 280px;
 }
 
-.readly-layout .navigation{
+/* Inhalt der Seitenleiste */
+.readly-layout .navigation {
     display: flex;
     flex-direction: column;
     gap: var(--lumo-space-m);
@@ -46,7 +58,8 @@ body {
     padding: var(--lumo-space-l) var(--lumo-space-m);
 }
 
-.readly-layout .seiten-navigation::part(label){
+/* Überschriften innerhalb der Seitenleiste */
+.readly-layout .seiten-navigation::part(label) {
     font-size: var(--lumo-font-size-xs);
     font-weight: 600;
     letter-spacing: 0.06em;
@@ -54,24 +67,29 @@ body {
     color: var(--readly-text-sekundaer);
 }
 
-.readly-layout vaadin-side-nav-item:not([current])::part(content):hover{
+/* Hervorheben beim Drüberfahren außer bei der aktuell geöffneten Seite */
+.readly-layout vaadin-side-nav-item:not([current])::part(content):hover {
     background: var(--readly-hintergrund);
 }
 
-.readly-layout .admin-navigation{
+/* Admin-Bereich ganz unten in der Seitenleiste */
+.readly-layout .admin-navigation {
     margin-top: auto;
 }
 
+/* Logo-Bereich */
 .readly-layout .logo {
     display: flex;
     align-items: center;
     gap: var(--lumo-space-s);
 }
 
+/* Logo-Bild */
 .readly-layout .logo-image {
     height: 36px;
 }
 
+/* Text neben dem Logo */
 .readly-layout .logo-text {
     font-family: var(--readly-schrift-ueberschrift);
     font-size: 1.5rem;
@@ -79,10 +97,12 @@ body {
     color: var(--readly-text);
 }
 
+/* Benutzermenü ganz rechts in der oberen Leiste */
 .readly-layout .benutzer-menue {
     margin-left: auto;
 }
 
+/* Profilbild mit Name nebeneinander */
 .readly-layout .benutzer-anzeige {
     display: flex;
     align-items: center;
@@ -90,6 +110,7 @@ body {
     font-weight: 500;
 }
 
+/* Profilbild */
 .readly-layout .benutzer-anzeige vaadin-avatar {
     --vaadin-avatar-size: 32px;
 }

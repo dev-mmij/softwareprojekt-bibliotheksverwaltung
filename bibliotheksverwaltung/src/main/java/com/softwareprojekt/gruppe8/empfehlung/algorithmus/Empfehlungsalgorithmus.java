@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
  * Zunächst werden dafür die Kandidaten bestimmt, die für eine neue Runde an Buchempfehlungen infrage kommen, und für jeden
  * dieser Kandidaten ein Passungswert als Score berechnet. Hieraus wird die Runde zusammengestellt, wobei je nach Verfügbarkeit
  * einzelne Buchempfehlungen innerhalb einer Runde als Entdeckungsplätze mit bisher unbekannten Genres und Autoren
- * reserviert wird. Jeder Vorschlag erhält zusätzlich eine Begründung.
+ * reserviert werden. Jeder Vorschlag erhält zusätzlich eine Begründung.
  * <p>
  * Die Klasse ist unabhängig von Spring Boot und der Datenbank, damit sie mit einfachen Unit-Tests geprüft werden kann.
  * Aus diesem Grund wird der Zufallsgenerator, der für die Score-Berechnung benötigt wird, von außen übergeben.
@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
  */
 public class Empfehlungsalgorithmus {
     private static final int KARTEN_PRO_RUNDE = 10;
-    private Random zufall;
+    private final Random zufall;
 
     /**
      * Erzeugt einen Empfehlungsalgorithmus mit dem übergebenen Zufallsgenerator.
@@ -34,13 +34,12 @@ public class Empfehlungsalgorithmus {
         this.zufall = zufall;
     }
 
-
     /**
      * Berechnet die Vorschläge für die nächste Empfehlungsrunde.
      * Die Vorschläge sind nach ihrer Position sortiert, die bei {@code input.naechstePosition()} beginnt.
      *
      * @param input     Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
-     * @param parameter aktuelle Werte aller Empfehlungsparameter (jeder Paramter muss enthalten sein)
+     * @param parameter aktuelle Werte aller Empfehlungsparameter (jeder Parameter muss enthalten sein)
      * @return Höchstens {@value #KARTEN_PRO_RUNDE} Vorschläge. Es werden weniger oder keine geliefert, wenn nicht genug Bücher infrage kommen
      */
     public List<Vorschlag> generiereNaechsteEmpfehlungsrunde(AlgorithmusInput input, Map<EmpfehlungsparameterDefinition, Double> parameter) {
@@ -56,7 +55,7 @@ public class Empfehlungsalgorithmus {
      * von {@value #KARTEN_PRO_RUNDE}, wobei die Bücher bevorzugt werden, deren letzte Empfehlung am längsten zurückliegt.
      *
      * @param input            Bücher, Verlauf, Lieblingsgenres, gefolgte Autoren und ausgeschlossene Bücher des Benutzers
-     * @param parameter        aktuelle Werte aller Empfehlungsparameter (jeder Paramter muss enthalten sein)
+     * @param parameter        aktuelle Werte aller Empfehlungsparameter (jeder Parameter muss enthalten sein)
      * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
      * @return Kandidaten mit ihrer Klasse und Score; leer, wenn alle Bücher ausgeschlossen sind oder mit Dislike bewertet wurden
      */
@@ -115,7 +114,7 @@ public class Empfehlungsalgorithmus {
     }
 
     /**
-     * Berechnet einen Zahlenwert, wie gut ein Buch zum erstellten Interessensprofil passt.
+     * Berechnet einen Zahlenwert, wie gut ein Buch zum erstellten Interessenprofil passt.
      * <p>
      * Formel zur Score-Berechnung:
      * <p>
@@ -159,7 +158,7 @@ public class Empfehlungsalgorithmus {
         List<Vorschlag> vorschlaege = new ArrayList<>();
         List<Kandidat> sortierteKandidaten = kandidaten.stream().sorted(Comparator.comparing(Kandidat::empfehlungScore, Comparator.reverseOrder()))
                 .collect(Collectors.toCollection(ArrayList::new));
-        List<Integer> explorationspositionen = berechneEntdeckungsplaetze(parameter.get(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE).intValue());
+        List<Integer> entdeckungsplaetze = berechneEntdeckungsplaetze(parameter.get(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE).intValue());
         BegruendungsErmittlung begruendungsErmittlung = new BegruendungsErmittlung(interessenprofil, input, parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR));
         Diversifizierer diversifizierer = new Diversifizierer(
                 parameter.get(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR).intValue(),
@@ -168,7 +167,7 @@ public class Empfehlungsalgorithmus {
 
         for (int platz = 1; platz <= KARTEN_PRO_RUNDE && !sortierteKandidaten.isEmpty(); platz++) {
             Kandidat kandidat = null;
-            if (explorationspositionen.contains(platz)) {
+            if (entdeckungsplaetze.contains(platz)) {
                 kandidat = liefereErstenUnbekanntenKandidat(sortierteKandidaten, interessenprofil);
             }
             boolean istExploration = kandidat != null;
@@ -190,7 +189,6 @@ public class Empfehlungsalgorithmus {
      * gleichmäßig verteilt sind:
      * <p>
      * Position_i = i × KARTEN_PRO_RUNDE / (anzahl + 1) für i = 1 … anzahl
-     * <p>
      *
      * @param anzahl Anzahl der Entdeckungsplätze pro Runde
      * @return Positionen der Entdeckungsplätze innerhalb der Runde, beginnend bei 1
@@ -228,12 +226,15 @@ public class Empfehlungsalgorithmus {
      * und entfernt ihn aus der Liste der Kandidaten.
      * Gibt es keinen solchen Kandidaten, wird der beste verbleibende Kandidat genommen.
      *
-     * @param kandidaten     nach Score absteigend sortierte Kandidaten. Der gefundene Kandidat wird daraus entfernt
+     * @param kandidaten      nach Score absteigend sortierte Kandidaten. Der gefundene Kandidat wird daraus entfernt
      * @param diversifizierer zählt die bisherige Runde und prüft die Höchstgrenzen
      * @return der gewählte Kandidat
      */
     private Kandidat liefereErstenErlaubtenKandidat(List<Kandidat> kandidaten, Diversifizierer diversifizierer) {
-        Kandidat erlaubterKandidat = kandidaten.stream().filter(diversifizierer::istErlaubt).findFirst().orElse(kandidaten.getFirst());
+        Kandidat erlaubterKandidat = kandidaten.stream()
+                .filter(diversifizierer::istErlaubt)
+                .findFirst()
+                .orElse(kandidaten.getFirst()); //Falls kein Kandidat die Grenzen einhält
         kandidaten.remove(erlaubterKandidat);
         return erlaubterKandidat;
     }

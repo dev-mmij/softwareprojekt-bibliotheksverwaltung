@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
 import java.util.*;
 
@@ -11,7 +11,6 @@ import java.util.*;
  *
  * @author Niklas Prell
  */
-
 public class Verlauf {
     private final Map<Long, VerlaufEintrag> verlaufEintraege;
 
@@ -61,16 +60,16 @@ public class Verlauf {
      * Als kürzlich gilt ein Buch, wenn der Abstand zwischen der nächsten Position und der Position seines
      * neuesten Eintrags kleiner als der Mindestabstand ist:
      * <p>
-     * naechstePosition − letzte Position &lt; mindestAbstand
+     * naechstePosition − letzte Position &lt; mindestabstand
      *
      * @param buchId           ID des Buches
      * @param naechstePosition Position der ersten Empfehlung der neuen Runde
-     * @param mindestAbstand   Mindestabstand in Karten, aus dem Parameter MINDESTABSTAND_WIEDERHOLUNG
+     * @param mindestabstand   Mindestabstand in Karten, aus dem Parameter MINDESTABSTAND_WIEDERHOLUNG
      * @return {@code true}, wenn das Buch kürzlich empfohlen wurde; {@code false} auch für nie empfohlene Bücher
      */
-    public boolean wurdeKuerzlichEmpfohlen(Long buchId, int naechstePosition, int mindestAbstand) {
+    public boolean wurdeKuerzlichEmpfohlen(Long buchId, int naechstePosition, int mindestabstand) {
         VerlaufEintrag eintrag = verlaufEintraege.get(buchId);
-        return eintrag != null && naechstePosition - eintrag.position() < mindestAbstand;
+        return eintrag != null && naechstePosition - eintrag.position() < mindestabstand;
     }
 
     /**

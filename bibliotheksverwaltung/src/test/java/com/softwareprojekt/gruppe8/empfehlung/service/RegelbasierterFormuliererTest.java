@@ -6,14 +6,18 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Testet, dass für jede Begründungsart ein Text formuliert wird und der Bezug darin vorkommt.
+ *
+ * @author Niklas Prell
+ */
 class RegelbasierterFormuliererTest {
     @Test
     void jedeBegruendungsartLiefertEinenText() {
         RegelbasierterFormulierer formulierer = new RegelbasierterFormulierer();
-        for (Begruendungsart art: Begruendungsart.values()) {
+        for (Begruendungsart art : Begruendungsart.values()) {
             String text = formulierer.formuliere(new Begruendung(art, "Platzhalter"));
-            System.out.println(text);
-            assertFalse(text.isEmpty(), art.name());
+            assertFalse(text.isBlank(), art.name()); // Auch Texte nur aus Leerzeichen
         }
     }
 
@@ -23,5 +27,4 @@ class RegelbasierterFormuliererTest {
         String text = formulierer.formuliere(new Begruendung(Begruendungsart.LIEBLINGSGENRE, "Fantasy"));
         assertTrue(text.contains("Fantasy"));
     }
-
 }

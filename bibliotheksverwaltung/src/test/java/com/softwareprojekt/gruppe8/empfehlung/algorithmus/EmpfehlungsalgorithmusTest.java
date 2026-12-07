@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.domain.EmpfehlungsparameterDefinition;
-import com.softwareprojekt.gruppe8.empfehlung.domain.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -10,23 +10,23 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit-Tests fuer den Empfehlungsalgorithmus
+ * Testet den Empfehlungsalgorithmus durch Unit-Tests mit fest definierten Testdaten, damit die Ergebnisse
+ * möglichst nachvollziehbar sind.
  *
  * @author Niklas Prell
  */
 class EmpfehlungsalgorithmusTest {
-    //Autorentestdaten
+    // Autoren-Testdaten
     private static final Long JK_ROWLING = 10L, KING = 11L, COLLINS = 12L, TOLKIEN = 13L, MCFADDEN = 14L;
 
-    //Buechertestdaten
-    private static final Long ES_ID = 100L, HOBBIT_ID = 101L, HUNGER_GAMES_ID = 102L, HARRY_POTTER_ID = 104L, WENN_SIE_WUESSTE_ID = 105L,
-                            FRIEDHOF_DER_KUSCHELTIERE_ID = 106L, SHINING_ID = 107L, CARRIE_ID = 108L, REVIVAL_ID = 109L, CUJO_ID = 110L,
-                            CHRISTINE_ID = 111L;
-
-    //Genretestdaten
+    // Genre-Testdaten
     private static final Long FANTASY = 1L, KRIMI = 2L, ABENTEUER = 3L, HORROR = 4L, THRILLER = 5L, DYSTOPIE = 6L;
 
-    //BuchInfos
+    // Bücher-Testdaten
+    private static final Long ES_ID = 100L, HOBBIT_ID = 101L, HUNGER_GAMES_ID = 102L, HARRY_POTTER_ID = 104L, WENN_SIE_WUESSTE_ID = 105L,
+            FRIEDHOF_DER_KUSCHELTIERE_ID = 106L, SHINING_ID = 107L, CARRIE_ID = 108L, REVIVAL_ID = 109L, CUJO_ID = 110L,
+            CHRISTINE_ID = 111L;
+
     private BuchInfo hobbit;
     private BuchInfo es;
     private BuchInfo hungerGames;
@@ -39,16 +39,20 @@ class EmpfehlungsalgorithmusTest {
     private BuchInfo cujo;
     private BuchInfo christine;
 
-
+    // Empfehlungsalgorithmus
     private Empfehlungsalgorithmus algorithmus;
 
+    // Empfehlungsparameter
     private Map<EmpfehlungsparameterDefinition, Double> parameter;
 
+    /**
+     * Erzeugt vor jedem Test den Algorithmus, feste Parameterwerte und die Testbücher.
+     */
     @BeforeEach
     void setUp() {
         algorithmus = new Empfehlungsalgorithmus(new Random());
 
-        //Aenderbare Map der Parameter, damit die Tests unterschiedliche Werte einsetzen koennen
+        // Änderbare Map der Parameter, damit einzelne Tests andere Werte einsetzen können
         parameter = new HashMap<>();
         parameter.put(EmpfehlungsparameterDefinition.STARTWERT_LIEBLINGSGENRE, 0.5);
         parameter.put(EmpfehlungsparameterDefinition.DAUMEN_HOCH_GENRE, 0.1);
@@ -65,10 +69,11 @@ class EmpfehlungsalgorithmusTest {
         parameter.put(EmpfehlungsparameterDefinition.BONUS_NEU, 0.3);
         parameter.put(EmpfehlungsparameterDefinition.ABZUG_UEBERSPRUNGENE, 0.2);
         parameter.put(EmpfehlungsparameterDefinition.ABZUG_GELIKED, 0.5);
-        parameter.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, Double.POSITIVE_INFINITY); //Nicht-Beachten der Halbswertszeit bei den Tests
+        parameter.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, Double.POSITIVE_INFINITY); //Nicht-Beachten der Halbwertszeit bei den Tests
         parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR, 2.0);
         parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_GENRE, 4.0);
 
+        // Initialisieren der Bücher
         hobbit = new BuchInfo(HOBBIT_ID, "Der Hobbit", Map.of(FANTASY, "Fantasy", ABENTEUER, "Abenteuer"),
                 Map.of(TOLKIEN, "Tolkien"));
         es = new BuchInfo(ES_ID, "ES", Map.of(HORROR, "Horror"), Map.of(KING, "King"));
@@ -84,7 +89,13 @@ class EmpfehlungsalgorithmusTest {
         christine = new BuchInfo(CHRISTINE_ID, "Christine", Map.of(HORROR, "Horror"), Map.of(KING, "King"));
     }
 
-    private List<Long> getVorschlaegeIds(List<Vorschlag> vorschlaege){
+    /**
+     * Liefert die Buch-IDs der Vorschläge in ihrer Reihenfolge.
+     *
+     * @param vorschlaege Vorschläge des Algorithmus
+     * @return Buch-IDs der Vorschläge
+     */
+    private List<Long> getVorschlaegeIds(List<Vorschlag> vorschlaege) {
         return vorschlaege.stream().map(Vorschlag::buchId).toList();
     }
 
@@ -116,6 +127,7 @@ class EmpfehlungsalgorithmusTest {
 
         List<Long> vorschlaegeIds = getVorschlaegeIds(algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter));
 
+        // Keines der Bücher passt deutlich besser, daher entscheidet die Kandidatenklasse
         assertEquals(List.of(WENN_SIE_WUESSTE_ID, ES_ID, HARRY_POTTER_ID), vorschlaegeIds);
     }
 
@@ -131,7 +143,8 @@ class EmpfehlungsalgorithmusTest {
 
         List<Long> vorschlaegeIds = getVorschlaegeIds(algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter));
 
-        assertEquals(List.of(HUNGER_GAMES_ID, ES_ID),  vorschlaegeIds);
+        // Beide Bücher sind neu, daher beeinflusst das Lieblingsgenre hier die Reihenfolge
+        assertEquals(List.of(HUNGER_GAMES_ID, ES_ID), vorschlaegeIds);
     }
 
     @Test
@@ -147,11 +160,11 @@ class EmpfehlungsalgorithmusTest {
         List<Integer> positionen = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
                 .stream().map(Vorschlag::position).toList();
 
-        assertEquals(List.of(1, 2, 3, 4, 5),  positionen);
+        assertEquals(List.of(1, 2, 3, 4, 5), positionen);
     }
 
     @Test
-    void setztExplorationaufBerechnetePlaetze() {
+    void setztExplorationAufBerechnetePlaetze() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo, christine),
@@ -166,11 +179,12 @@ class EmpfehlungsalgorithmusTest {
         List<Integer> explorationspositionen = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
                 .stream().filter(Vorschlag::istExploration).map(Vorschlag::position).toList();
 
+        // Bei 2 Entdeckungsplätzen liegen sie auf Platz 4 und 7 der Runde, also hier ab Position 11 bei 14 und 17
         assertEquals(List.of(14, 17), explorationspositionen);
     }
 
     @Test
-    void fuelltExplorationspositionenNormalOhneUnbekannteBuecher() {
+    void fuelltEntdeckungsplaetzeNormalOhneUnbekannteBuecher() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo, christine),
@@ -189,11 +203,12 @@ class EmpfehlungsalgorithmusTest {
         int anzahlExploration = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
                 .stream().filter(Vorschlag::istExploration).toList().size();
 
+        // Durch die Likes sind alle Genres und Autoren der Testbücher bekannt, es gibt also keine Entdeckung
         assertEquals(0, anzahlExploration);
     }
 
     @Test
-    void sperreKuerzlichEmpfohleneBuecher() {
+    void sperrtKuerzlichEmpfohleneBuecher() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo, christine),
@@ -203,11 +218,10 @@ class EmpfehlungsalgorithmusTest {
                 Set.of(),
                 11);
 
-
-
         List<Long> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
                 .stream().map(Vorschlag::buchId).toList();
 
+        // Der Hobbit wurde vor 10 Karten empfohlen, liegt also nicht außerhalb des Mindestabstands
         assertFalse(vorschlaege.contains(HOBBIT_ID));
     }
 
@@ -222,11 +236,10 @@ class EmpfehlungsalgorithmusTest {
                 Set.of(),
                 11);
 
-
-
         List<Long> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
                 .stream().map(Vorschlag::buchId).toList();
 
+        // Das hier kontrollierte Buch sollte bei ausreichenden Büchern gesperrt sein
         assertTrue(vorschlaege.contains(HOBBIT_ID));
     }
 
@@ -240,8 +253,6 @@ class EmpfehlungsalgorithmusTest {
                 Set.of(),
                 Set.of(),
                 1);
-
-
 
         List<Vorschlag> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter);
 
@@ -260,8 +271,6 @@ class EmpfehlungsalgorithmusTest {
                         SHINING_ID, CARRIE_ID, REVIVAL_ID, CUJO_ID, CHRISTINE_ID),
                 1);
 
-
-
         List<Vorschlag> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter);
 
         assertEquals(0, vorschlaege.size());
@@ -272,10 +281,10 @@ class EmpfehlungsalgorithmusTest {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(harryPotter, es, friedhofDerKuscheltiere, shining, carrie, revival),
                 new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1, Feedback.NICHT_BEWERTET),
-                                    new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2, Feedback.DISLIKE),
-                                    new VerlaufEintrag(SHINING_ID, 3, Feedback.DISLIKE),
-                                    new VerlaufEintrag(CARRIE_ID, 4, Feedback.DISLIKE),
-                                    new VerlaufEintrag(REVIVAL_ID, 5, Feedback.DISLIKE))),
+                        new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2, Feedback.DISLIKE),
+                        new VerlaufEintrag(SHINING_ID, 3, Feedback.DISLIKE),
+                        new VerlaufEintrag(CARRIE_ID, 4, Feedback.DISLIKE),
+                        new VerlaufEintrag(REVIVAL_ID, 5, Feedback.DISLIKE))),
                 Set.of(FANTASY),
                 Set.of(),
                 Set.of(),
@@ -284,6 +293,7 @@ class EmpfehlungsalgorithmusTest {
         List<Long> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
                 .stream().map(Vorschlag::buchId).toList();
 
+        // Harry Potter wurde übersprungen, passt aber zum Lieblingsgenre. Andere Bücher sind neu aber durch Dislikes schlechter gewichtet.
         assertEquals(List.of(HARRY_POTTER_ID, ES_ID), vorschlaege);
     }
 
@@ -291,7 +301,7 @@ class EmpfehlungsalgorithmusTest {
     void entdeckungsplatzNurFuerNeueBuecher() {
         parameter.put(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE, 2.0);
         AlgorithmusInput input = new AlgorithmusInput(
-        List.of(harryPotter, es, friedhofDerKuscheltiere, shining, carrie, revival, wennSieWuesste, cujo, christine),
+                List.of(harryPotter, es, friedhofDerKuscheltiere, shining, carrie, revival, wennSieWuesste, cujo, christine),
                 new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1, Feedback.NICHT_BEWERTET),
                         new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2, Feedback.DISLIKE),
                         new VerlaufEintrag(SHINING_ID, 3, Feedback.DISLIKE),
@@ -306,6 +316,7 @@ class EmpfehlungsalgorithmusTest {
         List<Vorschlag> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
                 .stream().filter(Vorschlag::istExploration).toList();
 
+        // Alle Bücher sind durch Empfehlungen oder Bewertungen ihrer Genres und Autoren bekannt
         assertEquals(0, vorschlaege.size());
     }
 
@@ -313,12 +324,12 @@ class EmpfehlungsalgorithmusTest {
     void fuelltNurFehlendeKartenMitAeltestemGesperrtenBuchAuf() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, hungerGames, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
-                        revival, cujo, christine,   // 9 neue, nicht gesperrte Buecher
-                        es, harryPotter),           // 2 gesperrte Buecher
+                        revival, cujo, christine,   // 9 neue, nicht gesperrte Bücher
+                        es, harryPotter),           // 2 gesperrte Bücher
                 new Verlauf(List.of(
-                        new VerlaufEintrag(ES_ID, 12, Feedback.NICHT_BEWERTET),             // aelter gesperrt
-                        new VerlaufEintrag(HARRY_POTTER_ID, 18, Feedback.NICHT_BEWERTET))), // juenger gesperrt
-                Set.of(FANTASY),   // Harry Potter passt besser als ES
+                        new VerlaufEintrag(ES_ID, 12, Feedback.NICHT_BEWERTET),             // Älter gesperrt
+                        new VerlaufEintrag(HARRY_POTTER_ID, 18, Feedback.NICHT_BEWERTET))), // Jünger gesperrt
+                Set.of(FANTASY),
                 Set.of(),
                 Set.of(),
                 30);
@@ -345,6 +356,7 @@ class EmpfehlungsalgorithmusTest {
         Set<Long> kingBuecher = Set.of(ES_ID, SHINING_ID, CARRIE_ID, REVIVAL_ID, CUJO_ID, CHRISTINE_ID, FRIEDHOF_DER_KUSCHELTIERE_ID);
 
         int kingInDenErstenSechs = (int) vorschlaegeIds.subList(0, 6).stream().filter(kingBuecher::contains).count();
+        // Ohne Grenzen wären mehr Bücher des Autoren Stephen King vorhanden
         assertEquals(2, kingInDenErstenSechs);
     }
 
@@ -361,6 +373,7 @@ class EmpfehlungsalgorithmusTest {
 
         List<Vorschlag> vorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter);
 
+        // Ohne Grenze stünden alle Horror-Bücher vorne
         assertEquals(WENN_SIE_WUESSTE_ID, vorschlaege.get(1).buchId());
     }
 }
