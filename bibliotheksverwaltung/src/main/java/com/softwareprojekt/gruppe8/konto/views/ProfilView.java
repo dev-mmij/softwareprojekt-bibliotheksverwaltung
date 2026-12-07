@@ -62,6 +62,9 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     private Span profilStandort;
     private TextField profilId;
 
+    private boolean profilMeldungWirdAngezeigt;
+    private Notification profilMeldung;
+
     public ProfilView(UserService userService) {
         this.userService = userService;
 
@@ -309,12 +312,28 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        if (!profilIstVollstaendigGespeichert()) {
-            Notification.show(
-                    "Bitte fülle Vorname, Nachname und Anzeigename aus und speichere das Profil."
-            );
-            event.rerouteTo(ProfilView.class);
+        if (profilIstVollstaendigGespeichert()) {
+            return;
         }
+
+        event.rerouteTo(ProfilView.class);
+
+        if (profilMeldungWirdAngezeigt) {
+            return;
+        }
+
+        profilMeldungWirdAngezeigt = true;
+
+        profilMeldung = new Notification(
+                "Bitte fülle Vorname, Nachname und Anzeigename aus und speichere das Profil."
+        );
+        profilMeldung.setDuration(5000);
+        profilMeldung.addOpenedChangeListener(change -> {
+            if (!change.isOpened()) {
+                profilMeldungWirdAngezeigt = false;
+            }
+        });
+        profilMeldung.open();
     }
 
     private boolean profilIstVollstaendigGespeichert() {
