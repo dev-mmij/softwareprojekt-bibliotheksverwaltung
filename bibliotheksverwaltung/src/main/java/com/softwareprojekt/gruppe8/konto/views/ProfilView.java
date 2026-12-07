@@ -20,6 +20,8 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.BeforeLeaveEvent;
+import com.vaadin.flow.router.BeforeLeaveObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -29,9 +31,8 @@ import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
 @Menu(title = "Mein Profil", order = 500, icon = LineAwesomeIconUrl.USER_SOLID)
-
 @PermitAll
-public class ProfilView extends VerticalLayout {
+public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
     private final String burgunder = "#7A2E3A";
     private final String text = "var(--readly-text)";
@@ -43,6 +44,7 @@ public class ProfilView extends VerticalLayout {
 
     private User aktuellerUser;
     private Profil aktuellesProfil;
+    private boolean navigationZurProfilView;
 
     private TextField vorname;
     private TextField nachname;
@@ -258,9 +260,12 @@ public class ProfilView extends VerticalLayout {
             throw new IllegalStateException("Kein angemeldeter Benutzer gefunden.");
         }
 
-        aktuellerUser = userService.findeMitProfilNachUsername(authentication.getName())
+        aktuellerUser = userService
+                .findeMitProfilNachUsername(authentication.getName())
                 .orElseThrow(() ->
-                        new IllegalStateException("Angemeldeter Benutzer wurde nicht gefunden."));
+                        new IllegalStateException(
+                                "Angemeldeter Benutzer wurde nicht gefunden."
+                        ));
 
         aktuellesProfil = aktuellerUser.getProfil();
 
@@ -275,20 +280,57 @@ public class ProfilView extends VerticalLayout {
         aktualisiereProfilkarte();
     }
 
+    @Override
+    public void beforeLeave(BeforeLeaveEvent event) {
+        if (navigationZurProfilView || profilIstVollstaendigGespeichert()) {
+            return;
+        }
+
+        navigationZurProfilView = true;
+        Notification.show(
+                "Bitte fülle Vorname, Nachname und Anzeigename aus und speichere das Profil."
+        );
+        event.rerouteTo(ProfilView.class);
+    }
+
+    private boolean profilIstVollstaendigGespeichert() {
+        return aktuellesProfil != null
+                && istGefuellt(aktuellesProfil.getVorname())
+                && istGefuellt(aktuellesProfil.getNachname())
+                && istGefuellt(aktuellesProfil.getAnzeigename());
+    }
+
+    private boolean istGefuellt(String wert) {
+        return wert != null && !wert.isBlank();
+    }
+
     private void speichereProfil() {
+        String vornameWert = vorname.getValue().trim();
+        String nachnameWert = nachname.getValue().trim();
+        String anzeigenameWert = anzeigename.getValue().trim();
+
+        if (vornameWert.isBlank()
+                || nachnameWert.isBlank()
+                || anzeigenameWert.isBlank()) {
+            Notification.show(
+                    "Vorname, Nachname und Anzeigename sind Pflichtfelder."
+            );
+            return;
+        }
+
         if (aktuellesProfil == null) {
             aktuellesProfil = new Profil(
                     null,
-                    anzeigename.getValue(),
-                    vorname.getValue(),
-                    nachname.getValue(),
+                    anzeigenameWert,
+                    vornameWert,
+                    nachnameWert,
                     bio.getValue(),
                     standort.getValue()
             );
         } else {
-            aktuellesProfil.setAnzeigename(anzeigename.getValue());
-            aktuellesProfil.setVorname(vorname.getValue());
-            aktuellesProfil.setNachname(nachname.getValue());
+            aktuellesProfil.setAnzeigename(anzeigenameWert);
+            aktuellesProfil.setVorname(vornameWert);
+            aktuellesProfil.setNachname(nachnameWert);
             aktuellesProfil.setKurzeBio(bio.getValue());
             aktuellesProfil.setStandort(standort.getValue());
         }
