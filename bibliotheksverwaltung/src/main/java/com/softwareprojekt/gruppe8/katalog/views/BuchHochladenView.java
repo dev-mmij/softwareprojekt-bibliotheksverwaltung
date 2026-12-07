@@ -1,14 +1,9 @@
 package com.softwareprojekt.gruppe8.katalog.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
-import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
-import com.softwareprojekt.gruppe8.katalog.entity.Genre;
-import com.softwareprojekt.gruppe8.katalog.repository.AutorRepository;
-import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
-import com.softwareprojekt.gruppe8.katalog.repository.GenreRepository;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
-import com.softwareprojekt.gruppe8.katalog.service.BuchUploadValidator;
+import com.softwareprojekt.gruppe8.katalog.util.BuchUploadValidator;
 import com.softwareprojekt.gruppe8.katalog.views.components.BuchAngabenCard;
 import com.softwareprojekt.gruppe8.katalog.views.components.BuchCoverCard;
 import com.softwareprojekt.gruppe8.katalog.views.components.BuchHochladenCard;
@@ -27,7 +22,6 @@ import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
 import java.util.List;
-import java.util.Set;
 
 @Route(value = "buch-hochladen", layout = MainLayout.class)
 @PageTitle("Buch hochladen | Readly")

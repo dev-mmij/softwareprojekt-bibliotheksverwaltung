@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog.service;
+package com.softwareprojekt.gruppe8.katalog.util;
 
 import com.softwareprojekt.gruppe8.katalog.views.components.BuchAngabenCard;
 import com.softwareprojekt.gruppe8.katalog.views.components.BuchHochladenCard;
