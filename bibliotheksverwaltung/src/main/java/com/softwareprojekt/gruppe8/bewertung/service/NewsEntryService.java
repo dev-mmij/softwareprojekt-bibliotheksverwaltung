@@ -13,6 +13,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Verwaltet die Ankündigungen: Administratoren können Ankündigungen erstellen, ändern,
+ * löschen und seitenweise abrufen. Änderungen werden über eine Versionsprüfung abgesichert.
+ *
+ * @author Moritz Rohla
+ */
+
 @Service
 public class NewsEntryService {
 

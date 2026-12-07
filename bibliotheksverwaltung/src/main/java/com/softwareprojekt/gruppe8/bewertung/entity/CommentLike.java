@@ -5,6 +5,13 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Speichert, dass ein Nutzer einen Kommentar mit „Gefällt mir“ markiert hat. Pro Nutzer
+ * und Kommentar ist nur ein Like möglich.
+ *
+ * @author Moritz Rohla
+ */
+
 @Entity
 @Table(
         name = "kommentar_gefaellt_mir",

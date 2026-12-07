@@ -2,7 +2,12 @@ package com.softwareprojekt.gruppe8.bewertung.dto;
 
 import java.time.Instant;
 
-// Fertige Daten eines Newsfeed-Eintrags
+/**
+ * Enthält die fertig aufbereiteten Daten eines Newsfeed-Eintrags, etwa Aktivitätstyp,
+ * Nutzer, Buch, Bewertung, Kommentar oder Ankündigung.
+ *
+ * @author Moritz Rohla
+ */
 
 public record FeedEntryDto(
         FeedActivityType type,

@@ -29,6 +29,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Zeigt den Newsfeed des angemeldeten Nutzers: Bewertungen, Kommentare und Likes der
+ * Freunde sowie Ankündigungen von Readly, seitenweise und mit Links zu den Buchdetails.
+ *
+ * @author Moritz Rohla
+ */
+
 @Route(value = "newsfeed", layout = MainLayout.class)
 @PageTitle("Newsfeed | Readly")
 @Menu(title = "Newsfeed", order = 190, icon = LineAwesomeIconUrl.NEWSPAPER)

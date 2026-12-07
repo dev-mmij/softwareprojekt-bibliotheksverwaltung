@@ -21,6 +21,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * Stellt den Newsfeed des angemeldeten Nutzers seitenweise zusammen: Aktivitäten der
+ * Freunde und Ankündigungen werden mit Namen, Buchdaten und Zeitangaben aufbereitet.
+ *
+ * @author Moritz Rohla
+ */
+
 @Service
 public class FeedService {
 
@@ -110,7 +117,7 @@ public class FeedService {
         FreundAnzeige freund = freundeNachId.get(zeile.getActorId());
         Buch buch = buecherNachId.get(zeile.getBuchId());
         if (freund == null || buch == null) {
-            throw new IllegalStateException("Die Feed-Daten konnten nicht vollständig zugeordnet werden.");
+            throw new IllegalStateException("Die Feed-Daten konnten nicht vollstaendig zugeordnet werden.");
         }
 
         String name = freund.anzeigename();

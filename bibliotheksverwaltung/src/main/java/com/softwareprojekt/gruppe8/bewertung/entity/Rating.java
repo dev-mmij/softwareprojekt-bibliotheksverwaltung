@@ -6,6 +6,13 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Speichert die Sternebewertung eines Nutzers für ein Buch. Pro Nutzer und Buch ist
+ * nur eine Bewertung von 1 bis 5 Sternen möglich.
+ *
+ * @author Moritz Rohla
+ */
+
 @Entity
 @Table(
         name = "bewertung",

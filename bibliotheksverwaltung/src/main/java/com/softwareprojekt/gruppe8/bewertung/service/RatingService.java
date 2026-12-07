@@ -14,6 +14,14 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Verwaltet die Sternebewertungen von Büchern: Angemeldete Nutzer können ihre Bewertung
+ * speichern, abrufen und löschen. Außerdem liefert sie Durchschnitt und Anzahl der
+ * Bewertungen für einzelne Bücher oder den Katalog.
+ *
+ * @author Moritz Rohla
+ */
+
 @Service
 public class RatingService {
 

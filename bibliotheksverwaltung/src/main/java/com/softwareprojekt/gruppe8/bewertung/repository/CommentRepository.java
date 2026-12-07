@@ -10,6 +10,13 @@ import java.util.List;
 import java.util.Optional;
 import java.time.Instant;
 
+/**
+ * Greift auf die Kommentare von Büchern zu: Sie lädt sichtbare Kommentare, sperrt einen
+ * Kommentar für Änderungen und liefert die Anzeigedaten mit Likes und Nutzerbezug.
+ *
+ * @author Moritz Rohla
+ */
+
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     // Lädt alle sichtbaren Kommentare eines Buches, die neuesten zuerst.

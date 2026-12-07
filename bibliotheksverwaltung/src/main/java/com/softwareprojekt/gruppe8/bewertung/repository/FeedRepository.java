@@ -9,6 +9,13 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.Collection;
 
+/**
+ * Lädt die Newsfeed-Aktivitäten seitenweise: Bewertungen, Kommentare und Likes der
+ * Freunde sowie Ankündigungen. Ohne Freunde werden nur Ankündigungen geladen.
+ *
+ * @author Moritz Rohla
+ */
+
 public interface FeedRepository extends Repository<Rating, Long> {
 
     interface FeedActivityRow {

@@ -15,6 +15,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
+/**
+ * Verwaltet die Kommentare zu Büchern: Angemeldete Nutzer können Kommentare erstellen,
+ * eigene Kommentare bearbeiten und löschen. Außerdem liefert sie sichtbare Kommentare
+ * für die Anzeige.
+ *
+ * @author Moritz Rohla
+ */
+
 @Service
 public class CommentService {
     private final CommentRepository commentRepository;
