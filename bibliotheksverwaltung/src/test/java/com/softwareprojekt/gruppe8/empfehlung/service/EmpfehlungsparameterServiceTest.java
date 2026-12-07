@@ -11,6 +11,11 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Testet den {@link EmpfehlungsparameterService} zusammen mit der Datenbank.
+ *
+ * @author Niklas Prell
+ */
 @SpringBootTest
 @Transactional
 class EmpfehlungsparameterServiceTest {
@@ -22,6 +27,7 @@ class EmpfehlungsparameterServiceTest {
 
     @Test
     void legtBeimStartAlleParameterMitStandardwertAn() {
+        // Die Parameter wurden beim Start der Anwendung von EmpfehlungsparameterInitialisierung angelegt
         Map<EmpfehlungsparameterDefinition, Double> werte = empfehlungsparameterService.getAktuelleWerte();
 
         assertEquals(EmpfehlungsparameterDefinition.values().length, werte.size());
@@ -30,8 +36,8 @@ class EmpfehlungsparameterServiceTest {
 
     @Test
     void legtGeloeschtenParameterMitStandardwertNeuAn() {
+        // Simuliert einen neuen Parameter, der noch nicht in der Datenbank steht
         empfehlungsparameterRepository.deleteById(EmpfehlungsparameterDefinition.ZUFALL_MAX);
-
         empfehlungsparameterService.fehlendeParameterAnlegen();
 
         assertEquals(EmpfehlungsparameterDefinition.ZUFALL_MAX.getStandardwert(),
@@ -39,12 +45,11 @@ class EmpfehlungsparameterServiceTest {
     }
 
     @Test
-    void fehlendeParamterAnlegenUeberschreibtVorhandeneWerteNicht() {
+    void fehlendeParameterAnlegenUeberschreibtVorhandeneWerteNicht() {
+        // Ein vom Standardwert abweichender, gültiger Wert
         empfehlungsparameterService.speichern(Map.of(EmpfehlungsparameterDefinition.ZUFALL_MAX, 0.4));
-
         empfehlungsparameterService.fehlendeParameterAnlegen();
 
         assertEquals(0.4, empfehlungsparameterService.getAktuelleWerte().get(EmpfehlungsparameterDefinition.ZUFALL_MAX));
     }
-
 }

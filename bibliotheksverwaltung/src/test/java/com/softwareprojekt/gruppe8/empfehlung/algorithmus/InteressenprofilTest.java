@@ -13,26 +13,25 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit-Tests fuer das Interessenprofil zur Berechnung der Gewichte aus Genres und Autoren sowie vorherigen
- * Empfehlungen
+ * Testet die Berechnung der Genre- und Autorgewichte im Interessenprofil aus Lieblingsgenres,
+ * Bewertungen und gefolgten Autoren sowie die Begrenzung und den Verfall der Gewichte.
  *
  * @author Niklas Prell
  */
 class InteressenprofilTest {
-    //Toleranz
+    // Erlaubte Abweichung beim Vergleich von double-Werten (Rundungsdifferenzen)
     private static final double TOLERANZ = 0.000000001;
 
-    //Autorentestdaten
+    // Autoren-Testdaten
     private static final Long JK_ROWLING = 10L, KING = 11L, COLLINS = 12L, TOLKIEN = 13L, MCFADDEN = 14L, STRAUB = 15L;
 
-    //Buechertestdaten
+    // Genre-Testdaten
+    private static final Long FANTASY = 1L, KRIMI = 2L, ABENTEUER = 3L, HORROR = 4L, THRILLER = 5L, DYSTOPIE = 6L;
+
+    // Bücher-Testdaten
     private static final Long ES_ID = 100L, HOBBIT_ID = 101L, HUNGER_GAMES_ID = 102L, HARRY_POTTER_ID = 104L, WENN_SIE_WUESSTE_ID = 105L,
             LEERES_BUCH_ID = 106L, TALISMAN_ID = 107L;
 
-    //Genretestdaten
-    private static final Long FANTASY = 1L, KRIMI = 2L, ABENTEUER = 3L, HORROR = 4L, THRILLER = 5L, DYSTOPIE = 6L;
-
-    //BuchInfos
     private BuchInfo hobbit;
     private BuchInfo es;
     private BuchInfo hungerGames;
@@ -41,17 +40,20 @@ class InteressenprofilTest {
     private BuchInfo leeresBuch;
     private BuchInfo talisman;
 
-    //Interessenprofil
+    // Interessenprofile
     private Interessenprofil profil;
     private Interessenprofil nachObenBegrenztesProfil;
     private Interessenprofil nachUntenBegrenztesProfil;
 
-    //Parameterwerte
+    // Parameterwerte
     private Map<EmpfehlungsparameterDefinition, Double> parameterWerte;
 
+    /**
+     * Erzeugt die Testbücher und drei verschieden begrenzte Interessenprofile.
+     */
     @BeforeEach
     void setUp() {
-        //Daten vorbereiten
+        // Bücher initialisieren
         hobbit = new BuchInfo(HOBBIT_ID, "Der Hobbit", Map.of(FANTASY, "Fantasy", ABENTEUER, "Abenteuer"),
                 Map.of(TOLKIEN, "Tolkien"));
         es = new BuchInfo(ES_ID, "ES", Map.of(HORROR, "Horror"), Map.of(KING, "King"));
@@ -63,16 +65,18 @@ class InteressenprofilTest {
         talisman = new BuchInfo(TALISMAN_ID, "Der Talisman", Map.of(FANTASY, "Fantasy", HORROR, "Horror"),
                 Map.of(KING, "King", STRAUB, "Straub"));
 
-        //Vorherige Bewertungen
+        // Vorherige Bewertungen
         List<VerlaufEintrag> verlaufEintraege = List.of(
                 new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE),
                 new VerlaufEintrag(ES_ID, 2, Feedback.DISLIKE));
         Verlauf verlauf = new Verlauf(verlaufEintraege);
 
+        // Input für den Algorithmus
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter), verlauf, Set.of(FANTASY, DYSTOPIE),
                 Set.of(COLLINS, TOLKIEN), Set.of(), 3);
 
+        // Empfehlungsparameter
         parameterWerte = new HashMap<>(Map.of(
                 EmpfehlungsparameterDefinition.STARTWERT_LIEBLINGSGENRE, 0.5,
                 EmpfehlungsparameterDefinition.BONUS_GEFOLGTER_AUTOR, 0.5,
@@ -82,12 +86,12 @@ class InteressenprofilTest {
                 EmpfehlungsparameterDefinition.DAUMEN_RUNTER_AUTOR, 0.2,
                 EmpfehlungsparameterDefinition.GEWICHT_MAX, 1.0,
                 EmpfehlungsparameterDefinition.GEWICHT_MIN, -1.0,
-                EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, Double.POSITIVE_INFINITY)); //Ignorieren der Halbswertszeit
+                EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, Double.POSITIVE_INFINITY)); //Ignorieren der Halbwertszeit
 
-        //Interessenprofil bilden
+        // Einfaches Interessenprofil bilden
         profil = new Interessenprofil(input, parameterWerte);
 
-        //Begrenzte Interessenprofile bilden
+        // Begrenzte Interessenprofile bilden
         parameterWerte.put(EmpfehlungsparameterDefinition.GEWICHT_MAX, 0.5);
         nachObenBegrenztesProfil = new Interessenprofil(input, parameterWerte);
         parameterWerte.put(EmpfehlungsparameterDefinition.GEWICHT_MIN, -0.1);
@@ -97,6 +101,12 @@ class InteressenprofilTest {
 
     @Test
     void berechnetGewichteAusLieblingsgenresFeedbackUndGefolgtenAutoren() {
+        /*
+            Es gilt folgende durch den Verlauf bedingte Rechnung:
+            Fantasy: 0,5 (Lieblingsgenre) + 0,2 (Like beim Buch Hobbit) = 0,7
+            Tolkien: 0,2 (Like beim Buch Hobbit) + 0,5 (gefolgter Autor) = 0,7
+            Horror: -0,2 (Dislike beim Buch Es)
+         */
         assertEquals(0.7, profil.getGenreGewicht(FANTASY), TOLERANZ);
         assertEquals(0.2, profil.getGenreGewicht(ABENTEUER), TOLERANZ);
         assertEquals(-0.2, profil.getGenreGewicht(HORROR), TOLERANZ);
@@ -117,11 +127,13 @@ class InteressenprofilTest {
 
     @Test
     void berechnetGenreDurchschnittBeiBuchMitMehrerenBewertungen() {
+        // Hobbit: (Fantasy 0,7 + Abenteuer 0,2) / 2 = 0,45
         assertEquals(0.45, profil.getGenreDurchschnitt(hobbit), TOLERANZ);
     }
 
     @Test
-    void berechnetAutorDuchschnittBeiBuchMitMehrerenAutoren() {
+    void berechnetAutorDurchschnittBeiBuchMitMehrerenAutoren() {
+        // Talisman: (King −0,2 + Straub 0,0) / 2 = −0,1
         assertEquals(-0.1, profil.getAutorDurchschnitt(talisman), TOLERANZ);
     }
 
@@ -175,11 +187,13 @@ class InteressenprofilTest {
                 102);
 
         Map<EmpfehlungsparameterDefinition, Double> mitVerfall = new HashMap<>(parameterWerte);
+        mitVerfall.put(EmpfehlungsparameterDefinition.GEWICHT_MIN, -1.0);
         mitVerfall.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, 20.0);
 
         Interessenprofil neu = new Interessenprofil(kurzDanachInput, mitVerfall);
         Interessenprofil alt = new Interessenprofil(vielSpaeterInput, mitVerfall);
 
+        // Wirkung eines Dislikes nach einer Karte und nach 100 Karten im Vergleich
         assertTrue(alt.getGenreGewicht(HORROR) > neu.getGenreGewicht(HORROR));
     }
 }

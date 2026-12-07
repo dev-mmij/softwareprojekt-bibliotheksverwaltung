@@ -1,6 +1,5 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-
 import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import org.junit.jupiter.api.Test;
@@ -9,17 +8,22 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Testet, welche Begründung die {@link BegruendungsErmittlung} für einen Kandidaten liefert.
+ *
+ * @author Niklas Prell
+ */
 class BegruendungsErmittlungTest {
-    //Genre Testdaten
+    // Genre-Testdaten
     private static final Long FANTASY = 1L;
     private static final Long WISSENSCHAFT = 2L;
 
-    //Autor Testdaten
+    // Autor-Testdaten
     private static final Long JK_ROWLING = 10L;
     private static final Long TOLKIEN = 11L;
     private static final Long HAWKING = 12L;
 
-    //Buecher Testdaten
+    // Bücher-Testdaten
     private static final Long HARRY_POTTER_ID = 100L;
     private static final Long HARRY_POTTER_2_ID = 101L;
     private static final Long HOBBIT_ID = 102L;
@@ -40,6 +44,11 @@ class BegruendungsErmittlungTest {
     private final BuchInfo leeresBuch = new BuchInfo(LEERES_BUCH_ID, "Leeres Buch",
             Map.of(), Map.of());
 
+    /**
+     * Liefert alle Parameter mit ihrem Standardwert.
+     *
+     * @return Standardwerte aller Empfehlungsparameter
+     */
     private Map<EmpfehlungsparameterDefinition, Double> standardparameter() {
         Map<EmpfehlungsparameterDefinition, Double> parameter = new HashMap<>();
         for (EmpfehlungsparameterDefinition definition : EmpfehlungsparameterDefinition.values()) {
@@ -48,17 +57,33 @@ class BegruendungsErmittlungTest {
         return parameter;
     }
 
+    /**
+     * Erzeugt aus den Testdaten ein Interessenprofil und ermittelt damit die Begründung für ein Buch.
+     *
+     * @param buch            Buch, für das die Begründung ermittelt wird
+     * @param klasse          Kandidatenklasse des Buches
+     * @param istExploration  ob das Buch auf einem Entdeckungsplatz steht
+     * @param weitereBuecher  weitere Bücher, die im Verlauf bewertet wurden
+     * @param verlauf         bisherige Empfehlungen mit Feedback
+     * @param lieblingsgenres IDs der Lieblingsgenres
+     * @param gefolgteAutoren IDs der gefolgten Autoren
+     * @return ermittelte Begründung
+     */
     private Begruendung ermittle(BuchInfo buch, Kandidatenklasse klasse, boolean istExploration,
                                  List<BuchInfo> weitereBuecher, List<VerlaufEintrag> verlauf,
                                  Set<Long> lieblingsgenres, Set<Long> gefolgteAutoren) {
         List<BuchInfo> alleBuecher = new ArrayList<>(weitereBuecher);
         alleBuecher.add(buch);
+
         AlgorithmusInput input = new AlgorithmusInput(alleBuecher, new Verlauf(verlauf),
-                lieblingsgenres, gefolgteAutoren, Set.of(), 100);
+                lieblingsgenres, gefolgteAutoren, Set.of(), 2);
         Map<EmpfehlungsparameterDefinition, Double> parameter = standardparameter();
         Interessenprofil profil = new Interessenprofil(input, parameter);
+
         BegruendungsErmittlung ermittlung = new BegruendungsErmittlung(profil, input,
                 parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR));
+
+        // Der Score spielt für die Begründung keine Rolle
         return ermittlung.bestimme(new Kandidat(buch, klasse, 0.0), istExploration);
     }
 
@@ -131,9 +156,11 @@ class BegruendungsErmittlungTest {
                 Set.of(FANTASY),
                 Set.of());
 
+        // Fantasy ist Lieblingsgenre, trotzdem wird der gemochte Autor genannt, da er Vorrang vor dem Genre haben sollte
         assertEquals(Begruendungsart.GEMOCHTER_AUTOR, begruendung.art());
         assertEquals("J.K. Rowling", begruendung.bezug());
     }
+
 
     @Test
     void nichtBewerteterAutorWirdNichtGenannt() {
@@ -146,6 +173,7 @@ class BegruendungsErmittlungTest {
                 Set.of(WISSENSCHAFT),
                 Set.of());
 
+        // Autor wurde nie bewertet, deshalb wird stattdessen das Lieblingsgenre genannt
         assertEquals(Begruendungsart.LIEBLINGSGENRE, begruendung.art());
         assertEquals("Wissenschaft", begruendung.bezug());
     }
@@ -161,6 +189,7 @@ class BegruendungsErmittlungTest {
                 Set.of(),
                 Set.of());
 
+        // Der Hobbit hat einen anderen Autor, aber dasselbe Genre wie Harry Potter
         assertEquals(Begruendungsart.GEMOCHTES_GENRE, begruendung.art());
         assertEquals("Fantasy", begruendung.bezug());
     }
@@ -190,6 +219,7 @@ class BegruendungsErmittlungTest {
                 Set.of(),
                 Set.of());
 
+        // Durch den Dislike hat Fantasy ein negatives Gewicht und wird nicht als Grund genannt
         assertEquals(Begruendungsart.ALLGEMEIN, begruendung.art());
     }
 
