@@ -4,16 +4,16 @@ import java.time.Instant;
 
 /**
  * Enthält die fertig aufbereiteten Daten eines Newsfeed-Eintrags, etwa Aktivitätstyp,
- * Nutzer, Buch, Bewertung, Kommentar oder Ankündigung.
+ * Nutzer mit Profilbild, Buch, Bewertung, Kommentar oder Ankündigung.
  *
  * @author Moritz Rohla
  */
-
 public record FeedEntryDto(
         FeedActivityType type,
         Long activityId,
         Long actorId,
         String actorName,
+        byte[] actorProfilbild,
         Long buchId,
         String buchTitel,
         String isbn,

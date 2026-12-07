@@ -5,6 +5,8 @@ import com.softwareprojekt.gruppe8.bewertung.service.FeedService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.views.BuchDetailsView;
 import com.vaadin.flow.router.RouterLink;
+import com.vaadin.flow.server.streams.DownloadHandler;
+import com.vaadin.flow.server.streams.DownloadResponse;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
@@ -24,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
+import java.io.ByteArrayInputStream;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -31,7 +34,8 @@ import java.util.Locale;
 
 /**
  * Zeigt den Newsfeed des angemeldeten Nutzers: Bewertungen, Kommentare und Likes der
- * Freunde sowie Ankündigungen von Readly, seitenweise und mit Links zu den Buchdetails.
+ * Freunde sowie Ankündigungen von Readly, seitenweise, mit Profilbildern und Links zu
+ * den Buchdetails.
  *
  * @author Moritz Rohla
  */
@@ -160,47 +164,64 @@ public class NewsfeedView extends VerticalLayout {
     private Component erstelleAktivitaet(FeedEntryDto eintrag, boolean letzterEintrag) {
         String zeit = ZEITFORMAT.format(eintrag.createdAt());
         return switch (eintrag.type()) {
-            case RATING -> erstelleEintrag(eintrag.actorName(), "hat ein Buch bewertet", zeit,
+            case RATING -> erstelleEintrag(eintrag, "hat ein Buch bewertet", zeit,
                     erstelleBuchbereich(eintrag, erstelleSterne(eintrag.stars())), letzterEintrag);
-            case COMMENT -> erstelleEintrag(eintrag.actorName(), "hat einen Kommentar geschrieben", zeit,
+            case COMMENT -> erstelleEintrag(eintrag, "hat einen Kommentar geschrieben", zeit,
                     erstelleBuchbereich(eintrag, erstelleKommentar(eintrag.commentText())), letzterEintrag);
-            case COMMENT_LIKE -> erstelleEintrag(eintrag.actorName(),
+            case COMMENT_LIKE -> erstelleEintrag(eintrag,
                     "gefällt der Kommentar von " + eintrag.commentAuthorName(), zeit,
                     erstelleLikeInhalt(eintrag), letzterEintrag);
-            case ANNOUNCEMENT -> erstelleEintrag(eintrag.actorName(),
-                    "hat eine Ankündigung veröffentlicht", zeit,
-                    erstelleAnkuendigung(eintrag), letzterEintrag);
+            case ANNOUNCEMENT -> erstelleAnkuendigungseintrag(eintrag, zeit, letzterEintrag);
         };
     }
 
-    private Div erstelleAnkuendigung(FeedEntryDto eintrag) {
-        H2 titel = new H2(eintrag.announcementTitle());
-        titel.getStyle().set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("font-size", "1.3rem").set("line-height", "1.3")
-                .set("color", text).set("margin", "0 0 8px").set("overflow-wrap", "anywhere");
+    private Div erstelleAnkuendigungseintrag(FeedEntryDto eintrag, String zeit, boolean letzterEintrag) {
+        Span titel = new Span(eintrag.announcementTitle());
+        titel.getStyle().set("font-weight", "600").set("color", text)
+                .set("line-height", "1.5").set("min-width", "0").set("overflow-wrap", "anywhere");
+        Span zeitangabe = new Span(zeit);
+        zeitangabe.getStyle().set("color", sekundaer).set("font-size", "0.8rem")
+                .set("white-space", "nowrap");
+        Div kopf = new Div(titel, zeitangabe);
+        kopf.getStyle().set("display", "flex").set("justify-content", "space-between")
+                .set("align-items", "baseline").set("flex-wrap", "wrap").set("gap", "4px 16px");
+
         Paragraph inhalt = erstelleKommentar(eintrag.announcementText());
-        Div bereich = new Div(titel, inhalt);
-        bereich.getStyle().set("margin-top", "14px")
-                .set("border-left", "3px solid " + burgunder).set("padding-left", "14px");
-        return bereich;
+        inhalt.getStyle().set("margin-top", "10px");
+
+        Div ankuendigung = new Div(kopf, inhalt);
+        ankuendigung.getElement().setAttribute("role", "article");
+        ankuendigung.getStyle().set("min-width", "0")
+                .set("padding", "clamp(16px, 3vw, 24px)").set("box-sizing", "border-box");
+        if (!letzterEintrag) {
+            ankuendigung.getStyle().set("border-bottom", "1px solid " + rahmen);
+        }
+        return ankuendigung;
     }
 
-    private Div erstelleEintrag(String name, String aktion,
+    private Div erstelleEintrag(FeedEntryDto aktivitaet, String aktion,
                                 String zeit, Component inhalt, boolean letzterEintrag) {
-        Avatar avatar = new Avatar();
+        String name = aktivitaet.actorName();
+        Avatar avatar = new Avatar(name);
+        byte[] profilbild = aktivitaet.actorProfilbild();
+        if (profilbild != null && profilbild.length > 0) {
+            avatar.setImageHandler(DownloadHandler.fromInputStream(event ->
+                    new DownloadResponse(new ByteArrayInputStream(profilbild),
+                            "profilbild-" + aktivitaet.actorId(), null, profilbild.length)));
+        }
         avatar.setWidth("100%");
         avatar.getStyle().set("height", "auto").set("aspect-ratio", "1");
         avatar.getElement().setAttribute("aria-hidden", "true");
 
         Span nutzername = new Span(name);
         nutzername.getStyle().set("font-weight", "600").set("color", text);
-        Div aktivitaet = new Div(nutzername, new Span(" " + aktion));
-        aktivitaet.getStyle().set("color", sekundaer).set("line-height", "1.5")
+        Div beschreibung = new Div(nutzername, new Span(" " + aktion));
+        beschreibung.getStyle().set("color", sekundaer).set("line-height", "1.5")
                 .set("min-width", "0").set("overflow-wrap", "anywhere");
         Span zeitangabe = new Span(zeit);
         zeitangabe.getStyle().set("color", sekundaer).set("font-size", "0.8rem")
                 .set("white-space", "nowrap");
-        Div kopf = new Div(aktivitaet, zeitangabe);
+        Div kopf = new Div(beschreibung, zeitangabe);
         kopf.getStyle().set("display", "flex").set("justify-content", "space-between")
                 .set("align-items", "baseline").set("flex-wrap", "wrap").set("gap", "4px 16px");
 
