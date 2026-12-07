@@ -6,41 +6,61 @@ import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.softwareprojekt.gruppe8.tagebuch.domain.Tagebucheintrag;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class LesestatistikService {
 
     private final BibliothekService bibliothekService;
     private final TagebuchService tagebuchService;
+    private final BelohnungService belohnungService;
 
     // Initialisiert die benötigten Dienste.
     public LesestatistikService(BibliothekService bibliothekService,
-                                TagebuchService tagebuchService) {
+                                TagebuchService tagebuchService, BelohnungService belohnungService) {
         this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
+        this.belohnungService = belohnungService;
     }
 
     // Berechnet die persönliche Jahres- und Monatsstatistik.
     @Transactional(readOnly = true)
     public Lesestatistik berechneStatistik(User benutzer) {
+        return berechneStatistik(benutzer, null);
+    }
+
+    // Berechnet die Kennzahlen für den ausgewählten Monat des aktuellen Jahres.
+    // Ohne Monatsauswahl gelten die Kennzahlen des aktuellen Monats.
+    @Transactional(readOnly = true)
+    public Lesestatistik berechneStatistik(User benutzer, Month monat) {
         if (benutzer == null || benutzer.getId() == null) {
             throw new IllegalArgumentException("Ein angemeldeter Benutzer ist erforderlich.");
         }
 
+        // Prüft den Benutzer vor dem Zugriff auf die Bibliothek.
+        tagebuchService.pruefeZugriff(benutzer.getId());
+
         LocalDate heute = LocalDate.now();
         YearMonth aktuellerMonat = YearMonth.from(heute);
-        LocalDate jahresbeginn = heute.withDayOfYear(1);
+        YearMonth statistikMonat = monat == null
+                ? aktuellerMonat : YearMonth.of(heute.getYear(), monat);
+        if (statistikMonat.isAfter(aktuellerMonat)) {
+            throw new IllegalArgumentException("Der ausgewählte Monat liegt in der Zukunft.");
+        }
+        LocalDate monatsbeginn = statistikMonat.atDay(1);
+        LocalDate monatsende = statistikMonat.equals(aktuellerMonat)
+                ? heute : statistikMonat.atEndOfMonth();
 
         List<Bibliothekseintrag> bibliothek = bibliothekService.getBibliothek(benutzer);
-        List<Tagebucheintrag> tagebuch = tagebuchService.findeEintraegeImZeitraum(
-                benutzer.getId(), jahresbeginn, heute);
+        Map<LocalDate, Integer> tagessummen = tagebuchService.findeTagessummen(
+                benutzer.getId(), monatsbeginn, monatsende);
 
         int gelesenImJahr = 0;
         int gelesenImMonat = 0;
@@ -67,24 +87,18 @@ public class LesestatistikService {
 
             gelesenImJahr++;
             buecherProMonat[beendetAm.getMonthValue() - 1]++;
-            if (YearMonth.from(beendetAm).equals(aktuellerMonat)) {
+            if (YearMonth.from(beendetAm).equals(statistikMonat)) {
                 gelesenImMonat++;
             }
         }
 
-        int seitenImMonat = 0;
-        for (Tagebucheintrag eintrag : tagebuch) {
-            if (eintrag.getDatum() != null
-                    && YearMonth.from(eintrag.getDatum()).equals(aktuellerMonat)
-                    && eintrag.getGeleseneSeiten() != null
-                    && eintrag.getGeleseneSeiten() > 0) {
-                seitenImMonat += eintrag.getGeleseneSeiten();
-            }
-        }
+        int seitenImMonat = Math.toIntExact(tagessummen.values().stream().mapToLong(Integer::longValue).sum());
 
-        double seitenProKalendertag = (double) seitenImMonat / heute.getDayOfMonth();
+        // Vergangene Monate zählen vollständig, der aktuelle Monat bis einschließlich heute.
+        double seitenProKalendertag = (double) seitenImMonat / monatsende.getDayOfMonth();
         return new Lesestatistik(heute.getYear(), gelesenImJahr, gelesenImMonat,
-                geplant, aktuell, seitenImMonat, seitenProKalendertag, buecherProMonat);
+                geplant, aktuell, seitenImMonat, seitenProKalendertag, buecherProMonat,
+                belohnungService.berechneLeseserie(benutzer.getId()));
     }
 
     // Daten
@@ -95,7 +109,8 @@ public class LesestatistikService {
                                 int aktuell,
                                 int seitenImMonat,
                                 double seitenProKalendertag,
-                                int[] buecherProMonat) {
+                                int[] buecherProMonat,
+                                BelohnungService.Leseserie leseserie) {
         // Kopiert die Monatswerte beim Erstellen des Records.
         public Lesestatistik {
             buecherProMonat = buecherProMonat.clone();
