@@ -11,6 +11,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
@@ -20,14 +21,18 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.router.BeforeLeaveEvent;
 import com.vaadin.flow.router.BeforeLeaveObserver;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.streams.UploadHandler;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
+
+import java.util.Base64;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
 @Menu(title = "Mein Profil", order = 500, icon = LineAwesomeIconUrl.USER_SOLID)
@@ -51,7 +56,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     private TextField standort;
     private TextArea bio;
 
-    private Span kuerzel;
+    private Image profilbildVorschau;
     private H3 profilAnzeigename;
     private Span profilVollstaendigerName;
     private Span profilStandort;
@@ -161,17 +166,38 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     }
 
     private VerticalLayout erstelleProfilkarte() {
-        kuerzel = new Span();
-        kuerzel.getStyle()
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("justify-content", "center")
-                .set("width", "42px")
-                .set("height", "42px")
+        profilbildVorschau = new Image();
+        profilbildVorschau.setWidth("72px");
+        profilbildVorschau.setHeight("72px");
+        profilbildVorschau.getStyle()
                 .set("border-radius", "50%")
+                .set("object-fit", "cover")
                 .set("background", "#F1E3E0")
-                .set("color", burgunder)
-                .set("font-weight", "600");
+                .set("cursor", "pointer");
+
+        Upload profilbildUpload = new Upload(
+                UploadHandler.inMemory((metadata, bild) -> {
+                    if (aktuellesProfil == null) {
+                        Notification.show(
+                                "Bitte speichere zuerst deine persönlichen Angaben."
+                        );
+                        return;
+                    }
+
+                    aktuellesProfil.setProfilbild(bild);
+                    userService.save(aktuellerUser);
+
+                    zeigeProfilbild(bild, metadata.contentType());
+                    Notification.show("Profilbild wurde gespeichert.");
+                })
+        );
+
+        profilbildUpload.setUploadButton(profilbildVorschau);
+        profilbildUpload.setAcceptedFileTypes(
+                "image/png", "image/jpeg", "image/webp"
+        );
+        profilbildUpload.setMaxFileSize(5 * 1024 * 1024);
+        profilbildUpload.setDropAllowed(false);
 
         profilAnzeigename = new H3();
         profilAnzeigename.getStyle()
@@ -228,7 +254,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                 .set("margin", "8px 0 0");
 
         VerticalLayout karte = new VerticalLayout(
-                kuerzel,
+                profilbildUpload,
                 profilAnzeigename,
                 profilVollstaendigerName,
                 ort,
@@ -367,7 +393,11 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                 (vornameWert + " " + nachnameWert).trim()
         );
         profilStandort.setText(standortWert);
-        kuerzel.setText(erstelleKuerzel(vornameWert, nachnameWert));
+
+        zeigeProfilbild(
+                aktuellesProfil == null ? null : aktuellesProfil.getProfilbild(),
+                "image/jpeg"
+        );
 
         profilId.setValue(
                 aktuellesProfil != null && aktuellesProfil.getProfilId() != null
@@ -376,17 +406,63 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         );
     }
 
-    private TextField erstelleTextfeld(String beschriftung) {
-        TextField feld = new TextField(beschriftung);
-        feld.setWidthFull();
-        styleTextField(feld);
-        return feld;
+    private void zeigeProfilbild(byte[] bild, String contentType) {
+        if (bild == null || bild.length == 0) {
+            String vornameWert = aktuellesProfil == null
+                    ? ""
+                    : wertOderLeer(aktuellesProfil.getVorname());
+            String nachnameWert = aktuellesProfil == null
+                    ? ""
+                    : wertOderLeer(aktuellesProfil.getNachname());
+
+            String kuerzel = erstelleKuerzel(vornameWert, nachnameWert);
+
+            String svg = "<svg xmlns='http://www.w3.org/2000/svg' "
+                    + "width='72' height='72' viewBox='0 0 72 72'>"
+                    + "<circle cx='36' cy='36' r='36' fill='#D1D5DB'/>"
+                    + "<text x='36' y='37' text-anchor='middle' "
+                    + "dominant-baseline='middle' font-family='Arial, sans-serif' "
+                    + "font-size='23' font-weight='600' fill='#7A2E3A'>"
+                    + kuerzel
+                    + "</text></svg>";
+
+            profilbildVorschau.setSrc(
+                    "data:image/svg+xml,"
+                            + java.net.URLEncoder.encode(
+                            svg,
+                            java.nio.charset.StandardCharsets.UTF_8
+                    )
+            );
+            profilbildVorschau.setAlt(
+                    kuerzel.isBlank()
+                            ? "Profilbild hochladen"
+                            : "Initialen " + kuerzel
+            );
+            return;
+        }
+
+        String typ = contentType == null || contentType.isBlank()
+                ? "image/jpeg"
+                : contentType;
+
+        profilbildVorschau.setSrc(
+                "data:" + typ + ";base64,"
+                        + Base64.getEncoder().encodeToString(bild)
+        );
+        profilbildVorschau.setAlt("Profilbild");
     }
 
     private String erstelleKuerzel(String vorname, String nachname) {
         String erstes = vorname.isBlank() ? "" : vorname.substring(0, 1);
         String zweites = nachname.isBlank() ? "" : nachname.substring(0, 1);
         return (erstes + zweites).toUpperCase();
+    }
+
+    private TextField erstelleTextfeld(String beschriftung) {
+        TextField feld = new TextField(beschriftung);
+        feld.setWidthFull();
+        styleTextField(feld);
+        return feld;
     }
 
     private String wertOderLeer(String wert) {
