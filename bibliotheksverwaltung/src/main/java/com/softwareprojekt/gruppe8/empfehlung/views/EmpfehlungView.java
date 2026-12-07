@@ -285,7 +285,6 @@ public class EmpfehlungView extends VerticalLayout {
                     lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
                     genreDialog.close();
                 });
-        lieblingsgenreKarte.addClassName("im-dialog");
         genreDialog.add(lieblingsgenreKarte);
         genreDialog.open();
     }
@@ -318,7 +317,6 @@ public class EmpfehlungView extends VerticalLayout {
                     genreDialog.close();
                     zeigeEmpfehlungen();
                 });
-        lieblingsgenreKarte.addClassName("im-dialog");
         // Ohne Lieblingsgenres können keine passenden Empfehlungen erzeugt werden
         genreDialog.setCloseOnEsc(false);
         genreDialog.setCloseOnOutsideClick(false);
