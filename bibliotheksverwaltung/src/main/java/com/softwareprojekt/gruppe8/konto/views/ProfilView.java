@@ -44,7 +44,6 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
     private User aktuellerUser;
     private Profil aktuellesProfil;
-    private boolean navigationZurProfilView;
 
     private TextField vorname;
     private TextField nachname;
@@ -282,15 +281,12 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
     @Override
     public void beforeLeave(BeforeLeaveEvent event) {
-        if (navigationZurProfilView || profilIstVollstaendigGespeichert()) {
-            return;
+        if (!profilIstVollstaendigGespeichert()) {
+            Notification.show(
+                    "Bitte fülle Vorname, Nachname und Anzeigename aus und speichere das Profil."
+            );
+            event.rerouteTo(ProfilView.class);
         }
-
-        navigationZurProfilView = true;
-        Notification.show(
-                "Bitte fülle Vorname, Nachname und Anzeigename aus und speichere das Profil."
-        );
-        event.rerouteTo(ProfilView.class);
     }
 
     private boolean profilIstVollstaendigGespeichert() {
@@ -318,7 +314,9 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
             return;
         }
 
-        if (aktuellesProfil == null) {
+        boolean erstesProfil = aktuellesProfil == null;
+
+        if (erstesProfil) {
             aktuellesProfil = new Profil(
                     null,
                     anzeigenameWert,
@@ -340,6 +338,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
         aktualisiereProfilkarte();
         Notification.show("Profil wurde gespeichert.");
+
+        if (erstesProfil) {
+            getUI().ifPresent(ui -> ui.navigate(""));
+        }
     }
 
     private void aktualisiereProfilkarte() {
