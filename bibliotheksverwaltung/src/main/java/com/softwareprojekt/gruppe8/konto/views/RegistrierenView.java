@@ -15,7 +15,17 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.VaadinServletRequest;
+import com.vaadin.flow.server.VaadinServletResponse;
 import com.vaadin.flow.server.auth.AnonymousAllowed;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
 
 @Route(value = "registrieren", layout = MainLayout.class)
 @AnonymousAllowed
@@ -27,13 +37,21 @@ public class RegistrierenView extends VerticalLayout {
     private static final String RAHMEN = "#eadbd0";
 
     private final RegistrierungService registrierungService;
+    private final AuthenticationManager authenticationManager;
+    private final SecurityContextRepository securityContextRepository;
 
     private final EmailField emailField = new EmailField();
     private final PasswordField passwordField = new PasswordField();
     private final PasswordField repeatPasswordField = new PasswordField();
 
-    public RegistrierenView(RegistrierungService registrierungService) {
+    public RegistrierenView(
+            RegistrierungService registrierungService,
+            AuthenticationManager authenticationManager,
+            SecurityContextRepository securityContextRepository
+    ) {
         this.registrierungService = registrierungService;
+        this.authenticationManager = authenticationManager;
+        this.securityContextRepository = securityContextRepository;
 
         setSizeFull();
         setAlignItems(Alignment.CENTER);
@@ -168,7 +186,10 @@ public class RegistrierenView extends VerticalLayout {
         return block;
     }
 
-    private VerticalLayout createPasswordBlock(String labelText, PasswordField field) {
+    private VerticalLayout createPasswordBlock(
+            String labelText,
+            PasswordField field
+    ) {
         VerticalLayout block = new VerticalLayout();
         block.setPadding(false);
         block.setSpacing(false);
@@ -207,15 +228,28 @@ public class RegistrierenView extends VerticalLayout {
         }
 
         try {
-            registrierungService.registrieren(
-                    emailField.getValue(),
-                    passwordField.getValue()
+            String email = emailField.getValue().trim().toLowerCase();
+            String passwort = passwordField.getValue();
+
+            registrierungService.registrieren(email, passwort);
+
+            Authentication authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(
+                            email,
+                            passwort
+                    )
             );
 
-            Notification.show(
-                    "Konto erfolgreich erstellt. Du kannst dich jetzt anmelden."
-            );
-            getUI().ifPresent(ui -> ui.navigate("login"));
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(authentication);
+            SecurityContextHolder.setContext(context);
+
+            HttpServletRequest request = VaadinServletRequest.getCurrent();
+            HttpServletResponse response = VaadinServletResponse.getCurrent();
+            securityContextRepository.saveContext(context, request, response);
+
+            getUI().ifPresent(ui -> ui.getPage().setLocation("mein-konto"));
+
         } catch (IllegalArgumentException | IllegalStateException e) {
             Notification.show(e.getMessage());
         } catch (RuntimeException e) {
