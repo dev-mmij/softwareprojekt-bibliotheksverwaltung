@@ -13,6 +13,10 @@ public interface UserRepository
     @EntityGraph(attributePaths = "profil")
     Optional<User> findByUsername(String username);
 
+    @Override
+    @EntityGraph(attributePaths = "profil")
+    Optional<User> findById(Long id);
+
     boolean existsByUsername(String username);
 
     boolean existsByEmail(String email);

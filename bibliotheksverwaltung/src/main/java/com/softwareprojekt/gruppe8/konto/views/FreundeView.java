@@ -3,17 +3,20 @@ package com.softwareprojekt.gruppe8.konto.views;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.Freundschaftsanfrage;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.konto.service.BlockierungService;
 import com.softwareprojekt.gruppe8.konto.service.FreundAnzeige;
 import com.softwareprojekt.gruppe8.konto.service.FreundschaftService;
 import com.softwareprojekt.gruppe8.konto.service.NachrichtAnzeige;
 import com.softwareprojekt.gruppe8.konto.service.NachrichtService;
+import com.softwareprojekt.gruppe8.konto.service.StummschaltungService;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
@@ -53,6 +56,8 @@ public class FreundeView extends VerticalLayout {
     private final FreundschaftService freundschaftService;
     private final NachrichtService nachrichtService;
     private final BlockierungService blockierungService;
+    private final StummschaltungService stummschaltungService;
+    private final UserRepository userRepository;
 
     private User aktuellerUser;
     private Long ausgewaehlterFreundId;
@@ -82,12 +87,16 @@ public class FreundeView extends VerticalLayout {
             UserService userService,
             FreundschaftService freundschaftService,
             NachrichtService nachrichtService,
-            BlockierungService blockierungService
+            BlockierungService blockierungService,
+            StummschaltungService stummschaltungService,
+            UserRepository userRepository
     ) {
         this.userService = userService;
         this.freundschaftService = freundschaftService;
         this.nachrichtService = nachrichtService;
         this.blockierungService = blockierungService;
+        this.stummschaltungService = stummschaltungService;
+        this.userRepository = userRepository;
 
         setWidthFull();
         setPadding(true);
@@ -256,18 +265,14 @@ public class FreundeView extends VerticalLayout {
         freundEntfernenButton =
                 new Button("Entfernen", VaadinIcon.USER.create());
 
-        // Alle Chat-Aktionsbuttons sind zunächst deaktiviert,
-        // bis ein Freund ausgewählt wird.
         profilAnsehenButton.setEnabled(false);
         stummschaltenButton.setEnabled(false);
         blockierenButton.setEnabled(false);
         freundEntfernenButton.setEnabled(false);
 
-        profilAnsehenButton.addClickListener(event ->
-                Notification.show("Profilansicht ist noch nicht angebunden.")
-        );
+        profilAnsehenButton.addClickListener(event -> zeigeFreundesprofil());
         stummschaltenButton.addClickListener(event ->
-                Notification.show("Stummschalten ist noch nicht angebunden.")
+                schalteStummschaltungUm()
         );
         blockierenButton.addClickListener(event -> schalteBlockierungUm());
         freundEntfernenButton.addClickListener(event ->
@@ -462,7 +467,8 @@ public class FreundeView extends VerticalLayout {
                     Notification.show("Freundschaftsanfrage angenommen.");
                 } catch (RuntimeException e) {
                     Notification.show(
-                            "Anfrage konnte nicht angenommen werden: " + e.getMessage()
+                            "Anfrage konnte nicht angenommen werden: "
+                                    + e.getMessage()
                     );
                 }
             });
@@ -478,7 +484,8 @@ public class FreundeView extends VerticalLayout {
                     Notification.show("Freundschaftsanfrage abgelehnt.");
                 } catch (RuntimeException e) {
                     Notification.show(
-                            "Anfrage konnte nicht abgelehnt werden: " + e.getMessage()
+                            "Anfrage konnte nicht abgelehnt werden: "
+                                    + e.getMessage()
                     );
                 }
             });
@@ -621,7 +628,7 @@ public class FreundeView extends VerticalLayout {
         zeile.setSpacing(true);
 
         long ungelesen = freund.ungeleseneNachrichten();
-        if (ungelesen > 0) {
+        if (!freund.stummgeschaltet() && ungelesen > 0) {
             Span badge = new Span(
                     ungelesen > 99 ? "99+" : String.valueOf(ungelesen)
             );
@@ -657,14 +664,14 @@ public class FreundeView extends VerticalLayout {
             profilAnsehenButton.setEnabled(true);
             stummschaltenButton.setEnabled(true);
             blockierenButton.setEnabled(true);
-
-            // Erst im aktivierten Zustand bekommt „Entfernen“ seine rote Gestaltung.
             freundEntfernenButton.setEnabled(true);
+
             freundEntfernenButton.getStyle()
                     .set("color", "#B42318")
                     .set("background", "transparent")
                     .set("font-weight", "500");
 
+            aktualisiereStummschaltButton();
             aktualisiereBlockierButton();
 
             try {
@@ -684,6 +691,345 @@ public class FreundeView extends VerticalLayout {
         });
 
         return eintrag;
+    }
+
+    private void zeigeFreundesprofil() {
+        if (aktuellerUser == null || ausgewaehlterFreundId == null) {
+            Notification.show("Wähle zuerst einen Freund aus.");
+            return;
+        }
+
+        try {
+            boolean istFreund = freundschaftService.findeFreunde(aktuellerUser)
+                    .stream()
+                    .anyMatch(freundschaft ->
+                            (freundschaft.getNutzer1() != null
+                                    && freundschaft.getNutzer1().getId()
+                                    .equals(ausgewaehlterFreundId))
+                                    || (freundschaft.getNutzer2() != null
+                                    && freundschaft.getNutzer2().getId()
+                                    .equals(ausgewaehlterFreundId))
+                    );
+
+            if (!istFreund) {
+                Notification.show("Dieses Profil ist nicht verfügbar.");
+                return;
+            }
+
+            User freund = userRepository.findById(ausgewaehlterFreundId)
+                    .orElseThrow(() ->
+                            new IllegalArgumentException(
+                                    "Freund wurde nicht gefunden."
+                            ));
+
+            var profil = freund.getProfil();
+
+            String anzeigename = profil == null
+                    ? ""
+                    : wertOderLeer(profil.getAnzeigename());
+
+            String vorname = profil == null
+                    ? ""
+                    : wertOderLeer(profil.getVorname());
+
+            String nachname = profil == null
+                    ? ""
+                    : wertOderLeer(profil.getNachname());
+
+            String standort = profil == null
+                    ? ""
+                    : wertOderLeer(profil.getStandort());
+
+            String bio = profil == null
+                    ? ""
+                    : wertOderLeer(profil.getKurzeBio());
+
+            String titelName = !anzeigename.isBlank()
+                    ? anzeigename
+                    : freund.getUsername();
+
+            Dialog dialog = new Dialog();
+            dialog.setHeaderTitle("Freundesprofil");
+            dialog.setWidth("min(560px, 94vw)");
+            dialog.setMaxWidth("560px");
+            dialog.setCloseOnEsc(true);
+            dialog.setCloseOnOutsideClick(true);
+
+            VerticalLayout inhalt = new VerticalLayout();
+            inhalt.setPadding(false);
+            inhalt.setSpacing(true);
+            inhalt.setWidthFull();
+            inhalt.getStyle()
+                    .set("padding", "8px 4px 20px")
+                    .set("box-sizing", "border-box");
+
+            Image profilbild = erstellePopupProfilbild(
+                    profil == null ? null : profil.getProfilbild(),
+                    vorname,
+                    nachname,
+                    titelName
+            );
+
+            H3 name = new H3(titelName);
+            name.getStyle()
+                    .set("font-family", "var(--readly-schrift-ueberschrift)")
+                    .set("font-size", "1.6rem")
+                    .set("line-height", "1.2")
+                    .set("color", text)
+                    .set("margin", "0");
+
+            Span benutzername = new Span("@" + freund.getUsername());
+            benutzername.getStyle()
+                    .set("color", sekundaer)
+                    .set("font-size", "0.9rem");
+
+            VerticalLayout kopfText = new VerticalLayout(name, benutzername);
+            kopfText.setPadding(false);
+            kopfText.setSpacing(false);
+
+            HorizontalLayout profilKopf = new HorizontalLayout(
+                    profilbild,
+                    kopfText
+            );
+            profilKopf.setWidthFull();
+            profilKopf.setAlignItems(Alignment.CENTER);
+            profilKopf.setSpacing(true);
+            profilKopf.getStyle()
+                    .set("padding", "18px")
+                    .set("background", "#F7F0E7")
+                    .set("border", "1px solid " + rahmen)
+                    .set("border-radius", "16px")
+                    .set("box-sizing", "border-box");
+
+            inhalt.add(profilKopf);
+
+            if (profil == null) {
+                Span keinProfil = new Span(
+                        "Für diesen Nutzer sind noch keine Profilangaben vorhanden."
+                );
+                keinProfil.getStyle()
+                        .set("color", sekundaer)
+                        .set("padding", "12px 4px");
+                inhalt.add(keinProfil);
+            } else {
+                String vollerName = (vorname + " " + nachname).trim();
+
+                if (!vollerName.isBlank()) {
+                    inhalt.add(erstellePopupProfilAbschnitt(
+                            "Name",
+                            vollerName
+                    ));
+                }
+
+                inhalt.add(erstellePopupProfilAbschnitt(
+                        "Standort",
+                        standort.isBlank() ? "Nicht angegeben" : standort
+                ));
+
+                inhalt.add(erstellePopupProfilAbschnitt(
+                        "Über mich",
+                        bio.isBlank() ? "Noch keine Bio hinterlegt." : bio
+                ));
+            }
+
+            Button schliessen = new Button(
+                    "Schließen",
+                    event -> dialog.close()
+            );
+            schliessen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            schliessen.getStyle()
+                    .set("color", burgunder)
+                    .set("font-weight", "600");
+
+            dialog.add(inhalt);
+            dialog.getFooter().add(schliessen);
+            dialog.open();
+
+        } catch (RuntimeException e) {
+            Notification.show(
+                    "Freundesprofil konnte nicht geladen werden: " + e.getMessage()
+            );
+        }
+    }
+
+    private Image erstellePopupProfilbild(
+            byte[] bildDaten,
+            String vorname,
+            String nachname,
+            String anzeigename
+    ) {
+        Image bild = new Image();
+        bild.setWidth("88px");
+        bild.setHeight("88px");
+        bild.getStyle()
+                .set("width", "88px")
+                .set("height", "88px")
+                .set("min-width", "88px")
+                .set("border-radius", "50%")
+                .set("object-fit", "cover")
+                .set("background", "#F1E3E0")
+                .set("border", "3px solid white")
+                .set("box-shadow", "0 2px 10px rgba(53, 44, 41, 0.12)");
+
+        if (bildDaten != null && bildDaten.length > 0) {
+            bild.setSrc(
+                    "data:image/jpeg;base64,"
+                            + Base64.getEncoder().encodeToString(bildDaten)
+            );
+            bild.setAlt("Profilbild von " + anzeigename);
+        } else {
+            String kuerzel = erstelleProfilKuerzel(vorname, nachname, anzeigename);
+            bild.setSrc(erstelleProfilKuerzelSvg(kuerzel));
+            bild.setAlt(
+                    kuerzel.isBlank()
+                            ? "Kein Profilbild"
+                            : "Initialen " + kuerzel
+            );
+        }
+
+        return bild;
+    }
+
+    private Component erstellePopupProfilAbschnitt(String titel, String wert) {
+        H3 ueberschrift = new H3(titel);
+        ueberschrift.getStyle()
+                .set("font-size", "0.95rem")
+                .set("font-weight", "700")
+                .set("color", text)
+                .set("margin", "0");
+
+        Paragraph inhalt = new Paragraph(wert);
+        inhalt.getStyle()
+                .set("font-size", "1rem")
+                .set("line-height", "1.5")
+                .set("color", sekundaer)
+                .set("white-space", "pre-wrap")
+                .set("overflow-wrap", "anywhere")
+                .set("margin", "2px 0 0");
+
+        VerticalLayout abschnitt = new VerticalLayout(ueberschrift, inhalt);
+        abschnitt.setPadding(false);
+        abschnitt.setSpacing(false);
+        abschnitt.setWidthFull();
+        abschnitt.getStyle()
+                .set("padding", "14px 16px")
+                .set("background", "#FFFCF8")
+                .set("border", "1px solid " + rahmen)
+                .set("border-radius", "12px")
+                .set("box-sizing", "border-box");
+
+        return abschnitt;
+    }
+
+    private String erstelleProfilKuerzel(
+            String vorname,
+            String nachname,
+            String anzeigename
+    ) {
+        String erstes = vorname.isBlank()
+                ? ""
+                : vorname.substring(0, 1);
+
+        String zweites = nachname.isBlank()
+                ? ""
+                : nachname.substring(0, 1);
+
+        String kuerzel = (erstes + zweites).trim();
+
+        if (kuerzel.isBlank() && anzeigename != null && !anzeigename.isBlank()) {
+            kuerzel = anzeigename.substring(0, 1);
+        }
+
+        return kuerzel.toUpperCase(Locale.ROOT);
+    }
+
+    private String erstelleProfilKuerzelSvg(String kuerzel) {
+        String svg = "<svg xmlns='http://www.w3.org/2000/svg' "
+                + "width='96' height='96' viewBox='0 0 96 96'>"
+                + "<circle cx='48' cy='48' r='48' fill='#F1E3E0'/>"
+                + "<text x='48' y='49' text-anchor='middle' "
+                + "dominant-baseline='middle' font-family='Arial, sans-serif' "
+                + "font-size='30' font-weight='600' fill='#7A2E3A'>"
+                + kuerzel
+                + "</text></svg>";
+
+        return "data:image/svg+xml;base64,"
+                + Base64.getEncoder().encodeToString(
+                svg.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
+    }
+
+    private Component erstelleProfilAbschnitt(String titel, String wert) {
+        H3 ueberschrift = new H3(titel);
+        ueberschrift.getStyle()
+                .set("font-size", "1rem")
+                .set("margin", "0")
+                .set("color", text);
+
+        Paragraph abschnittText = new Paragraph(wert);
+        abschnittText.getStyle()
+                .set("margin", "0")
+                .set("color", sekundaer)
+                .set("white-space", "pre-wrap")
+                .set("overflow-wrap", "anywhere");
+
+        VerticalLayout abschnitt =
+                new VerticalLayout(ueberschrift, abschnittText);
+        abschnitt.setPadding(false);
+        abschnitt.setSpacing(false);
+        abschnitt.setWidthFull();
+
+        return abschnitt;
+    }
+
+    private String wertOderLeer(String wert) {
+        return wert == null ? "" : wert.trim();
+    }
+
+    private void aktualisiereStummschaltButton() {
+        if (aktuellerUser == null || ausgewaehlterFreundId == null) {
+            return;
+        }
+
+        boolean stummgeschaltet = stummschaltungService.istStummgeschaltet(
+                aktuellerUser.getId(),
+                ausgewaehlterFreundId
+        );
+
+        stummschaltenButton.setText(
+                stummgeschaltet
+                        ? "Stummschaltung aufheben"
+                        : "Stummschalten"
+        );
+    }
+
+    private void schalteStummschaltungUm() {
+        if (aktuellerUser == null || ausgewaehlterFreundId == null) {
+            Notification.show("Wähle zuerst einen Freund aus.");
+            return;
+        }
+
+        try {
+            boolean jetztStummgeschaltet =
+                    stummschaltungService.umschalten(
+                            aktuellerUser.getId(),
+                            ausgewaehlterFreundId
+                    );
+
+            aktualisiereStummschaltButton();
+            ladeFreunde();
+
+            Notification.show(
+                    jetztStummgeschaltet
+                            ? "Nutzer wurde stummgeschaltet."
+                            : "Stummschaltung wurde aufgehoben."
+            );
+        } catch (RuntimeException e) {
+            Notification.show(
+                    "Stummschaltung konnte nicht geändert werden: "
+                            + e.getMessage()
+            );
+        }
     }
 
     private void aktualisiereBlockierButton() {
@@ -774,13 +1120,14 @@ public class FreundeView extends VerticalLayout {
             profilAnsehenButton.setEnabled(false);
             stummschaltenButton.setEnabled(false);
             blockierenButton.setEnabled(false);
-
             freundEntfernenButton.setEnabled(false);
+
             freundEntfernenButton.getStyle()
                     .remove("color")
                     .remove("background")
                     .remove("font-weight");
 
+            stummschaltenButton.setText("Stummschalten");
             blockierenButton.setText("Blockieren");
 
             nachrichtenListe.removeAll();
@@ -798,7 +1145,8 @@ public class FreundeView extends VerticalLayout {
             Notification.show("Freund wurde entfernt.");
         } catch (RuntimeException e) {
             Notification.show(
-                    "Freund konnte nicht entfernt werden: " + e.getMessage()
+                    "Freund konnte nicht entfernt werden: "
+                            + e.getMessage()
             );
         }
     }
