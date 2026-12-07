@@ -9,7 +9,6 @@ import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.avatar.Avatar;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
@@ -39,7 +38,6 @@ import java.util.Locale;
  *
  * @author Moritz Rohla
  */
-
 @Route(value = "newsfeed", layout = MainLayout.class)
 @PageTitle("Newsfeed | Readly")
 @Menu(title = "Newsfeed", order = 190, icon = LineAwesomeIconUrl.NEWSPAPER)
@@ -61,10 +59,7 @@ public class NewsfeedView extends VerticalLayout {
 
     private final FeedService feedService;
     private final Div feed = new Div();
-    private final Button zurueck = new Button("Zurück");
-    private final Button weiter = new Button("Weiter");
-    private final Span seitenInfo = new Span();
-    private int aktuelleSeite = 0;
+    private final Seitennavigation navigation = new Seitennavigation(this::ladeSeite);
 
     public NewsfeedView(FeedService feedService) {
         this.feedService = feedService;
@@ -80,47 +75,18 @@ public class NewsfeedView extends VerticalLayout {
         feed.getStyle().set("max-width", "850px").set("margin", "0 auto")
                 .set("background", flaeche).set("border", "1px solid " + rahmen)
                 .set("border-radius", "12px").set("box-sizing", "border-box");
-        add(erstelleKopfbereich(), feed, erstelleSeitennavigation());
-        ladeSeite(0);
-    }
-
-    private Component erstelleKopfbereich() {
-        H2 titel = new H2("Newsfeed");
-        titel.addClassName("seiten-titel");
-        titel.getStyle().set("text-align", "left").set("align-self", "flex-start");
-        Paragraph beschreibung = new Paragraph("Neuigkeiten aus deinem Freundeskreis und Ankündigungen von Readly.");
-        beschreibung.addClassName("seiten-beschreibung");
-        beschreibung.getStyle().set("text-align", "left").set("align-self", "flex-start");
-        VerticalLayout kopf = new VerticalLayout(titel, beschreibung);
-        kopf.setPadding(false);
-        kopf.setSpacing(false);
-        kopf.setWidthFull();
-        kopf.setAlignItems(Alignment.START);
-        kopf.getStyle().set("text-align", "left").set("margin", "0")
-                .set("max-width", "none").set("align-self", "flex-start");
-        return kopf;
-    }
-
-    private Component erstelleSeitennavigation() {
-        zurueck.addClickListener(event -> ladeSeite(Math.max(0, aktuelleSeite - 1)));
-        weiter.addClickListener(event -> ladeSeite(aktuelleSeite + 1));
-        Button aktualisieren = new Button("Aktualisieren", event -> ladeSeite(0));
-        seitenInfo.getStyle().set("color", sekundaer).set("font-size", "0.85rem");
-        seitenInfo.getElement().setAttribute("aria-live", "polite");
-        Div navigation = new Div(zurueck, seitenInfo, weiter, aktualisieren);
         navigation.setWidthFull();
-        navigation.getStyle().set("max-width", "850px").set("margin", "0 auto")
-                .set("display", "flex").set("align-items", "center")
-                .set("justify-content", "center").set("flex-wrap", "wrap").set("gap", "12px");
-        return navigation;
+        navigation.getStyle().set("max-width", "850px").set("margin", "0 auto");
+        add(new Seitenkopf("Newsfeed",
+                        "Neuigkeiten aus deinem Freundeskreis und Ankündigungen von Readly."),
+                feed, navigation);
+        ladeSeite(0);
     }
 
     private void ladeSeite(int seite) {
         try {
-            Page<FeedEntryDto> ergebnis = feedService.getFeed(seite, SEITENGROESSE);
-            if (ergebnis.getTotalPages() > 0 && seite >= ergebnis.getTotalPages()) {
-                ergebnis = feedService.getFeed(ergebnis.getTotalPages() - 1, SEITENGROESSE);
-            }
+            Page<FeedEntryDto> ergebnis = Seitennavigation.ladeGueltigeSeite(seite,
+                    nummer -> feedService.getFeed(nummer, SEITENGROESSE));
 
             feed.removeAll();
             List<FeedEntryDto> eintraege = ergebnis.getContent();
@@ -132,18 +98,13 @@ public class NewsfeedView extends VerticalLayout {
                     feed.add(erstelleAktivitaet(eintraege.get(i), i == eintraege.size() - 1));
                 }
             }
-
-            aktuelleSeite = ergebnis.getTotalElements() == 0 ? 0 : ergebnis.getNumber();
-            zurueck.setEnabled(aktuelleSeite > 0);
-            weiter.setEnabled(ergebnis.hasNext());
-            seitenInfo.setText(ergebnis.getTotalPages() == 0 ? "Keine Einträge"
-                    : "Seite " + (aktuelleSeite + 1) + " von " + ergebnis.getTotalPages());
+            navigation.zeige(ergebnis);
         } catch (AccessDeniedException exception) {
             zeigeLadefehler("Bitte melde dich erneut an, um deinen Newsfeed zu sehen.");
         } catch (RuntimeException exception) {
             LOG.error("Newsfeed konnte nicht geladen werden", exception);
-            zeigeLadefehler("Der Newsfeed konnte nicht geladen werden. Bitte versuche es "
-                    + "über Aktualisieren erneut.");
+            zeigeLadefehler("Der Newsfeed konnte nicht geladen werden. Bitte lade "
+                    + "die Seite neu und versuche es erneut.");
         }
     }
 
@@ -157,10 +118,9 @@ public class NewsfeedView extends VerticalLayout {
     private void zeigeLadefehler(String nachricht) {
         feed.removeAll();
         zeigeHinweis(nachricht);
-        zurueck.setEnabled(false);
-        weiter.setEnabled(false);
-        seitenInfo.setText("Laden fehlgeschlagen");
+        navigation.zeigeLadefehler();
     }
+
     private Component erstelleAktivitaet(FeedEntryDto eintrag, boolean letzterEintrag) {
         String zeit = ZEITFORMAT.format(eintrag.createdAt());
         return switch (eintrag.type()) {
