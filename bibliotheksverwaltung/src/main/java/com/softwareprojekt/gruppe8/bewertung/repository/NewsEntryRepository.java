@@ -1,0 +1,39 @@
+package com.softwareprojekt.gruppe8.bewertung.repository;
+
+import com.softwareprojekt.gruppe8.bewertung.entity.NewsEntry;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import java.time.Instant;
+
+public interface NewsEntryRepository extends JpaRepository<NewsEntry, Long> {
+
+    interface NewsEntryRow {
+        Long getId();
+        Integer getVersion();
+        String getTitle();
+        String getText();
+        String getAuthorName();
+        Instant getCreatedAt();
+        Instant getUpdatedAt();
+    }
+
+    @Query(
+            value = """
+                    SELECT n.id AS "id",
+                           n.version AS "version",
+                           n.titel AS "title",
+                           n.inhalt AS "text",
+                           u.username AS "authorName",
+                           n.erstellt_am AS "createdAt",
+                           n.geaendert_am AS "updatedAt"
+                    FROM ankuendigung n
+                    JOIN application_user u ON u.id = n.erstellt_von_id
+                    ORDER BY n.erstellt_am DESC, n.id DESC
+                    """,
+            countQuery = "SELECT COUNT(*) FROM ankuendigung",
+            nativeQuery = true
+    )
+    Page<NewsEntryRow> findForAdministration(Pageable pageable);
+}
