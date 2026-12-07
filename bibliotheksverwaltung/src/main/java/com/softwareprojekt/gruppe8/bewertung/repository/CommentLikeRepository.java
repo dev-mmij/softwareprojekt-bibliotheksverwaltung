@@ -7,7 +7,13 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.Modifying;
 
-// Sucht den Like eines bestimmten Benutzers auf einen bestimmten Kommentar.
+/**
+ * Greift auf die Likes von Kommentaren zu: Sie sucht den Like eines Nutzers, zählt
+ * die Likes eines Kommentars und löscht alle Likes eines Kommentars.
+ *
+ * @author Moritz Rohla
+ */
+
 public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> {
     @Query(
             value = "SELECT * FROM kommentar_gefaellt_mir WHERE benutzer_id = :userId AND kommentar_id = :commentId",

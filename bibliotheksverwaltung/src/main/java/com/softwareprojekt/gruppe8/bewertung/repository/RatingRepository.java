@@ -7,6 +7,13 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 import java.util.List;
 
+/**
+ * Greift auf die Sternebewertungen zu: Sie sucht die Bewertung eines Nutzers für ein Buch,
+ * berechnet Durchschnitt und Anzahl und liefert die Bewertungsübersicht aller Bücher.
+ *
+ * @author Moritz Rohla
+ */
+
 public interface RatingRepository extends JpaRepository<Rating, Long> {
 
     @Query(

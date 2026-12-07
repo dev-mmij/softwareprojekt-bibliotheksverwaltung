@@ -6,6 +6,13 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Speichert einen Kommentar eines Nutzers zu einem Buch mit Text, Sichtbarkeitsstatus
+ * und Erstellungszeitpunkt.
+ *
+ * @author Moritz Rohla
+ */
+
 @Entity
 @Table(name = "buchkommentar")
 public class Comment extends AbstractEntity {

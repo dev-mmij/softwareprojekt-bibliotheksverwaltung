@@ -34,6 +34,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Zeigt Administratoren die Verwaltung der Ankündigungen: Sie können Ankündigungen
+ * erstellen, bearbeiten, löschen und in einer seitenweisen Übersicht ansehen.
+ *
+ * @author Moritz Rohla
+ */
+
 @Route(value = "admin/ankuendigungen", layout = MainLayout.class)
 @PageTitle("Ankündigungen verwalten | Readly")
 @Menu(title = "Ankündigungen", order = 910, icon = LineAwesomeIconUrl.NEWSPAPER)

@@ -11,6 +11,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
+/**
+ * Verwaltet die Likes von Kommentaren: Angemeldete Nutzer können einen sichtbaren
+ * Kommentar liken, den Like wieder entfernen und die Anzahl der Likes abfragen.
+ *
+ * @author Moritz Rohla
+ */
+
 @Service
 public class CommentLikeService {
 

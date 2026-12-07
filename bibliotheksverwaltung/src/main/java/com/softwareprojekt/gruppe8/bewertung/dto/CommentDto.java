@@ -3,9 +3,12 @@ package com.softwareprojekt.gruppe8.bewertung.dto;
 import java.time.Instant;
 
 /**
- * Stellt die Daten eines Kommentars für die Anzeige auf der Buchdetailseite bereit.
- * Keine JPA-Entitäten und erfordert kein Nachladen von Beziehungen.
+ * Überträgt Kommentardaten einschließlich Autor, Erstellungszeitpunkt,
+ * Likes und Informationen zum Bezug des angemeldeten Nutzers zum Kommentar.
+ *
+ * @author Moritz Rohla
  */
+
 public record CommentDto(
         Long commentId,
         String text,

@@ -7,6 +7,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import java.time.Instant;
 
+/**
+ * Greift auf die Ankündigungen zu und lädt sie mit Autor und Zeitangaben seitenweise
+ * für die Verwaltungsoberfläche, die neuesten zuerst.
+ *
+ * @author Moritz Rohla
+ */
+
 public interface NewsEntryRepository extends JpaRepository<NewsEntry, Long> {
 
     interface NewsEntryRow {

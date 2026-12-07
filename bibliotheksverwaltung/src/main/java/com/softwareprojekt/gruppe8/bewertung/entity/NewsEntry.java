@@ -5,6 +5,13 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import jakarta.persistence.*;
 import java.time.Instant;
 
+/**
+ * Speichert eine Ankündigung der Administration mit Titel, Text, Autor sowie
+ * Erstellungs- und Änderungszeitpunkt.
+ *
+ * @author Moritz Rohla
+ */
+
 @Entity
 @Table(name = "ankuendigung")
 public class NewsEntry extends AbstractEntity {
