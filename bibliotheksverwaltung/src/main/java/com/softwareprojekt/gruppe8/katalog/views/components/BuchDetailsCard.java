@@ -6,17 +6,21 @@ import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
+import com.softwareprojekt.gruppe8.katalog.views.AutorDetailsView;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.*;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -113,12 +117,41 @@ public class BuchDetailsCard extends HorizontalLayout {
 
         HorizontalLayout autorLine = new HorizontalLayout();
         autorLine.setSpacing(false);
-        autorLine.getStyle().set("gap", "0.35rem").set("font-size", "0.95rem");
+        autorLine.getStyle().set("gap", "0.35rem").set("font-size", "0.95rem").set("flex-wrap", "wrap");
+
         Span vonSpan = new Span("von");
         vonSpan.getStyle().set("color", "var(--readly-text-sekundaer)");
-        Span autorSpan = new Span(autorenText);
-        autorSpan.getStyle().set("color", "var(--readly-primaer)").set("font-weight", "500");
-        autorLine.add(vonSpan, autorSpan);
+        autorLine.add(vonSpan);
+
+        if (buch.getAutoren().isEmpty()) {
+            Span unbekanntSpan = new Span("Unbekannter Autor");
+            unbekanntSpan.getStyle().set("color", "var(--readly-primaer)").set("font-weight", "500");
+            autorLine.add(unbekanntSpan);
+        } else {
+            List<Autor> autorenListe = new ArrayList<>(buch.getAutoren());
+            for (int i = 0; i < autorenListe.size(); i++) {
+                Autor autor = autorenListe.get(i);
+
+                Span autorLink = new Span(autor.getName());
+                autorLink.getStyle()
+                        .set("color", "var(--readly-primaer)")
+                        .set("font-weight", "500")
+                        .set("cursor", "pointer")
+                        .set("text-decoration", "underline");
+
+                autorLink.addClickListener(e ->
+                        UI.getCurrent().navigate(AutorDetailsView.class, autor.getId())
+                );
+
+                autorLine.add(autorLink);
+
+                if (i < autorenListe.size() - 1) {
+                    Span komma = new Span(",");
+                    komma.getStyle().set("color", "var(--readly-primaer)").set("margin-right", "0.2rem");
+                    autorLine.add(komma);
+                }
+            }
+        }
 
         HorizontalLayout ratingRow = new HorizontalLayout(heroSterneSpan, heroRatingTextSpan);
         ratingRow.setAlignItems(Alignment.CENTER);
