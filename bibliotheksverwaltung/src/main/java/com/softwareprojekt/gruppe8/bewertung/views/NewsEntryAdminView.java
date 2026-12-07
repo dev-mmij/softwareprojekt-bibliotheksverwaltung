@@ -10,10 +10,8 @@ import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -40,7 +38,6 @@ import java.util.Locale;
  *
  * @author Moritz Rohla
  */
-
 @Route(value = "admin/ankuendigungen", layout = MainLayout.class)
 @PageTitle("Ankündigungen verwalten | Readly")
 @Menu(title = "Ankündigungen", order = 910, icon = LineAwesomeIconUrl.NEWSPAPER)
@@ -60,12 +57,9 @@ public class NewsEntryAdminView extends VerticalLayout {
     private final Button speichern = new Button("Ankündigung erstellen");
     private final Button abbrechen = new Button("Bearbeiten abbrechen");
     private final Grid<NewsEntryDto> tabelle = new Grid<>(NewsEntryDto.class, false);
-    private final Button zurueck = new Button("Zurück");
-    private final Button weiter = new Button("Weiter");
-    private final Span seitenInfo = new Span();
     private final Paragraph listenHinweis = new Paragraph();
+    private final Seitennavigation navigation = new Seitennavigation(this::ladeSeite);
     private NewsEntryDto bearbeiteterEintrag;
-    private int aktuelleSeite = 0;
 
     public NewsEntryAdminView(NewsEntryService newsEntryService) {
         this.newsEntryService = newsEntryService;
@@ -78,32 +72,16 @@ public class NewsEntryAdminView extends VerticalLayout {
                 .set("max-width", "none").set("margin", "0");
 
         VerticalLayout inhaltsbereich = new VerticalLayout(erstelleFormular(), erstelleUebersicht());
-        inhaltsbereich.setWidthFull();
-        inhaltsbereich.setPadding(false);
-        inhaltsbereich.setSpacing(true);
         inhaltsbereich.getStyle().set("max-width", "1100px").set("margin", "0 auto")
                 .set("padding", "0 var(--lumo-space-m)")
                 .set("box-sizing", "border-box").set("min-width", "0");
+        inhaltsbereich.setWidthFull();
+        inhaltsbereich.setPadding(false);
 
-        add(erstelleKopfbereich(), inhaltsbereich);
+        add(new Seitenkopf("Ankündigungen verwalten",
+                        "Erstelle Mitteilungen für die Readly-Nutzer oder bearbeite bestehende Ankündigungen."),
+                inhaltsbereich);
         ladeSeite(0);
-    }
-
-    private Component erstelleKopfbereich() {
-        H2 ueberschrift = new H2("Ankündigungen verwalten");
-        ueberschrift.addClassName("seiten-titel");
-        ueberschrift.getStyle().set("text-align", "left").set("align-self", "flex-start");
-        Paragraph beschreibung = new Paragraph("Erstelle Mitteilungen für die Readly-Nutzer oder bearbeite bestehende Ankündigungen.");
-        beschreibung.addClassName("seiten-beschreibung");
-        beschreibung.getStyle().set("text-align", "left").set("align-self", "flex-start");
-        VerticalLayout kopf = new VerticalLayout(ueberschrift, beschreibung);
-        kopf.setPadding(false);
-        kopf.setSpacing(false);
-        kopf.setWidthFull();
-        kopf.setAlignItems(Alignment.START);
-        kopf.getStyle().set("text-align", "left").set("margin", "0")
-                .set("max-width", "none").set("align-self", "flex-start");
-        return kopf;
     }
 
     private Component erstelleFormular() {
@@ -123,12 +101,12 @@ public class NewsEntryAdminView extends VerticalLayout {
         abbrechen.addClickListener(event -> formularZuruecksetzen());
         Div aktionen = new Div(speichern, abbrechen);
         aktionen.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("gap", "10px");
+        formularTitel.getStyle().set("margin", "0");
         VerticalLayout formular = new VerticalLayout(formularTitel, titel, inhalt, aktionen);
         formular.setWidthFull();
         formular.getStyle().set("background", "var(--readly-flaeche, #FFFFFF)")
                 .set("border", "1px solid var(--readly-rahmen, #D8D8D8)")
                 .set("border-radius", "12px").set("box-sizing", "border-box");
-        formularTitel.getStyle().set("margin", "0");
         return formular;
     }
 
@@ -149,21 +127,16 @@ public class NewsEntryAdminView extends VerticalLayout {
             aktionen.getStyle().set("display", "flex").set("gap", "8px");
             return aktionen;
         }).setHeader("Aktionen").setAutoWidth(true).setFlexGrow(0);
-        zurueck.addClickListener(event -> ladeSeite(Math.max(0, aktuelleSeite - 1)));
-        weiter.addClickListener(event -> ladeSeite(aktuelleSeite + 1));
-        Button aktualisieren = new Button("Liste aktualisieren", event -> ladeSeite(0));
-        seitenInfo.getElement().setAttribute("aria-live", "polite");
         listenHinweis.getElement().setAttribute("role", "status");
         listenHinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
-        Div navigation = new Div(zurueck, seitenInfo, weiter, aktualisieren);
-        navigation.getStyle().set("display", "flex").set("align-items", "center")
-                .set("flex-wrap", "wrap").set("gap", "12px");
+        navigation.setWidthFull();
         VerticalLayout uebersicht = new VerticalLayout(
                 new H3("Vorhandene Ankündigungen"), listenHinweis, tabelle, navigation);
         uebersicht.setPadding(false);
         uebersicht.setWidthFull();
         return uebersicht;
     }
+
     private void speichereEintrag() {
         boolean titelUngueltig = titel.getValue().isBlank() || titel.getValue().length() > 200;
         boolean textUngueltig = inhalt.getValue().isBlank();
@@ -190,7 +163,7 @@ public class NewsEntryAdminView extends VerticalLayout {
         }
         formularZuruecksetzen();
         Notification.show(neu ? "Ankündigung erstellt." : "Änderungen gespeichert.");
-        ladeSeite(neu ? 0 : aktuelleSeite);
+        ladeSeite(neu ? 0 : navigation.getAktuelleSeite());
     }
 
     private void starteBearbeitung(NewsEntryDto eintrag) {
@@ -238,6 +211,7 @@ public class NewsEntryAdminView extends VerticalLayout {
         speichern.setText("Ankündigung erstellen");
         abbrechen.setVisible(false);
     }
+
     private void bestaetigeLoeschen(NewsEntryDto eintrag) {
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setHeader("Ankündigung löschen?");
@@ -258,35 +232,28 @@ public class NewsEntryAdminView extends VerticalLayout {
                 formularZuruecksetzen();
             }
             Notification.show("Ankündigung gelöscht.");
-            ladeSeite(aktuelleSeite);
+            ladeSeite(navigation.getAktuelleSeite());
         });
         dialog.open();
     }
 
     private void ladeSeite(int seite) {
         try {
-            Page<NewsEntryDto> ergebnis = newsEntryService.getNewsEntries(seite, SEITENGROESSE);
-            if (ergebnis.getTotalPages() > 0 && seite >= ergebnis.getTotalPages()) {
-                ergebnis = newsEntryService.getNewsEntries(ergebnis.getTotalPages() - 1, SEITENGROESSE);
-            }
+            Page<NewsEntryDto> ergebnis = Seitennavigation.ladeGueltigeSeite(seite,
+                    nummer -> newsEntryService.getNewsEntries(nummer, SEITENGROESSE));
             tabelle.setItems(ergebnis.getContent());
-            aktuelleSeite = ergebnis.getTotalElements() == 0 ? 0 : ergebnis.getNumber();
-            zurueck.setEnabled(aktuelleSeite > 0);
-            weiter.setEnabled(ergebnis.hasNext());
-            seitenInfo.setText(ergebnis.getTotalPages() == 0 ? "Keine Einträge"
-                    : "Seite " + (aktuelleSeite + 1) + " von " + ergebnis.getTotalPages());
+            navigation.zeige(ergebnis);
             listenHinweis.setText(ergebnis.isEmpty() ? "Noch keine Ankündigungen auf dieser Seite vorhanden." : "");
             listenHinweis.setVisible(ergebnis.isEmpty());
         } catch (RuntimeException exception) {
             tabelle.setItems(List.<NewsEntryDto>of());
-            zurueck.setEnabled(false);
-            weiter.setEnabled(false);
-            seitenInfo.setText("Laden fehlgeschlagen");
-            listenHinweis.setText("Die Übersicht konnte nicht geladen werden. Versuche es über Liste aktualisieren erneut.");
+            navigation.zeigeLadefehler();
+            listenHinweis.setText("Die Übersicht konnte nicht geladen werden. Lade die Seite neu und versuche es erneut.");
             listenHinweis.setVisible(true);
             zeigeFehler(exception);
         }
     }
+
     private void zeigeFehler(RuntimeException exception) {
         String meldung;
         if (exception instanceof AccessDeniedException) {
@@ -294,13 +261,13 @@ public class NewsEntryAdminView extends VerticalLayout {
         } else if (exception instanceof OptimisticLockingFailureException) {
             meldung = "Die Ankündigung wurde inzwischen geändert oder gelöscht. "
                     + "Deine Formulareingaben bleiben erhalten. Kopiere sie bei Bedarf, "
-                    + "aktualisiere die Liste und öffne den aktuellen Eintrag erneut.";
+                    + "lade die Seite neu und öffne den aktuellen Eintrag erneut.";
         } else if (exception instanceof IllegalArgumentException) {
             meldung = exception.getMessage();
         } else {
             LOG.error("Fehler in der Ankündigungsverwaltung", exception);
             meldung = "Die Aktion konnte nicht abgeschlossen werden. "
-                    + "Bitte prüfe vor einem erneuten Versuch den Stand über Liste aktualisieren.";
+                    + "Bitte lade die Seite neu und prüfe den Stand, bevor du es erneut versuchst.";
         }
         Notification notification = Notification.show(meldung, 8000, Notification.Position.MIDDLE);
         notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
