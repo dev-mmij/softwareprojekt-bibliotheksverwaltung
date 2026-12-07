@@ -37,6 +37,7 @@ import java.util.Optional;
 public class MainLayout extends AppLayout {
 
     private final AuthenticatedUser authenticatedUser;
+    private Avatar userAvatar;
 
     public MainLayout(
             AuthenticatedUser authenticatedUser,
@@ -48,6 +49,31 @@ public class MainLayout extends AppLayout {
         addDrawerContent();
         addHeaderContent();
         addClassName("readly-layout");
+    }
+
+    /**
+     * Aktualisiert das Profilbild im Benutzermenü.
+     * Diese Methode kann nach einem erfolgreichen Profilbild-Upload aufgerufen werden.
+     */
+    public void aktualisiereProfilbild(byte[] profilbild, String contentType) {
+        if (userAvatar == null || profilbild == null || profilbild.length == 0) {
+            return;
+        }
+
+        String typ = contentType == null || contentType.isBlank()
+                ? "image/jpeg"
+                : contentType;
+
+        DownloadHandler imageHandler = DownloadHandler.fromInputStream(
+                event -> new DownloadResponse(
+                        new ByteArrayInputStream(profilbild),
+                        "profile-pic",
+                        typ,
+                        profilbild.length
+                )
+        );
+
+        userAvatar.setImageHandler(imageHandler);
     }
 
     private void addHeaderContent() {
@@ -122,7 +148,7 @@ public class MainLayout extends AppLayout {
         if (maybeUser.isPresent()) {
             User user = maybeUser.get();
 
-            Avatar avatar = new Avatar(user.getUsername());
+            userAvatar = new Avatar(user.getUsername());
 
             byte[] profilbild = user.getProfil() != null
                     ? user.getProfil().getProfilbild()
@@ -138,10 +164,10 @@ public class MainLayout extends AppLayout {
                         )
                 );
 
-                avatar.setImageHandler(imageHandler);
+                userAvatar.setImageHandler(imageHandler);
             }
 
-            avatar.getElement().setAttribute("tabindex", "-1");
+            userAvatar.getElement().setAttribute("tabindex", "-1");
 
             Button settingsButton = new Button(VaadinIcon.COG.create());
             settingsButton.setAriaLabel("Kontoeinstellungen");
@@ -162,7 +188,7 @@ public class MainLayout extends AppLayout {
             MenuItem userName = userMenu.addItem("");
 
             Div userDisplay = new Div();
-            userDisplay.add(avatar);
+            userDisplay.add(userAvatar);
             userDisplay.add(user.getUsername());
             userDisplay.add(new Icon("lumo", "dropdown"));
             userDisplay.addClassName("benutzer-anzeige");

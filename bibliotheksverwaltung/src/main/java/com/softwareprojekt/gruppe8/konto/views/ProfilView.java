@@ -188,6 +188,8 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                     userService.save(aktuellerUser);
 
                     zeigeProfilbild(bild, metadata.contentType());
+                    aktualisiereProfilbildImLayout(bild, metadata.contentType());
+
                     Notification.show("Profilbild wurde gespeichert.");
                 })
         );
@@ -394,16 +396,27 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         );
         profilStandort.setText(standortWert);
 
-        zeigeProfilbild(
-                aktuellesProfil == null ? null : aktuellesProfil.getProfilbild(),
-                "image/jpeg"
-        );
+        byte[] bild = aktuellesProfil == null
+                ? null
+                : aktuellesProfil.getProfilbild();
+
+        zeigeProfilbild(bild, "image/jpeg");
+        aktualisiereProfilbildImLayout(bild, "image/jpeg");
 
         profilId.setValue(
                 aktuellesProfil != null && aktuellesProfil.getProfilId() != null
                         ? aktuellesProfil.getProfilId().toString()
                         : ""
         );
+    }
+
+    private void aktualisiereProfilbildImLayout(byte[] bild, String contentType) {
+        getParent()
+                .filter(MainLayout.class::isInstance)
+                .map(MainLayout.class::cast)
+                .ifPresent(layout ->
+                        layout.aktualisiereProfilbild(bild, contentType)
+                );
     }
 
     private void zeigeProfilbild(byte[] bild, String contentType) {
@@ -426,12 +439,12 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                     + kuerzel
                     + "</text></svg>";
 
+            String svgBase64 = Base64.getEncoder().encodeToString(
+                    svg.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+            );
+
             profilbildVorschau.setSrc(
-                    "data:image/svg+xml,"
-                            + java.net.URLEncoder.encode(
-                            svg,
-                            java.nio.charset.StandardCharsets.UTF_8
-                    )
+                    "data:image/svg+xml;base64," + svgBase64
             );
             profilbildVorschau.setAlt(
                     kuerzel.isBlank()
