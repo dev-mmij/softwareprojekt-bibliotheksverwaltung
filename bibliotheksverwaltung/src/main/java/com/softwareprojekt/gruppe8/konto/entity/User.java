@@ -6,6 +6,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import jakarta.persistence.*;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -52,7 +53,8 @@ public class User extends AbstractEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "autor_verifizierung_status", nullable = false)
-    private AutorVerifizierungStatus autorVerifizierungStatus = AutorVerifizierungStatus.NONE;
+    private AutorVerifizierungStatus autorVerifizierungStatus =
+            AutorVerifizierungStatus.NONE;
 
     @Column(name = "autor_antrag_name")
     private String autorAntragName;
@@ -63,6 +65,13 @@ public class User extends AbstractEntity {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "autor_id")
     private Autor autor;
+
+    /**
+     * Zeitpunkt, bis zu dem der Nutzer für die Anmeldung gesperrt ist.
+     * null bedeutet: kein Timeout.
+     */
+    @Column(name = "gesperrt_bis")
+    private Instant gesperrtBis;
 
     public String getUsername() {
         return username;
@@ -127,10 +136,14 @@ public class User extends AbstractEntity {
     }
 
     public AutorVerifizierungStatus getAutorVerifizierungStatus() {
-        return autorVerifizierungStatus == null ? AutorVerifizierungStatus.NONE : autorVerifizierungStatus;
+        return autorVerifizierungStatus == null
+                ? AutorVerifizierungStatus.NONE
+                : autorVerifizierungStatus;
     }
 
-    public void setAutorVerifizierungStatus(AutorVerifizierungStatus autorVerifizierungStatus) {
+    public void setAutorVerifizierungStatus(
+            AutorVerifizierungStatus autorVerifizierungStatus
+    ) {
         this.autorVerifizierungStatus = autorVerifizierungStatus;
     }
 
@@ -156,6 +169,18 @@ public class User extends AbstractEntity {
 
     public void setAutor(Autor autor) {
         this.autor = autor;
+    }
+
+    public Instant getGesperrtBis() {
+        return gesperrtBis;
+    }
+
+    public void setGesperrtBis(Instant gesperrtBis) {
+        this.gesperrtBis = gesperrtBis;
+    }
+
+    public boolean istAktuellGesperrt() {
+        return gesperrtBis != null && gesperrtBis.isAfter(Instant.now());
     }
 }
 
