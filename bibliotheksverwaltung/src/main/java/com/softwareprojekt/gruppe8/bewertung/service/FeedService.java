@@ -2,6 +2,12 @@ package com.softwareprojekt.gruppe8.bewertung.service;
 
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedActivityType;
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto;
+import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.Actor;
+import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.AnnouncementEntry;
+import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.BookInfo;
+import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.CommentEntry;
+import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.CommentLikeEntry;
+import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.RatingEntry;
 import com.softwareprojekt.gruppe8.bewertung.repository.FeedRepository;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
@@ -12,10 +18,10 @@ import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +34,7 @@ import java.util.Objects;
  *
  * @author Moritz Rohla
  */
+
 @Service
 public class FeedService {
 
@@ -48,15 +55,7 @@ public class FeedService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Page<FeedEntryDto> getFeed(int page, int pageSize) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
-
-        if (page < 0) {
-            throw new IllegalArgumentException("Die Seitennummer darf nicht negativ sein.");
-        }
-        if (pageSize < 1 || pageSize > 50) {
-            throw new IllegalArgumentException("Die Seitengröße muss zwischen 1 und 50 liegen.");
-        }
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
         PageRequest pageable = PageRequest.of(page, pageSize);
         Map<Long, FreundAnzeige> freundeNachId = new HashMap<>();
@@ -94,55 +93,43 @@ public class FeedService {
                                      Map<Long, FreundAnzeige> freundeNachId,
                                      Map<Long, Buch> buecherNachId) {
         FeedActivityType type = FeedActivityType.valueOf(zeile.getActivityType());
-        if (type == FeedActivityType.ANNOUNCEMENT) {
-            return new FeedEntryDto(
-                    type,
-                    zeile.getActivityId(),
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    zeile.getCreatedAt(),
-                    zeile.getAnnouncementTitle(),
-                    zeile.getAnnouncementText()
-            );
-        }
+        Long id = zeile.getActivityId();
+        Instant zeit = zeile.getCreatedAt();
 
+        return switch (type) {
+            case ANNOUNCEMENT -> new AnnouncementEntry(id,
+                    zeile.getAnnouncementTitle(), zeile.getAnnouncementText(), zeit);
+            case RATING -> new RatingEntry(id,
+                    erstelleActor(zeile, freundeNachId), erstelleBook(zeile, buecherNachId),
+                    zeile.getStars(), zeit);
+            case COMMENT -> new CommentEntry(id,
+                    erstelleActor(zeile, freundeNachId), erstelleBook(zeile, buecherNachId),
+                    zeile.getCommentText(), zeit);
+            case COMMENT_LIKE -> new CommentLikeEntry(id,
+                    erstelleActor(zeile, freundeNachId), erstelleBook(zeile, buecherNachId),
+                    zeile.getCommentText(), zeile.getCommentAuthorName(), zeit);
+        };
+    }
+
+    private Actor erstelleActor(FeedRepository.FeedActivityRow zeile,
+                                Map<Long, FreundAnzeige> freundeNachId) {
         FreundAnzeige freund = freundeNachId.get(zeile.getActorId());
-        Buch buch = buecherNachId.get(zeile.getBuchId());
-        if (freund == null || buch == null) {
+        if (freund == null) {
             throw new IllegalStateException("Die Feed-Daten konnten nicht vollstaendig zugeordnet werden.");
         }
-
         String name = freund.anzeigename();
         if (name == null || name.isBlank()) {
             name = freund.username();
         }
+        return new Actor(freund.userId(), name, freund.profilbild());
+    }
 
-        return new FeedEntryDto(
-                type,
-                zeile.getActivityId(),
-                freund.userId(),
-                name,
-                freund.profilbild(),
-                buch.getId(),
-                buch.getTitel(),
-                buch.getIsbn(),
-                buch.getCoverUrl(),
-                zeile.getStars(),
-                zeile.getCommentId(),
-                zeile.getCommentText(),
-                zeile.getCommentAuthorName(),
-                zeile.getCreatedAt(),
-                null,
-                null
-        );
+    private BookInfo erstelleBook(FeedRepository.FeedActivityRow zeile,
+                                  Map<Long, Buch> buecherNachId) {
+        Buch buch = buecherNachId.get(zeile.getBuchId());
+        if (buch == null) {
+            throw new IllegalStateException("Die Feed-Daten konnten nicht vollstaendig zugeordnet werden.");
+        }
+        return new BookInfo(buch.getId(), buch.getTitel(), buch.getIsbn(), buch.getCoverUrl());
     }
 }

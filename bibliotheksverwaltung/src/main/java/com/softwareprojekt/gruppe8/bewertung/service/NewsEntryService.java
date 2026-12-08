@@ -64,12 +64,6 @@ public class NewsEntryService {
     @Transactional(readOnly = true)
     public Page<NewsEntryDto> getNewsEntries(int page, int pageSize) {
         requireAdmin();
-        if (page < 0) {
-            throw new IllegalArgumentException("Die Seitennummer darf nicht negativ sein.");
-        }
-        if (pageSize < 1 || pageSize > 50) {
-            throw new IllegalArgumentException("Die Seitengröße muss zwischen 1 und 50 liegen.");
-        }
         return newsEntryRepository.findForAdministration(PageRequest.of(page, pageSize))
                 .map(row -> new NewsEntryDto(
                         row.getId(), row.getVersion(), row.getTitle(), row.getText(),
@@ -78,8 +72,7 @@ public class NewsEntryService {
     }
 
     private User requireAdmin() {
-        User user = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User user = Anmeldung.erforderlich(authenticatedUser);
         if (user.getRolle() == null || user.getRolle().getName() != RoleType.ADMIN) {
             throw new AccessDeniedException("Nur Administratoren dürfen Ankündigungen verwalten.");
         }
