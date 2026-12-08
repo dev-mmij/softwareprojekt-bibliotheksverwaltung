@@ -1,0 +1,82 @@
+.admin-autoren-view {
+    background-color: #F7F0E7;
+    padding: 2rem 2.5rem;
+    min-height: 100%;
+    box-sizing: border-box;
+}
+
+.admin-autoren-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.admin-autoren-title {
+    margin: 0;
+    font-family: var(--readly-schrift-ueberschrift, Georgia, serif);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--readly-text, #2b211e);
+}
+
+.admin-autoren-subtitle {
+    margin: 0.25rem 0 0 0;
+    color: var(--readly-text-sekundaer, #6e6259);
+    font-size: 0.95rem;
+}
+
+.admin-autoren-card {
+    background-color: var(--readly-flaeche, #FCF9F4);
+    border: 1px solid var(--readly-rahmen, #E5DCD0);
+    border-radius: 8px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.autor-status-pill {
+    display: inline-block;
+    padding: 0.3rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    width: fit-content;
+}
+
+.autor-status-pending {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.autor-status-verified {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.autor-status-rejected {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.admin-approve-btn {
+    background-color: #7A2E3A;
+    color: #ffffff;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.admin-reject-btn {
+    background-color: transparent;
+    color: #7A2E3A;
+    border: 1px solid #7A2E3A;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+}
