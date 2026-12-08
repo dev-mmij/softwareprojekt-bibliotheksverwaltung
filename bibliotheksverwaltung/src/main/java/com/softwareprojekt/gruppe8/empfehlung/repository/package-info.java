@@ -1,5 +1,5 @@
 /**
- * Repositories zum Laden und Speichern der Entities
+ * Repositories zum Speichern und Laden von Empfehlungen und Empfehlungsparametern.
  */
 
 

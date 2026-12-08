@@ -1,5 +1,5 @@
 /**
- * Packet mit Geschaeftslogik (Entitaeten, Algorithmen)
+ * Datenbank-Entities und Enums des Empfehlungsbereichs.
  */
 
 package com.softwareprojekt.gruppe8.empfehlung.entity;
