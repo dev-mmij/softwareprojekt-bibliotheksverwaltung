@@ -23,6 +23,10 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -416,7 +420,13 @@ public class ChallengeService {
 
     // Enthält den Fortschritt einer Buchchallenge oder einer täglichen Challenge.
     public record ChallengeFortschritt(ChallengeStatistik buchstatistik,
-                                       TaeglicheChallengeStatistik tagesstatistik) {}
+                                       TaeglicheChallengeStatistik tagesstatistik,
+                                       int heuteGeleseneSeiten) {
+        public ChallengeFortschritt(ChallengeStatistik buchstatistik,
+                                    TaeglicheChallengeStatistik tagesstatistik) {
+            this(buchstatistik, tagesstatistik, 0);
+        }
+    }
 
     // Berechnet alle angezeigten Fortschritte mit höchstens einer Bibliotheks- und einer Tagessummenabfrage.
     @Transactional(readOnly = true)
@@ -434,7 +444,9 @@ public class ChallengeService {
         Map<Long, ChallengeFortschritt> fortschritte = new HashMap<>();
         for (Lesechallenge challenge : challenges) {
             ChallengeFortschritt fortschritt = challenge.getTyp() == ChallengeTyp.TAEGLICHE_CHALLENGE
-                    ? new ChallengeFortschritt(null, berechneTaeglicheStatistik(challenge, heute, tagessummen))
+                    ? new ChallengeFortschritt(null, berechneTaeglicheStatistik(challenge, heute, tagessummen),
+                    heute.isBefore(challenge.getStartdatum()) || heute.isAfter(challenge.getEnddatum())
+                            ? 0 : Math.max(0, tagessummen.getOrDefault(heute, 0)))
                     : new ChallengeFortschritt(berechneBuchstatistik(challenge, bibliothek), null);
             fortschritte.put(challenge.getId(), fortschritt);
         }
@@ -689,6 +701,22 @@ public class ChallengeService {
     public record ChallengeAnzeige(Lesechallenge challenge, TeilnahmeStatus status) {}
 
     // Prüft, ob eine Challenge noch zur Teilnahme verfügbar ist.
+    // Anzeigezustand getrennt vom gespeicherten Teilnahmestatus.
+    public String anzeigeTeilnahmeStatus(Lesechallenge challenge, TeilnahmeStatus status, LocalDate heute) {
+        if (status == TeilnahmeStatus.ABGESCHLOSSEN) return "Erfolgreich abgeschlossen";
+        if (status == TeilnahmeStatus.ABGEBROCHEN) return "Abgebrochen";
+        if (challenge.isGeloescht()) return "Challenge gelöscht";
+        if (!challenge.isAktiv()) return "Deaktiviert";
+        if (challenge.getEnddatum() != null && challenge.getEnddatum().isBefore(heute)) {
+            return "Nicht erfolgreich abgeschlossen";
+        }
+        if (status == null) return "Nicht teilgenommen";
+        if (challenge.getStartdatum() != null && challenge.getStartdatum().isAfter(heute)) {
+            return "Startet demnächst";
+        }
+        return "Aktiv";
+    }
+
     public boolean istVerfuegbar(Lesechallenge challenge, LocalDate heute) {
         return challenge.isAktiv() && !challenge.isGeloescht()
                 && challenge.getEnddatum() != null && !challenge.getEnddatum().isBefore(heute);
@@ -725,8 +753,25 @@ public class ChallengeService {
     @Transactional(readOnly = true)
     public List<Lesechallenge> findeAdminChallenges(boolean aktiv, boolean geloescht) {
         pruefeAdminBerechtigung();
-        return List.copyOf(geloescht ? challengeRepository.findByGeloeschtTrue()
-                : challengeRepository.findByGeloeschtFalseAndAktiv(aktiv));
+        return List.copyOf(findeAdminChallengeSeite(aktiv, geloescht, Pageable.unpaged()).getContent());
+    }
+
+    // Lädt höchstens zehn Challenges der Verwaltungsgruppe direkt aus der Datenbank.
+    @Transactional(readOnly = true)
+    public Page<Lesechallenge> findeAdminChallenges(boolean aktiv, boolean geloescht, int seite) {
+        pruefeAdminBerechtigung();
+        return findeAdminChallengeSeite(aktiv, geloescht,
+                PageRequest.of(Math.max(0, seite), 10, Sort.by(Sort.Direction.DESC, "id")));
+    }
+
+    // Ordnet abgelaufene Challenges der deaktivierten Gruppe zu, ohne den Aktivierungsstatus zu ändern.
+    // Dadurch bleiben nachträgliche Abschlussprüfungen und Belohnungen weiterhin möglich.
+    private Page<Lesechallenge> findeAdminChallengeSeite(boolean aktiv, boolean geloescht, Pageable pageable) {
+        LocalDate heute = LocalDate.now();
+        if (geloescht) return challengeRepository.findByGeloeschtTrue(pageable);
+        if (aktiv) return challengeRepository
+                .findByAktivTrueAndGeloeschtFalseAndEnddatumGreaterThanEqual(heute, pageable);
+        return challengeRepository.findeDeaktivierteAdminChallenges(heute, pageable);
     }
 
     // Berechnet den Fortschritt einer Challenge in ganzen Prozent.

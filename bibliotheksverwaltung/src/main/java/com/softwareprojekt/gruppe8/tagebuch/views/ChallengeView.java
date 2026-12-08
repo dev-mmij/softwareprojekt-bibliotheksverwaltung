@@ -3,7 +3,6 @@
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
-import com.softwareprojekt.gruppe8.bibliothek.views.MeineBibliothekView;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.service.BelohnungService.BelohnungsAnzeige;
@@ -12,14 +11,12 @@ import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTyp;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Lesechallenge;
 import com.softwareprojekt.gruppe8.tagebuch.service.BelohnungService;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;
-import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService;
-import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService.GelesenesBuch;
+import com.softwareprojekt.gruppe8.tagebuch.service.FreundeChallengeService;
+import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeHinweisService;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
@@ -31,18 +28,17 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouterLink;
+import com.vaadin.flow.router.QueryParameters;
 import jakarta.annotation.security.PermitAll;
 
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
-import java.time.YearMonth;
 import java.util.Locale;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 @Route(value = "challenges", layout = MainLayout.class)
 @Menu(title = "Lesechallenges", order = 220)
@@ -54,20 +50,22 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
 
     private final ChallengeService challengeService;
     private final BelohnungService belohnungService;
-    private final TagebuchService tagebuchService;
     private final AuthenticatedUser authenticatedUser;
+    private final MeineErfolgeView meineErfolgeView;
+    private final FreundeChallengeView freundeChallengeView;
+    private final ChallengeHinweisService hinweisService;
     private final VerticalLayout inhalt = new VerticalLayout();
     private final Tab challengesTab = new Tab("Challenges");
+    private final Tab freundeTab = new Tab("Freunde-Challenges");
     private final Tab erfolgeTab = new Tab("Meine Erfolge");
 
     private final Tab abzeichenTab = new Tab("Abzeichen");
-    private final Tabs tabs = new Tabs(challengesTab, erfolgeTab, abzeichenTab);
+    private final Tabs tabs = new Tabs(challengesTab, freundeTab, erfolgeTab, abzeichenTab);
 
     private boolean seitenAbzeichenAnzeigen = false;
     private boolean abgeschlosseneAnzeigen = false;
-    private int erfolgeZeitraum = 0;
-    private YearMonth erfolgeMonat = YearMonth.now();
-    private LocalDate erfolgeTag;
+    private static final int CHALLENGES_PRO_SEITE = 4;
+    private int challengeSeite;
     private boolean navigationLaeuft;
     private Long angezeigterBenutzerId;
     private LocalDate letzteAbschlusspruefung;
@@ -76,11 +74,14 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
     public ChallengeView(ChallengeService challengeService,
                          BelohnungService belohnungService,
                          AuthenticatedUser authenticatedUser,
-                         TagebuchService tagebuchService) {
+                         FreundeChallengeService freundeChallengeService,
+                         ChallengeHinweisService hinweisService) {
         this.challengeService = challengeService;
         this.belohnungService = belohnungService;
         this.authenticatedUser = authenticatedUser;
-        this.tagebuchService = tagebuchService;
+        this.meineErfolgeView = new MeineErfolgeView(belohnungService, this::ladeAktivenTab);
+        this.hinweisService = hinweisService;
+        this.freundeChallengeView = new FreundeChallengeView(freundeChallengeService, hinweisService, () -> ladeAktivenTab(false));
 
         VerticalLayout seitenContainer = erstelleSeitenContainer();
 
@@ -98,7 +99,11 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
 
         tabs.setWidthFull();
         tabs.addSelectedChangeListener(event -> {
-            if (!navigationLaeuft) ladeAktivenTab();
+            if (!navigationLaeuft) {
+                meineErfolgeView.setzeNavigationZurueck();
+                challengeSeite = 0;
+                ladeAktivenTab();
+            }
         });
 
         inhalt.setWidthFull();
@@ -122,9 +127,21 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
     public void beforeEnter(com.vaadin.flow.router.BeforeEnterEvent event) {
         String tab = event.getLocation().getQueryParameters().getParameters()
                 .getOrDefault("tab", List.of("challenges")).stream().findFirst().orElse("challenges");
+        var parameter = event.getLocation().getQueryParameters().getParameters();
+        meineErfolgeView.setzeNavigationZurueck();
+        challengeSeite = 0;
+        if ("erfolge".equals(tab)) {
+            String schluessel = parameter.getOrDefault("erfolg", List.of("")).stream().findFirst().orElse("");
+            if (schluessel.matches("(?:challenge|serie)-[0-9]+")) {
+                meineErfolgeView.fokussiereBelohnung(schluessel);
+            }
+        } else if ("abgeschlossen".equals(tab)) {
+            abgeschlosseneAnzeigen = true;
+        }
         navigationLaeuft = true;
         try {
             tabs.setSelectedTab(switch (tab) {
+                case "freunde" -> freundeTab;
                 case "erfolge" -> erfolgeTab;
                 case "abzeichen" -> abzeichenTab;
                 default -> challengesTab;
@@ -136,8 +153,8 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
     }
 
     // Platziert die Aktualisierung rechts neben der Navigation.
-    private HorizontalLayout erstelleWerkzeugleiste(Tabs navigation) {
-        Button aktualisieren = new Button("Aktualisieren", event -> ladeAktivenTab());
+    static HorizontalLayout erstelleWerkzeugleiste(Tabs navigation, Runnable neuLaden) {
+        Button aktualisieren = new Button("Aktualisieren", event -> neuLaden.run());
         aktualisieren.getStyle().set("color", "var(--readly-primaer)").set("margin-inline-start", "auto");
         navigation.setWidth(null);
         navigation.getStyle().set("min-width", "0").set("max-width", "100%");
@@ -158,7 +175,7 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
             seitenAbzeichenAnzeigen = event.getSelectedTab() == seiten;
             ladeAktivenTab(false);
         });
-        inhalt.add(erstelleWerkzeugleiste(navigation));
+        inhalt.add(erstelleWerkzeugleiste(navigation, this::ladeAktivenTab));
         try {
             if (pruefen) belohnungService.pruefeLeseserie(benutzer.getId());
             if (seitenAbzeichenAnzeigen) {
@@ -171,72 +188,22 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         }
     }
 
-    // Zeigt die erhaltenen Abzeichen und abgeschlossenen Bücher direkt im Kalenderfeld.
-    private Div erstelleKalenderfeld(Button navigation, List<BelohnungsAnzeige> belohnungen,
-                                     List<GelesenesBuch> buecher) {
-        Div feld = new Div(navigation);
-        feld.getStyle().set("min-width", "0").set("border", "1px solid var(--readly-rahmen)")
-                .set("border-radius", "8px").set("padding", "4px");
-        Div symbole = new Div();
-        symbole.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("justify-content", "center").set("gap", "4px");
-        for (BelohnungsAnzeige belohnung : belohnungen) {
-            String name = belohnung.name();
-            if (name == null || name.isBlank()) continue;
-            Component symbol = new Span(abzeichenSymbol(name));
-            String beschreibung = name + " – " + belohnung.datum().format(DATUM_FORMAT);
-            symbol.getElement().setAttribute("title", beschreibung);
-            symbol.getElement().setAttribute("aria-label", beschreibung);
-            symbole.add(symbol);
-        }
-        feld.add(symbole);
-        if (!buecher.isEmpty()) {
-            Div coverListe = new Div();
-            coverListe.getStyle().set("display", "flex").set("flex-wrap", "wrap")
-                    .set("justify-content", "center").set("gap", "4px").set("margin-top", "4px");
-            for (GelesenesBuch buch : buecher) {
-                coverListe.add(erstelleBuchcoverLink(buch, erfolgeZeitraum == 1 ? "48px" : "40px"));
-            }
-            feld.add(coverListe);
-        }
-        return feld;
-    }
-
-    // Zeigt das Buchcover als Link zur eigenen Bibliothek.
-    private RouterLink erstelleBuchcoverLink(GelesenesBuch buch, String breite) {
-        String ersatzbild = "/images/cover-placeholder.png";
-        String coverUrl = buch.coverUrl();
-        Image cover = new Image(coverUrl == null || coverUrl.isBlank() ? ersatzbild : coverUrl,
-                "Buchcover: " + buch.titel());
-        cover.getStyle().set("display", "block").set("width", "100%")
-                .set("aspect-ratio", "2 / 3").set("object-fit", "contain")
-                .set("border-radius", "4px").set("background", "var(--readly-hintergrund)");
-        cover.getElement().setAttribute("loading", "lazy");
-        cover.getElement().setAttribute("onerror",
-                "this.onerror=null;this.src='/images/cover-placeholder.png';");
-        RouterLink link = new RouterLink("", MeineBibliothekView.class);
-        link.getElement().appendChild(cover.getElement());
-        String beschreibung = buch.titel() + " – gelesen am " + buch.datum().format(DATUM_FORMAT)
-                + " – Meine Bibliothek öffnen";
-        link.getElement().setAttribute("title", beschreibung);
-        link.getElement().setAttribute("aria-label", beschreibung);
-        link.getStyle().set("display", "block").set("width", breite).set("max-width", "100%")
-                .set("min-width", "0").set("cursor", "pointer");
-        return link;
-    }
-
     // Aktiven Tab
     private void ladeAktivenTab() {
         ladeAktivenTab(true);
     }
 
-    // Lädt Kalenderdaten ohne erneute Abschlussprüfung, sofern der Benutzer unverändert ist.
+    // Lädt die Ansicht ohne erneute Abschlussprüfung, sofern der Benutzer unverändert ist.
     private void ladeAktivenTab(boolean pruefen) {
         inhalt.removeAll();
+        meineErfolgeView.removeAll();
+        freundeChallengeView.leeren();
         User benutzer = authenticatedUser.get().orElse(null);
         if (benutzer == null) {
             angezeigterBenutzerId = null;
             letzteAbschlusspruefung = null;
             inhalt.add(new Paragraph("Bitte melde dich an."));
+            aktualisiereHinweise();
             return;
         }
 
@@ -245,7 +212,12 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         angezeigterBenutzerId = benutzer.getId();
         LocalDate heute = LocalDate.now();
         boolean abschluessePruefen = pruefen || benutzerGewechselt || !heute.equals(letzteAbschlusspruefung);
-        if (benutzerGewechselt) letzteAbschlusspruefung = null;
+        if (benutzerGewechselt) {
+            letzteAbschlusspruefung = null;
+            challengeSeite = 0;
+            meineErfolgeView.setzeBenutzerZurueck();
+            freundeChallengeView.zuruecksetzen();
+        }
         if (abschluessePruefen) {
             try {
                 if (challengeService.pruefeAbschluesse(benutzer.getId()) > 0) zeigeErfolg("Challenge abgeschlossen! Belohnung erhalten.");
@@ -253,11 +225,32 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
             } catch (RuntimeException e) { zeigeFehler(e.getMessage()); }
         }
         if (erfolgeTab.isSelected()) {
-            ladeErfolge(benutzer, abschluessePruefen);
+            inhalt.add(meineErfolgeView);
+            meineErfolgeView.ladeErfolge(benutzer, abschluessePruefen);
+        } else if (freundeTab.isSelected()) {
+            inhalt.add(freundeChallengeView);
+            freundeChallengeView.laden(benutzer.getId());
         } else if (abzeichenTab.isSelected()) {
             ladeAbzeichen(benutzer, abschluessePruefen);
         } else {
             ladeChallenges(benutzer);
+        }
+        aktualisiereHinweise();
+    }
+
+    // Zeigt die verbleibenden ungesehenen Challenges nach dem Laden der sichtbaren Liste.
+    private void aktualisiereHinweise() {
+        try {
+            var anzahl = hinweisService.zaehle();
+            challengesTab.setLabel("Challenges" + (anzahl.offiziell() > 0 ? " (" + anzahl.offiziell() + ")" : ""));
+            freundeTab.setLabel("Freunde-Challenges" + (anzahl.freunde() > 0 ? " (" + anzahl.freunde() + ")" : ""));
+            freundeChallengeView.zeigeEinladungsHinweis(anzahl.freunde());
+            ChallengeMenueBadge.meldeAenderung(anzahl);
+        } catch (RuntimeException e) {
+            challengesTab.setLabel("Challenges");
+            freundeTab.setLabel("Freunde-Challenges");
+            freundeChallengeView.zeigeEinladungsHinweis(0);
+            org.slf4j.LoggerFactory.getLogger(ChallengeView.class).warn("Challenge-Hinweise konnten nicht geladen werden", e);
         }
     }
 
@@ -273,9 +266,10 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         liste.setWidthFull();
         untertabs.addSelectedChangeListener(event -> {
             abgeschlosseneAnzeigen = event.getSelectedTab() == abgeschlossene;
+            challengeSeite = 0;
             ladeAktivenTab();
         });
-        inhalt.add(erstelleWerkzeugleiste(untertabs), liste);
+        inhalt.add(erstelleWerkzeugleiste(untertabs, this::ladeAktivenTab), liste);
         ladeChallengeListe(benutzer, liste);
     }
 
@@ -284,8 +278,12 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         liste.removeAll();
         try {
             var anzeigen = challengeService.findeChallengeAnzeigen(benutzer.getId(), abgeschlosseneAnzeigen);
+            int seiten = Math.max(1, (anzeigen.size() + CHALLENGES_PRO_SEITE - 1) / CHALLENGES_PRO_SEITE);
+            challengeSeite = Math.max(0, Math.min(challengeSeite, seiten - 1));
+            var sichtbare = anzeigen.subList(challengeSeite * CHALLENGES_PRO_SEITE,
+                    Math.min(anzeigen.size(), (challengeSeite + 1) * CHALLENGES_PRO_SEITE));
             LocalDate heute = LocalDate.now();
-            List<Lesechallenge> aktive = anzeigen.stream()
+            List<Lesechallenge> aktive = sichtbare.stream()
                     .filter(c -> c.status() == TeilnahmeStatus.AKTIV && challengeService.istVerfuegbar(c.challenge(), heute))
                     .filter(c -> !c.challenge().getStartdatum().isAfter(heute))
                     .map(ChallengeService.ChallengeAnzeige::challenge).toList();
@@ -295,8 +293,30 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
             } catch (RuntimeException exception) {
                 fortschritte = Map.of();
             }
-            for (var c : anzeigen) {
-                liste.add(erstelleChallengeKarte(benutzer, c.challenge(), c.status(), fortschritte.get(c.challenge().getId())));
+            Map<String, BelohnungsAnzeige> erhalten = abgeschlosseneAnzeigen
+                    ? belohnungService.findeChallengeAnzeigen(benutzer.getId(), sichtbare.stream()
+                            .filter(c -> c.status() == TeilnahmeStatus.ABGESCHLOSSEN)
+                            .map(c -> c.challenge().getId()).toList()).stream()
+                    .collect(java.util.stream.Collectors.toMap(BelohnungsAnzeige::schluessel, b -> b, (a, b) -> a))
+                    : Map.of();
+            for (var c : sichtbare) {
+                liste.add(erstelleChallengeKarte(benutzer, c.challenge(), c.status(), fortschritte.get(c.challenge().getId()),
+                        erhalten.get("challenge-" + c.challenge().getId())));
+            }
+            // Nur die erfolgreich aufgebauten aktiven Karten gelten als gesehen.
+            if (!abgeschlosseneAnzeigen && !sichtbare.isEmpty()) {
+                try {
+                    hinweisService.offiziellGesehen(benutzer.getId(), sichtbare.stream()
+                            .map(c -> c.challenge().getId()).toList());
+                } catch (RuntimeException e) {
+                    zeigeFehler("Lesestatus konnte nicht gespeichert werden.");
+                }
+            }
+            if (!anzeigen.isEmpty()) {
+                liste.add(ReadlySeitennavigation.erstelle(challengeSeite, seiten, zielseite -> {
+                    challengeSeite = zielseite;
+                    ladeAktivenTab(false);
+                }));
             }
             if (liste.getComponentCount() == 0) {
                 liste.add(new Paragraph(abgeschlosseneAnzeigen
@@ -313,7 +333,8 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
     private Div erstelleChallengeKarte(User benutzer,
                                        Lesechallenge challenge,
                                        TeilnahmeStatus status,
-                                       ChallengeService.ChallengeFortschritt fortschrittDaten) {
+                                       ChallengeService.ChallengeFortschritt fortschrittDaten,
+                                       BelohnungsAnzeige erhalten) {
         Div karte = erstelleKarte();
 
         H3 titel = new H3(challenge.getTitel());
@@ -351,6 +372,13 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
             Span erfolg = new Span("Erfolgreich abgeschlossen – Belohnung erhalten");
             erfolg.getStyle().set("color", "var(--lumo-success-text-color)");
             karte.add(erfolg);
+            if (erhalten != null) {
+                karte.add(new Paragraph("Belohnung erhalten am " + erhalten.datum().format(DATUM_FORMAT)
+                        + " · +" + erhalten.punkte() + " Punkte"));
+                RouterLink link = new RouterLink("Erfolg ansehen", ChallengeView.class);
+                link.setQueryParameters(QueryParameters.simple(Map.of("tab", "erfolge", "erfolg", erhalten.schluessel())));
+                karte.add(new Div(link));
+            }
         } else if (!challengeService.istVerfuegbar(challenge, LocalDate.now())) {
             boolean abgelaufen = challenge.getEnddatum() != null
                     && challenge.getEnddatum().isBefore(LocalDate.now());
@@ -442,9 +470,20 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
                 var statistik = fortschrittDaten == null
                         ? challengeService.berechneTaeglicheStatistik(benutzer.getId(), challenge)
                         : fortschrittDaten.tagesstatistik();
-                karte.add(new Paragraph("Tagesziel erreicht an "
-                        + statistik.erfolgreicheTage() + " von "
-                        + statistik.vergangeneTage() + " vergangenen Tagen."));
+                // Zeigt nur den heutigen Lesefortschritt; die Prüfung aller Tage bleibt im Service.
+                int ziel = statistik.zielSeitenProTag();
+                int gelesen = statistik.seitenProTag().getOrDefault(jetzt.toLocalDate(), 0);
+                int prozent = challengeService.berechneFortschritt(gelesen, ziel);
+                boolean tageszielErreicht = ziel > 0 && gelesen >= ziel;
+                zeigeFortschrittsbalken(karte, "Heute: " + gelesen + " / " + ziel
+                        + " Seiten gelesen (" + prozent + " %)", prozent, tageszielErreicht);
+                if (tageszielErreicht) {
+                    Span erfolg = new Span("✓ Tagesziel erreicht");
+                    erfolg.getStyle().set("display", "block")
+                            .set("color", "var(--lumo-success-text-color)")
+                            .set("font-weight", "600").set("margin-top", "8px");
+                    karte.add(erfolg);
+                }
                 return;
             }
 
@@ -455,28 +494,38 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
             int gelesen = statistik.geleseneBuecher() == null
                     ? 0 : statistik.geleseneBuecher();
             int prozent = challengeService.berechneFortschritt(gelesen, ziel);
-
-            Span stand = new Span("Fortschritt: " + gelesen + " / " + ziel
-                    + " Bücher (" + prozent + " %)");
-            stand.getStyle().set("display", "block").set("margin-top", "12px");
-
-            Div hintergrund = new Div();
-            hintergrund.setWidthFull();
-            hintergrund.setHeight("10px");
-            hintergrund.getStyle()
-                    .set("background", "var(--readly-rahmen)")
-                    .set("border-radius", "8px")
-                    .set("overflow", "hidden");
-
-            Div fortschritt = new Div();
-            fortschritt.setWidth(prozent + "%");
-            fortschritt.setHeight("100%");
-            fortschritt.getStyle().set("background", "var(--readly-primaer)");
-            hintergrund.add(fortschritt);
-            karte.add(stand, hintergrund);
+            zeigeFortschrittsbalken(karte, "Fortschritt: " + gelesen + " / " + ziel
+                    + " Bücher (" + prozent + " %)", prozent, ziel > 0 && gelesen >= ziel);
         } catch (RuntimeException exception) {
             karte.add(new Paragraph("Fortschritt momentan nicht verfügbar."));
         }
+    }
+
+    // Zeigt den Lesefortschritt mit Prozentangabe und einem gemeinsamen Fortschrittsbalken.
+    private void zeigeFortschrittsbalken(Div karte, String text, int prozent, boolean zielErreicht) {
+        Span stand = new Span(text);
+        stand.getStyle().set("display", "block").set("margin-top", "12px");
+
+        Div hintergrund = new Div();
+        hintergrund.setWidthFull();
+        hintergrund.setHeight("10px");
+        hintergrund.getStyle()
+                .set("background", "var(--readly-rahmen)")
+                .set("border-radius", "8px")
+                .set("overflow", "hidden");
+        hintergrund.getElement().setAttribute("role", "progressbar");
+        hintergrund.getElement().setAttribute("aria-label", text);
+        hintergrund.getElement().setAttribute("aria-valuemin", "0");
+        hintergrund.getElement().setAttribute("aria-valuemax", "100");
+        hintergrund.getElement().setAttribute("aria-valuenow", Integer.toString(prozent));
+
+        Div fortschritt = new Div();
+        fortschritt.setWidth(prozent + "%");
+        fortschritt.setHeight("100%");
+        fortschritt.getStyle().set("background", zielErreicht
+                ? "var(--lumo-success-color)" : "var(--readly-primaer)");
+        hintergrund.add(fortschritt);
+        karte.add(stand, hintergrund);
     }
 
     // Zeigt die verbleibende Zeit bis zum Start ohne weitere Serveranfragen an.
@@ -507,196 +556,6 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
                 aktualisieren();
                 """, Long.toString(start.toInstant().toEpochMilli()));
         return countdown;
-    }
-
-    // Lädt die Belohnungen und zeigt die gewählte Kalenderansicht an
-    private void ladeErfolge(User benutzer, boolean pruefen) {
-        try {
-            if (pruefen) belohnungService.pruefeLeseserie(benutzer.getId());
-            List<BelohnungsAnzeige> belohnungen = belohnungService.findeAlleAnzeigen(benutzer.getId());
-            Tab gesamt = new Tab("Gesamt");
-            Tab jahr = new Tab("Jahr");
-            Tab monat = new Tab("Monat");
-            Tabs zeitraum = new Tabs(gesamt, jahr, monat);
-            zeitraum.setWidthFull();
-            zeitraum.setSelectedIndex(erfolgeZeitraum);
-            zeitraum.addSelectedChangeListener(event -> {
-                erfolgeZeitraum = zeitraum.getSelectedIndex();
-                erfolgeTag = null;
-                ladeAktivenTab(false);
-            });
-            inhalt.add(erstelleWerkzeugleiste(zeitraum));
-            if (erfolgeZeitraum != 0) {
-                LocalDate start = erfolgeZeitraum == 1
-                        ? LocalDate.of(erfolgeMonat.getYear(), 1, 1) : erfolgeMonat.atDay(1);
-                LocalDate ende = erfolgeZeitraum == 1
-                        ? LocalDate.of(erfolgeMonat.getYear(), 12, 31) : erfolgeMonat.atEndOfMonth();
-                List<GelesenesBuch> buecher = tagebuchService.findeGeleseneBuecher(benutzer.getId(), start, ende);
-                inhalt.add(erstelleKalender(belohnungen, buecher));
-            }
-            List<BelohnungsAnzeige> auswahl = belohnungService.filtereAnzeigen(belohnungen,
-                    erfolgeZeitraum == 0 ? null : erfolgeMonat.getYear(),
-                    erfolgeZeitraum == 2 ? erfolgeMonat : null, null);
-            zeigeBelohnungsUebersicht(auswahl);
-            if (erfolgeZeitraum != 2) {
-                zeigeBelohnungsKarten(auswahl);
-            }
-        } catch (RuntimeException exception) {
-            zeigeFehler("Erfolge konnten nicht geladen werden: " + exception.getMessage());
-        }
-    }
-
-    // Erstellt die Kalendernavigation und die Monats- oder Jahresübersicht
-    private Div erstelleKalender(List<BelohnungsAnzeige> belohnungen, List<GelesenesBuch> buecher) {
-        Div karte = erstelleKarte();
-        Button zurueck = new Button("‹", event -> verschiebeKalender(-1));
-        Button weiter = new Button("›", event -> verschiebeKalender(1));
-        zurueck.getElement().setAttribute("aria-label", "Vorheriger Zeitraum");
-        weiter.getElement().setAttribute("aria-label", "Nächster Zeitraum");
-        String titel = erfolgeZeitraum == 1 ? String.valueOf(erfolgeMonat.getYear())
-                : erfolgeMonat.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN));
-        HorizontalLayout navigation = new HorizontalLayout(zurueck, new H3(titel), weiter);
-        navigation.setAlignItems(Alignment.CENTER);
-        navigation.getStyle().set("flex-wrap", "wrap");
-        karte.add(navigation);
-        Div raster = new Div();
-        raster.getStyle().set("display", "grid").set("gap", "6px")
-                .set("grid-template-columns", erfolgeZeitraum == 1
-                        ? "repeat(auto-fit, minmax(min(110px, 100%), 1fr))" : "repeat(7, minmax(0, 1fr))");
-        if (erfolgeZeitraum == 1) {
-            Map<YearMonth, List<GelesenesBuch>> buecherProMonat = buecher.stream()
-                    .collect(Collectors.groupingBy(buch -> YearMonth.from(buch.datum())));
-            for (int i = 1; i <= 12; i++) {
-                YearMonth monat = YearMonth.of(erfolgeMonat.getYear(), i);
-                List<BelohnungsAnzeige> monatsbelohnungen = belohnungService.filtereAnzeigen(belohnungen, null, monat, null);
-                long punkte = belohnungService.summiereAnzeigen(monatsbelohnungen);
-                Button feld = new Button(monat.format(DateTimeFormatter.ofPattern("MMM", Locale.GERMAN))
-                        + " · " + punkte, event -> {
-                    erfolgeMonat = monat;
-                    erfolgeZeitraum = 2;
-                    erfolgeTag = null;
-                    ladeAktivenTab(false);
-                });
-                feld.setWidthFull();
-                feld.getStyle().set("min-width", "0");
-                raster.add(erstelleKalenderfeld(feld, monatsbelohnungen,
-                        buecherProMonat.getOrDefault(monat, List.of())));
-            }
-        } else {
-            Map<LocalDate, List<GelesenesBuch>> buecherProTag = buecher.stream()
-                    .collect(Collectors.groupingBy(GelesenesBuch::datum));
-            for (String tag : List.of("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")) {
-                Span kopf = new Span(tag);
-                kopf.getStyle().set("text-align", "center");
-                raster.add(kopf);
-            }
-            for (int i = 1; i < erfolgeMonat.atDay(1).getDayOfWeek().getValue(); i++) {
-                raster.add(new Div());
-            }
-            for (int i = 1; i <= erfolgeMonat.lengthOfMonth(); i++) {
-                LocalDate datum = erfolgeMonat.atDay(i);
-                List<BelohnungsAnzeige> tagesbelohnungen = belohnungService.filtereAnzeigen(belohnungen, null, null, datum);
-                List<GelesenesBuch> tagesbuecher = buecherProTag.getOrDefault(datum, List.of());
-                boolean hatBelohnung = !tagesbelohnungen.isEmpty();
-                Button feld = new Button(String.valueOf(i), event -> {
-                    erfolgeTag = datum.equals(erfolgeTag) ? null : datum;
-                    ladeAktivenTab(false);
-                });
-                feld.setWidthFull();
-                feld.getStyle().set("min-width", "0").set("padding", "0");
-                if (hatBelohnung) feld.getStyle().set("color", "#27864B");
-                if (datum.equals(erfolgeTag)) feld.getStyle().set("border", "2px solid var(--readly-primaer)");
-                feld.getElement().setAttribute("aria-pressed", String.valueOf(datum.equals(erfolgeTag)));
-                raster.add(erstelleKalenderfeld(feld, tagesbelohnungen, tagesbuecher));
-            }
-        }
-        // Die sieben Wochentage bleiben auch bei schmalen Fenstern zusammen.
-        Div kalenderContainer = new Div(raster);
-        kalenderContainer.getStyle().set("width", "100%").set("overflow-x", "auto");
-        if (erfolgeZeitraum == 2) raster.getStyle().set("min-width", "420px");
-        karte.add(kalenderContainer);
-        if (erfolgeTag != null && erfolgeZeitraum == 2) {
-            karte.add(erstelleTagesdetails(erfolgeTag,
-                    buecher.stream().filter(buch -> erfolgeTag.equals(buch.datum())).toList(),
-                    belohnungService.filtereAnzeigen(belohnungen, null, null, erfolgeTag)));
-            karte.add(new Button("Ganzen Monat anzeigen", event -> {
-                erfolgeTag = null;
-                ladeAktivenTab(false);
-            }));
-        }
-        return karte;
-    }
-
-    // Zeigt die Bücher und Belohnungen eines ausgewählten Tages kompakt im Kalender.
-    private Div erstelleTagesdetails(LocalDate datum, List<GelesenesBuch> buecher,
-                                     List<BelohnungsAnzeige> belohnungen) {
-        Div details = new Div();
-        details.getStyle().set("margin-top", "12px").set("padding", "12px")
-                .set("border", "1px solid var(--readly-rahmen)").set("border-radius", "8px")
-                .set("overflow-wrap", "anywhere");
-        H3 titel = new H3(datum.format(DATUM_FORMAT));
-        titel.getStyle().set("margin", "0 0 8px").set("font-size", "1rem");
-        details.add(titel);
-        if (buecher.isEmpty() && belohnungen.isEmpty()) {
-            details.add(new Span("Keine abgeschlossenen Bücher oder Belohnungen an diesem Tag."));
-        }
-        for (GelesenesBuch buch : buecher) {
-            Div buchZeile = new Div(erstelleBuchcoverLink(buch, "48px"), new Span(buch.titel()));
-            buchZeile.getStyle().set("display", "flex").set("align-items", "center")
-                    .set("gap", "8px").set("margin-bottom", "6px");
-            details.add(buchZeile);
-        }
-        for (BelohnungsAnzeige belohnung : belohnungen) {
-            String name = belohnung.name();
-            boolean hatAbzeichen = name != null && !name.isBlank();
-            String beschreibung = (hatAbzeichen ? abzeichenSymbol(name) + " " + name : "Punktebelohnung")
-                    + " · +" + belohnung.punkte() + " Punkte · "
-                    + (belohnung.leseserie() ? "Leseserie" : "Challenge");
-            details.add(new Div(new Span(beschreibung)));
-        }
-        return details;
-    }
-
-    // Wechselt zum vorherigen oder nächsten Kalenderzeitraum.
-    private void verschiebeKalender(int richtung) {
-        erfolgeMonat = erfolgeZeitraum == 1 ? erfolgeMonat.plusYears(richtung)
-                : erfolgeMonat.plusMonths(richtung);
-        erfolgeTag = null;
-        ladeAktivenTab(false);
-    }
-
-
-    // Zeigt die Punkte und Abzeichen des gewählten Zeitraums an.
-    private void zeigeBelohnungsUebersicht(List<BelohnungsAnzeige> belohnungen) {
-        Div karte = erstelleKarte();
-        String zeitraum = erfolgeZeitraum == 0 ? "Gesamt" : erfolgeZeitraum == 1
-                ? String.valueOf(erfolgeMonat.getYear())
-                : erfolgeMonat.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN));
-        karte.add(new H3("Meine Erfolge – " + zeitraum),
-                new Paragraph("Gesammelte Punkte: " + belohnungService.summiereAnzeigen(belohnungen)),
-                new Paragraph("Erhaltene Abzeichen: " + belohnungService.zaehleAnzeigen(belohnungen)));
-        inhalt.add(karte);
-    }
-
-    // Zeigt alle vergebenen Belohnungen einschließlich reiner Punktebelohnungen an.
-    private void zeigeBelohnungsKarten(List<BelohnungsAnzeige> belohnungen) {
-        Div karte = erstelleKarte();
-        karte.add(new H3("Erhaltene Belohnungen"));
-        Div raster = new Div();
-        raster.getStyle().set("display", "grid")
-                .set("grid-template-columns", "repeat(auto-fill, minmax(min(180px, 100%), 1fr))")
-                .set("gap", "16px");
-        for (BelohnungsAnzeige belohnung : belohnungen) {
-            Div feld = erstelleAbzeichenKarte((belohnung.name() != null && !belohnung.name().isBlank())
-                    ? belohnung.name() : "Punktebelohnung", belohnung.leseserie());
-            feld.add(new Span(belohnung.leseserie() ? "Leseserie" : "Challenge"));
-            feld.add(new Span("+" + belohnungService.summiereAnzeigen(List.of(belohnung)) + " Punkte"),
-                    new Span(belohnung.datum().format(DATUM_FORMAT)));
-            raster.add(feld);
-        }
-        if (belohnungen.isEmpty()) karte.add(new Paragraph("Keine Belohnungen in diesem Zeitraum."));
-        else karte.add(raster);
-        inhalt.add(karte);
     }
 
     // Zeigt erhaltene und noch gesperrte Leseserie-Abzeichen.
@@ -755,39 +614,6 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         inhalt.add(karte);
     }
 
-    // Erstellt eine Karte für ein erhaltenes Abzeichen.
-    private Div erstelleAbzeichenKarte(String name, boolean leseserie) {
-        Div karte = new Div();
-        karte.getStyle()
-                .set("background", "var(--readly-hintergrund)")
-                .set("border", "1px solid var(--readly-rahmen)")
-                .set("border-radius", "12px")
-                .set("padding", "20px 12px")
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("align-items", "center")
-                .set("justify-content", "center")
-                .set("text-align", "center")
-                .set("gap", "10px");
-
-        Component symbol = new Span(abzeichenSymbol(name));
-        symbol.getStyle().set("font-size", "2.5rem");
-        symbol.getElement().setAttribute("aria-hidden", "true");
-
-        Span bezeichnung = new Span(name);
-        bezeichnung.getStyle()
-                .set("font-weight", "600")
-                .set("color", "var(--readly-text)");
-
-        Span status = new Span("Freigeschaltet");
-        status.getStyle()
-                .set("font-size", "0.85rem")
-                .set("color", "var(--readly-text-sekundaer)");
-
-        karte.add(symbol, bezeichnung, status);
-        return karte;
-    }
-
     // Symbole hinzufügen
     private String abzeichenSymbol(String name) {
         for (var stufe : belohnungService.findeStufen()) {
@@ -813,7 +639,8 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         };
     }
 
-    private Div erstelleKarte() {
+    // Erstellt eine gemeinsame Karte im Readly-Design.
+    static Div erstelleKarte() {
         Div karte = new Div();
         karte.setWidthFull();
         karte.getStyle()
@@ -832,7 +659,7 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
     }
 
     // Zeigt eine rote Fehlermeldung an.
-    private void zeigeFehler(String nachricht) {
+    static void zeigeFehler(String nachricht) {
         Notification.show(nachricht == null ? "Ein Fehler ist aufgetreten." : nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
     }
 

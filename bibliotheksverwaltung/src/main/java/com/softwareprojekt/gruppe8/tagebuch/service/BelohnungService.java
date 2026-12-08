@@ -165,11 +165,11 @@ public class BelohnungService {
         public int punkte() { return tage * 10; }
     }
     private static final List<Stufe> STUFEN = List.of(
-            new Stufe(3, "Starter", "🌱"),
-            new Stufe(5, "Entdecker", "📖"),
+            new Stufe(3, "Lesestarter", "🌱"),
+            new Stufe(5, "Leseentdecker", "📖"),
             new Stufe(10, "Bücherfreund", "📚"),
             new Stufe(20, "Lesefieber", "🔥"),
-            new Stufe(50, "Profi", "🥉"),
+            new Stufe(50, "Leseprofi", "🥉"),
             new Stufe(100, "Lesemeister", "🥈"),
             new Stufe(150, "Büchermeister", "🥇"),
             new Stufe(200, "Lesestar", "⭐"),
@@ -193,20 +193,20 @@ public class BelohnungService {
     public record SeitenStufe(int seiten, String name, String symbol) {}
 
     private static final List<SeitenStufe> SEITEN_STUFEN = List.of(
-            new SeitenStufe(5, "Starter", "🌱"),
-            new SeitenStufe(10, "Entdecker", "🔍"),
-            new SeitenStufe(20, "Freund", "📖"),
-            new SeitenStufe(50, "Fuchs", "🦊"),
-            new SeitenStufe(100, "Navigator", "🧭"),
-            new SeitenStufe(300, "Profi", "🥉"),
-            new SeitenStufe(500, "Meister", "🥈"),
-            new SeitenStufe(750, "Star", "⭐"),
-            new SeitenStufe(1000, "Sammler", "📚"),
-            new SeitenStufe(1500, "Champion", "🥇"),
-            new SeitenStufe(3000, "Held", "🏆"),
-            new SeitenStufe(5000, "Magier", "🔮"),
-            new SeitenStufe(7500, "König", "👑"),
-            new SeitenStufe(10000, "Legende", "🌌"));
+            new SeitenStufe(5, "starter", "🌱"),
+            new SeitenStufe(10, "entdecker", "🔍"),
+            new SeitenStufe(20, "freund", "📖"),
+            new SeitenStufe(50, "fuchs", "🦊"),
+            new SeitenStufe(100, "kenner", "🧭"),
+            new SeitenStufe(300, "profi", "🥉"),
+            new SeitenStufe(500, "meister", "🥈"),
+            new SeitenStufe(750, "star", "⭐"),
+            new SeitenStufe(1000, "sammler", "📚"),
+            new SeitenStufe(1500, "champion", "🥇"),
+            new SeitenStufe(3000, "held", "🏆"),
+            new SeitenStufe(5000, "magier", "🔮"),
+            new SeitenStufe(7500, "könig", "👑"),
+            new SeitenStufe(10000, "legende", "🌌"));
 
     // Enthält die Seitenzahl und die dazugehörigen Abzeichenstufen.
     public record SeitenAbzeichen(long geleseneSeiten, List<SeitenStufe> stufen) {
@@ -280,18 +280,71 @@ public class BelohnungService {
                 serieRepository.vergebe(id, stufe.tage(), stufe.punkte(), stufe.name(), LocalDate.now());
         }
     }
-    // Vereinheitlicht die Anzeige beider Belohnungsarten.
-    public record BelohnungsAnzeige(String name, long punkte, LocalDate datum, boolean leseserie, int tage) {}
-    // Lädt beide Belohnungsarten für den Kalender.
+    // Vereinheitlicht die Anzeige beider Belohnungsarten mit einem eindeutigen Navigationsschlüssel.
+    public record BelohnungsAnzeige(String name, long punkte, LocalDate datum, boolean leseserie, int tage,
+                                    String schluessel, String challengeTitel) {
+        public BelohnungsAnzeige(String name, long punkte, LocalDate datum, boolean leseserie, int tage) {
+            this(name, punkte, datum, leseserie, tage, leseserie ? "serie-" + tage : "", null);
+        }
+
+        // Liefert den sichtbaren Namen auch bei reinen Punktebelohnungen.
+        public String anzeigename() {
+            return name == null || name.isBlank() ? "Punktebelohnung" : name;
+        }
+    }
+
+    // Lädt beide Belohnungsarten für den gesamten Erfolgsverlauf.
     @Transactional(readOnly = true)
     public List<BelohnungsAnzeige> findeAlleAnzeigen(Long id) {
         pruefeEigenenBenutzer(id);
+        return erstelleAnzeigen(belohnungRepository.findeMitChallenge(id), serieRepository.findByBenutzerId(id));
+    }
+
+    // Lädt beide Belohnungsarten für einen Kalenderzeitraum ohne Abfragen pro Tag.
+    @Transactional(readOnly = true)
+    public List<BelohnungsAnzeige> findeAnzeigenImZeitraum(Long id, LocalDate start, LocalDate ende) {
+        pruefeEigenenBenutzer(id);
+        if (start == null || ende == null || ende.isBefore(start)) {
+            throw new IllegalArgumentException("Bitte einen gültigen Zeitraum angeben.");
+        }
+        return erstelleAnzeigen(belohnungRepository.findByBenutzerIdAndVergebenAmBetween(id, start, ende),
+                serieRepository.findByBenutzerIdAndVergebenAmBetween(id, start, ende));
+    }
+
+    // Lädt die vergebenen Punkte und das Vergabedatum der sichtbaren abgeschlossenen Challenges.
+    @Transactional(readOnly = true)
+    public List<BelohnungsAnzeige> findeChallengeAnzeigen(Long id, List<Long> challengeIds) {
+        pruefeEigenenBenutzer(id);
+        if (challengeIds.isEmpty()) return List.of();
+        return erstelleAnzeigen(belohnungRepository.findeMitChallengeIds(id, challengeIds), List.of());
+    }
+
+    // Sortiert die Belohnungen auch bei gleichem Vergabedatum eindeutig.
+    private List<BelohnungsAnzeige> erstelleAnzeigen(List<ChallengeBelohnung> challenges,
+                                                     List<LeseserieBelohnung> serien) {
         List<BelohnungsAnzeige> liste = new ArrayList<>();
-        for (ChallengeBelohnung b : belohnungRepository.findByBenutzerId(id))
-            liste.add(new BelohnungsAnzeige(b.getAbzeichenName(), b.getPunkte() == null ? 0 : b.getPunkte(), b.getVergebenAm(), false, 0));
-        for (LeseserieBelohnung b : serieRepository.findByBenutzerId(id))
-            liste.add(new BelohnungsAnzeige(b.getAbzeichenName(), b.getPunkte(), b.getVergebenAm(), true, b.getTage()));
-        return liste.stream().sorted(Comparator.comparing(BelohnungsAnzeige::datum).reversed()).toList();
+        for (ChallengeBelohnung b : challenges)
+            liste.add(new BelohnungsAnzeige(b.getAbzeichenName(), b.getPunkte() == null ? 0 : b.getPunkte(),
+                    b.getVergebenAm(), false, 0, "challenge-" + b.getLesechallenge().getId(), b.getLesechallenge().getTitel()));
+        for (LeseserieBelohnung b : serien)
+            liste.add(new BelohnungsAnzeige(b.getAbzeichenName(), b.getPunkte(), b.getVergebenAm(), true,
+                    b.getTage(), "serie-" + b.getTage(), null));
+        return liste.stream().sorted(Comparator.comparing(BelohnungsAnzeige::datum).reversed()
+                .thenComparing(BelohnungsAnzeige::schluessel)).toList();
+    }
+
+    // Liefert das Symbol einer tatsächlich erhaltenen Belohnung.
+    public String belohnungsSymbol(BelohnungsAnzeige belohnung) {
+        if (belohnung.leseserie()) {
+            return STUFEN.stream().filter(s -> s.tage() == belohnung.tage())
+                    .map(Stufe::symbol).findFirst().orElse("🏅");
+        }
+        return switch (belohnung.anzeigename()) {
+            case "Leseroutine" -> "📚";
+            case "Monatsheld" -> "💎";
+            case "Lesekönig" -> "👑";
+            default -> "🏅";
+        };
     }
     // Filtert die Anzeigen nach dem gewählten Zeitraum.
     public List<BelohnungsAnzeige> filtereAnzeigen(List<BelohnungsAnzeige> liste, Integer jahr, YearMonth monat, LocalDate tag) {
