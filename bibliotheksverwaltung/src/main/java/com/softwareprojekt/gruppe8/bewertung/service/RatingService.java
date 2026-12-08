@@ -10,7 +10,6 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,8 +38,7 @@ public class RatingService {
 
     @Transactional
     public Rating saveRating(Long buchId, int stars) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
         if (buchId == null) {
             throw new IllegalArgumentException("Buch-ID fehlt.");
@@ -100,8 +98,7 @@ public class RatingService {
 
     @Transactional(readOnly = true)
     public Optional<Integer> getOwnStars(Long buchId) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
         if (buchId == null) {
             throw new IllegalArgumentException("Buch-ID fehlt.");
@@ -113,8 +110,7 @@ public class RatingService {
 
     @Transactional
     public void deleteOwnRating(Long buchId) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
         if (buchId == null) {
             throw new IllegalArgumentException("Buch-ID fehlt.");
         }

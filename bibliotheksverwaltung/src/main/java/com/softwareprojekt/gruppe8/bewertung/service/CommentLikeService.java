@@ -7,7 +7,6 @@ import com.softwareprojekt.gruppe8.bewertung.entity.Comment;
 import com.softwareprojekt.gruppe8.bewertung.entity.CommentLike;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
@@ -35,8 +34,7 @@ public class CommentLikeService {
 
     @Transactional
     public CommentLike likeComment(Long commentId) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
         if (commentId == null) {
             throw new IllegalArgumentException("Kommentar-ID ungültig");
@@ -65,8 +63,7 @@ public class CommentLikeService {
 
     @Transactional
     public void unlikeComment(Long commentId) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
         if (commentId == null) {
             throw new IllegalArgumentException("Kommentar-ID ungültig");

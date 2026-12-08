@@ -22,7 +22,6 @@ import java.util.List;
  *
  * @author Moritz Rohla
  */
-
 @Service
 public class CommentService {
     private final CommentRepository commentRepository;
@@ -42,8 +41,7 @@ public class CommentService {
 
     @Transactional
     public Comment createComment(Long buchId, String text) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
         if (buchId == null) {
             throw new IllegalArgumentException("Buch-ID fehlt");
         }
@@ -72,12 +70,6 @@ public class CommentService {
         if (buchId == null) {
             throw new IllegalArgumentException("Buch-ID fehlt");
         }
-        if (page < 0) {
-            throw new IllegalArgumentException("Die Seitennummer darf nicht negativ sein.");
-        }
-        if (pageSize < 1 || pageSize > 50) {
-            throw new IllegalArgumentException("Die Seitengroesse muss zwischen 1 und 50 liegen.");
-        }
 
         Long currentUserId = authenticatedUser.get().map(User::getId).orElse(null);
 
@@ -96,8 +88,7 @@ public class CommentService {
 
     @Transactional
     public Comment editComment(Long commentId, String text) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
         if (commentId == null) {
             throw new IllegalArgumentException("Kommentar-ID fehlt");
@@ -116,8 +107,7 @@ public class CommentService {
 
     @Transactional
     public void deleteComment(Long commentId) {
-        User currentUser = authenticatedUser.get()
-                .orElseThrow(() -> new AccessDeniedException("Bitte zuerst anmelden."));
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
         if (commentId == null) {
             throw new IllegalArgumentException("Kommentar-ID fehlt");

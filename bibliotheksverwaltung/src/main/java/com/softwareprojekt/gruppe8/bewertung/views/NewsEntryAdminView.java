@@ -46,7 +46,7 @@ import java.util.Locale;
 public class NewsEntryAdminView extends VerticalLayout {
 
     private static final Logger LOG = LoggerFactory.getLogger(NewsEntryAdminView.class);
-    private static final int SEITENGROESSE = 10;
+    private static final int MAXIMALE_ANZEIGE = 50;
     private static final DateTimeFormatter ZEITFORMAT = DateTimeFormatter
             .ofPattern("dd.MM.yyyy, HH:mm", Locale.GERMAN).withZone(ZoneId.of("Europe/Berlin"));
 
@@ -58,7 +58,6 @@ public class NewsEntryAdminView extends VerticalLayout {
     private final Button abbrechen = new Button("Bearbeiten abbrechen");
     private final Grid<NewsEntryDto> tabelle = new Grid<>(NewsEntryDto.class, false);
     private final Paragraph listenHinweis = new Paragraph();
-    private final Seitennavigation navigation = new Seitennavigation(this::ladeSeite);
     private NewsEntryDto bearbeiteterEintrag;
 
     public NewsEntryAdminView(NewsEntryService newsEntryService) {
@@ -81,7 +80,7 @@ public class NewsEntryAdminView extends VerticalLayout {
         add(new Seitenkopf("Ankündigungen verwalten",
                         "Erstelle Mitteilungen für die Readly-Nutzer oder bearbeite bestehende Ankündigungen."),
                 inhaltsbereich);
-        ladeSeite(0);
+        ladeEintraege();
     }
 
     private Component erstelleFormular() {
@@ -113,6 +112,9 @@ public class NewsEntryAdminView extends VerticalLayout {
     private Component erstelleUebersicht() {
         tabelle.setWidthFull();
         tabelle.setAllRowsVisible(true);
+        tabelle.getStyle().set("border", "1px solid var(--readly-rahmen, #D8D8D8)")
+                .set("border-radius", "12px").set("overflow", "hidden")
+                .set("background", "#FFFFFF").set("--lumo-base-color", "#FFFFFF");
         tabelle.addColumn(NewsEntryDto::title).setHeader("Titel").setFlexGrow(1).setWidth("250px");
         tabelle.addColumn(NewsEntryDto::authorName).setHeader("Erstellt von").setAutoWidth(true);
         tabelle.addColumn(e -> ZEITFORMAT.format(e.updatedAt()))
@@ -129,9 +131,8 @@ public class NewsEntryAdminView extends VerticalLayout {
         }).setHeader("Aktionen").setAutoWidth(true).setFlexGrow(0);
         listenHinweis.getElement().setAttribute("role", "status");
         listenHinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
-        navigation.setWidthFull();
         VerticalLayout uebersicht = new VerticalLayout(
-                new H3("Vorhandene Ankündigungen"), listenHinweis, tabelle, navigation);
+                new H3("Vorhandene Ankündigungen"), listenHinweis, tabelle);
         uebersicht.setPadding(false);
         uebersicht.setWidthFull();
         return uebersicht;
@@ -163,7 +164,7 @@ public class NewsEntryAdminView extends VerticalLayout {
         }
         formularZuruecksetzen();
         Notification.show(neu ? "Ankündigung erstellt." : "Änderungen gespeichert.");
-        ladeSeite(neu ? 0 : navigation.getAktuelleSeite());
+        ladeEintraege();
     }
 
     private void starteBearbeitung(NewsEntryDto eintrag) {
@@ -232,22 +233,24 @@ public class NewsEntryAdminView extends VerticalLayout {
                 formularZuruecksetzen();
             }
             Notification.show("Ankündigung gelöscht.");
-            ladeSeite(navigation.getAktuelleSeite());
+            ladeEintraege();
         });
         dialog.open();
     }
 
-    private void ladeSeite(int seite) {
+    private void ladeEintraege() {
         try {
-            Page<NewsEntryDto> ergebnis = Seitennavigation.ladeGueltigeSeite(seite,
-                    nummer -> newsEntryService.getNewsEntries(nummer, SEITENGROESSE));
+            Page<NewsEntryDto> ergebnis = newsEntryService.getNewsEntries(0, MAXIMALE_ANZEIGE);
             tabelle.setItems(ergebnis.getContent());
-            navigation.zeige(ergebnis);
-            listenHinweis.setText(ergebnis.isEmpty() ? "Noch keine Ankündigungen auf dieser Seite vorhanden." : "");
-            listenHinweis.setVisible(ergebnis.isEmpty());
+            if (ergebnis.isEmpty()) {
+                listenHinweis.setText("Noch keine Ankündigungen vorhanden.");
+            } else if (ergebnis.hasNext()) {
+                listenHinweis.setText("Es werden die neuesten " + MAXIMALE_ANZEIGE + " von "
+                        + ergebnis.getTotalElements() + " Ankündigungen angezeigt.");
+            }
+            listenHinweis.setVisible(ergebnis.isEmpty() || ergebnis.hasNext());
         } catch (RuntimeException exception) {
             tabelle.setItems(List.<NewsEntryDto>of());
-            navigation.zeigeLadefehler();
             listenHinweis.setText("Die Übersicht konnte nicht geladen werden. Lade die Seite neu und versuche es erneut.");
             listenHinweis.setVisible(true);
             zeigeFehler(exception);
