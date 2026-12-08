@@ -99,7 +99,18 @@ body {
 
 /* Benutzermenü ganz rechts in der oberen Leiste */
 .readly-layout .benutzer-menue {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-s);
     margin-left: auto;
+}
+
+/* Button zu den Kontoeinstellungen */
+.readly-layout .einstellungen-button {
+    min-width: 2.5rem;
+    padding: var(--lumo-space-s);
+    background: transparent;
+    color: #82766f;
 }
 
 /* Profilbild mit Name nebeneinander */
