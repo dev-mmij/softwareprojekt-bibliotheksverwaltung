@@ -11,6 +11,7 @@ import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Tagebucheintrag;
 import com.softwareprojekt.gruppe8.tagebuch.repository.TagebucheintragRepository;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -19,6 +20,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 
@@ -54,13 +58,15 @@ public class TagebuchService {
         User benutzer = pruefeBenutzer(benutzerId);
         pruefeEingaben(buch, datum, notiz, geleseneSeiten);
         repository.sperreBenutzer(benutzerId);
-        buch = pruefeBuchzugriff(benutzer, buch);
+        Bibliothekseintrag bibliothekseintrag = ladeBibliothekseintrag(benutzer, buch.getId());
+        buch = bibliothekseintrag.getBuch();
         pruefeSeitenlimit(benutzerId, buch, geleseneSeiten, null);
 
         Tagebucheintrag eintrag = new Tagebucheintrag(
                 benutzerId, buch, datum, normalisiereNotiz(notiz), geleseneSeiten);
 
         Tagebucheintrag gespeichert = repository.saveAndFlush(eintrag);
+        korrigiereAbschlussdatum(benutzerId, bibliothekseintrag);
         challengeService.pruefeAbschluesse(benutzerId);
         belohnungService.pruefeLeseserie(benutzerId);
         return gespeichert;
@@ -99,7 +105,8 @@ public class TagebuchService {
         Tagebucheintrag eintrag = findeEigenenEintrag(eintragId, benutzerId);
 
         pruefeEingaben(buch, datum, notiz, geleseneSeiten);
-        buch = pruefeBuchzugriff(benutzer, buch);
+        Bibliothekseintrag bibliothekseintrag = ladeBibliothekseintrag(benutzer, buch.getId());
+        buch = bibliothekseintrag.getBuch();
         pruefeSeitenlimit(benutzerId, buch, geleseneSeiten, eintrag);
 
         eintrag.setBuch(buch);
@@ -108,6 +115,7 @@ public class TagebuchService {
         eintrag.setGeleseneSeiten(geleseneSeiten);
 
         Tagebucheintrag gespeichert = repository.saveAndFlush(eintrag);
+        korrigiereAbschlussdatum(benutzerId, bibliothekseintrag);
         challengeService.pruefeAbschluesse(benutzerId);
         belohnungService.pruefeLeseserie(benutzerId);
         return gespeichert;
@@ -160,6 +168,9 @@ public class TagebuchService {
                 gespeichert.setBeendetAm(abschlussdatum);
                 repository.flush();
             });
+        } else {
+            // Auch ein bereits als gelesen markiertes Buch kann nachträglich dokumentiert werden.
+            setzeAbschlussdatum(eintrag, ermittleAbschlussdatum(eintraege));
         }
         // Prüft auch dann die Belohnungen, wenn die Bibliothek bereits aktualisiert wurde.
         challengeService.pruefeAbschluesse(benutzerId);
@@ -219,10 +230,33 @@ public class TagebuchService {
         return benutzer;
     }
 
-    // Prüft die Zugehörigkeit des Buches zur Bibliothek.
-    private Buch pruefeBuchzugriff(User benutzer, Buch buch) {
-        // Verwendet die aktuelle Buchlänge aus der eigenen Bibliothek.
-        return ladeBibliothekseintrag(benutzer, buch.getId()).getBuch();
+    // Korrigiert ein bereits gelesenes Buch nach vollständiger nachträglicher Dokumentation.
+    // Teilweise dokumentierte Bücher behalten das von der Bibliothek gesetzte Abschlussdatum.
+    private void korrigiereAbschlussdatum(Long benutzerId, Bibliothekseintrag eintrag) {
+        Integer buchseiten = eintrag.getBuch().getSeitenzahl();
+        if (eintrag.getLesestatus() != Lesestatus.GELESEN || buchseiten == null || buchseiten <= 0) return;
+        List<Object[]> daten = repository.findeAbschlussdaten(benutzerId, eintrag.getBuch().getId(), LocalDate.now());
+        if (daten.isEmpty()) return;
+        Object[] zeile = daten.get(0);
+        LocalDate datum = waehleAbschlussdatum(eintrag.getBeendetAm(), buchseiten,
+                ((Number) zeile[0]).longValue(), (LocalDate) zeile[1]);
+        setzeAbschlussdatum(eintrag, datum);
+    }
+
+    // Verwendet nur bei vollständig dokumentierter Buchlänge den letzten positiven Lesetag.
+    private static LocalDate waehleAbschlussdatum(LocalDate bibliotheksdatum, Integer buchseiten,
+                                                  long dokumentierteSeiten, LocalDate letzterLesetag) {
+        if (buchseiten != null && buchseiten > 0 && dokumentierteSeiten == buchseiten
+                && letzterLesetag != null) return letzterLesetag;
+        return bibliotheksdatum;
+    }
+
+    // Speichert das korrigierte Datum vor der nächsten Challenge-Prüfung.
+    private void setzeAbschlussdatum(Bibliothekseintrag eintrag, LocalDate datum) {
+        if (datum != null && !Objects.equals(eintrag.getBeendetAm(), datum)) {
+            eintrag.setBeendetAm(datum);
+            repository.flush();
+        }
     }
 
     // Lädt einen Eintrag und prüft seinen Eigentümer.
@@ -369,21 +403,34 @@ public class TagebuchService {
 
     // Enthält alle Daten der Buchdetailansicht einschließlich der eigenen Einträge.
     public record Buchdetails(Buch buch, String autoren, int geleseneSeiten, int heuteGelesen,
-                              boolean bereitsGelesen, List<Tagebucheintrag> eintraege) {}
+                              boolean bereitsGelesen, List<Tagebucheintrag> eintraege,
+                              boolean inBibliothek) {
+        public Buchdetails(Buch buch, String autoren, int geleseneSeiten, int heuteGelesen,
+                           boolean bereitsGelesen, List<Tagebucheintrag> eintraege) {
+            this(buch, autoren, geleseneSeiten, heuteGelesen, bereitsGelesen, eintraege, true);
+        }
+    }
 
     // Lädt Buchdetails und berechnet die Kennzahlen aus den ohnehin benötigten Einträgen.
     @Transactional(readOnly = true)
     public Buchdetails ladeBuchdetails(Long benutzerId, Long buchId) {
         User benutzer = pruefeBenutzer(benutzerId);
-        Bibliothekseintrag bibliothekseintrag = ladeBibliothekseintrag(benutzer, buchId);
-        Buch buch = bibliothekseintrag.getBuch();
+        pruefeBuchId(buchId);
+        Bibliothekseintrag bibliothekseintrag = repository.findeEigenenBibliothekseintrag(benutzer.getId(), buchId)
+                .orElse(null);
         List<Tagebucheintrag> eintraege = repository.findByBenutzerIdAndBuch_IdOrderByDatumDesc(benutzerId, buchId);
+        // Eigene historische Notizen bleiben nach dem Entfernen aus der Bibliothek lesbar.
+        if (bibliothekseintrag == null && eintraege.isEmpty()) {
+            throw new AccessDeniedException("Dieses Buch gehört nicht zu deiner Bibliothek oder deinem Lesetagebuch.");
+        }
+        Buch buch = bibliothekseintrag != null ? bibliothekseintrag.getBuch() : eintraege.get(0).getBuch();
         LocalDate heute = LocalDate.now();
         int gesamt = Math.toIntExact(summiereSeiten(eintraege));
         int tagesseiten = Math.toIntExact(summiereSeiten(eintraege.stream()
                 .filter(e -> heute.equals(e.getDatum())).toList()));
         return new Buchdetails(buch, formatiereAutoren(buch), gesamt, tagesseiten,
-                bibliothekseintrag.getLesestatus() == Lesestatus.GELESEN, List.copyOf(eintraege));
+                bibliothekseintrag != null && bibliothekseintrag.getLesestatus() == Lesestatus.GELESEN,
+                List.copyOf(eintraege), bibliothekseintrag != null);
     }
 
     // Ermittelt die positiven Tagessummen für die persönliche Lesestatistik.
@@ -401,7 +448,11 @@ public class TagebuchService {
     }
 
     // Enthält die für den Kalender benötigten Daten eines abgeschlossenen Buches.
-    public record GelesenesBuch(LocalDate datum, String titel, String coverUrl) {}
+    public record GelesenesBuch(LocalDate datum, String titel, String coverUrl, Long buchId) {
+        public GelesenesBuch(LocalDate datum, String titel, String coverUrl) {
+            this(datum, titel, coverUrl, null);
+        }
+    }
 
     // Lädt die abgeschlossenen Bücher des angemeldeten Benutzers für einen Zeitraum.
     @Transactional(readOnly = true)
@@ -413,17 +464,27 @@ public class TagebuchService {
         LocalDate heute = LocalDate.now();
         if (start.isAfter(heute)) return List.of();
         LocalDate letztesDatum = ende.isAfter(heute) ? heute : ende;
-        return repository.findeGeleseneBuecherImZeitraum(benutzerId, Lesestatus.GELESEN, start, letztesDatum)
-                .stream().map(this::erstelleGelesenesBuch)
-                .toList();
+        // Auch alte Bibliotheksdaten werden für die Anzeige anhand vollständiger Einträge korrigiert.
+        // Die Anzeige ist schreibgeschützt und ändert keine bestehenden Bibliotheksdaten.
+        Map<Long, GelesenesBuch> proBuch = new LinkedHashMap<>();
+        for (Object[] zeile : repository.findeGeleseneBuecherImZeitraum(
+                benutzerId, Lesestatus.GELESEN, start, letztesDatum, heute)) {
+            LocalDate datum = waehleAbschlussdatum((LocalDate) zeile[0], (Integer) zeile[4],
+                    ((Number) zeile[5]).longValue(), (LocalDate) zeile[6]);
+            if (datum == null || datum.isBefore(start) || datum.isAfter(letztesDatum)) continue;
+            GelesenesBuch buch = erstelleGelesenesBuch(zeile, datum);
+            proBuch.merge(buch.buchId(), buch, (a, b) -> a.datum().isBefore(b.datum()) ? a : b);
+        }
+        return proBuch.values().stream().sorted(Comparator.comparing(GelesenesBuch::datum)
+                .thenComparing(GelesenesBuch::titel).thenComparing(GelesenesBuch::buchId)).toList();
     }
 
     // Verwendet die vorhandene Cover-Logik des Katalogs ohne weitere Datenbankabfrage.
-    private GelesenesBuch erstelleGelesenesBuch(Object[] zeile) {
+    private GelesenesBuch erstelleGelesenesBuch(Object[] zeile, LocalDate datum) {
         Buch buch = new Buch();
         buch.setIsbn((String) zeile[2]);
         String titel = zeile[1] instanceof String name && !name.isBlank() ? name : "Unbekannter Titel";
-        return new GelesenesBuch((LocalDate) zeile[0], titel, buch.getCoverUrl());
+        return new GelesenesBuch(datum, titel, buch.getCoverUrl(), (Long) zeile[3]);
     }
 
     // Prüft den Lesestatus eines eigenen Buches.
@@ -446,6 +507,89 @@ public class TagebuchService {
     // Prüft, ob die gesamte Buchlänge gelesen wurde.
     public boolean istVollstaendigGelesen(int gelesen, Integer gesamt) {
         return gesamt != null && gesamt > 0 && gelesen == gesamt;
+    }
+
+    // Enthält die je Buch und Tag dokumentierten Seiten für den Lesekalender.
+    public record KalenderBuch(LocalDate datum, Long buchId, String titel, String coverUrl, long seiten) {}
+
+    // Enthält die Daten einer abgeschlossenen Lektüre für das Bücherarchiv.
+    public record ArchivBuch(Long buchId, String titel, String coverUrl, Integer seitenzahl,
+                             LocalDate beendetAm, LocalDate begonnenAm, String autoren,
+                             long eintraege, long notizen) {
+        public ArchivBuch(Long buchId, String titel, String coverUrl, Integer seitenzahl, LocalDate beendetAm) {
+            this(buchId, titel, coverUrl, seitenzahl, beendetAm, null, "", 0, 0);
+        }
+    }
+
+    // Enthält ausschließlich eine Seite des Archivs und die Angaben zur Seitennavigation.
+    public record ArchivSeite(List<ArchivBuch> buecher, int seite, int seitenanzahl, long gesamt) {}
+
+    // Lädt die Kalenderdaten mit einer Gruppenabfrage für den ausgewählten Zeitraum.
+    @Transactional(readOnly = true)
+    public List<KalenderBuch> findeKalenderBuecher(Long benutzerId, LocalDate start, LocalDate ende) {
+        pruefeBenutzer(benutzerId);
+        if (start == null || ende == null || ende.isBefore(start)
+                || ende.isAfter(start.plusYears(1).minusDays(1))) {
+            throw new IllegalArgumentException("Bitte einen gültigen Kalenderzeitraum angeben.");
+        }
+        LocalDate heute = LocalDate.now();
+        if (start.isAfter(heute)) return List.of();
+        LocalDate bis = ende.isAfter(heute) ? heute : ende;
+        return repository.findeKalenderBuchseiten(benutzerId, start, bis).stream()
+                .map(zeile -> new KalenderBuch((LocalDate) zeile[0], (Long) zeile[1],
+                        kalenderTitel(zeile[2]), kalenderCover(zeile[3]), ((Number) zeile[4]).longValue()))
+                .toList();
+    }
+
+    // Lädt höchstens acht gelesene Bücher je Archivseite aus der Datenbank.
+    @Transactional(readOnly = true)
+    public ArchivSeite ladeArchivseite(Long benutzerId, int seite) {
+        return ladeArchivseite(benutzerId, seite, "", "neu");
+    }
+
+    // Lädt die gefilterte Archivseite mit Autorennamen und eigenen Eintragszahlen.
+    @Transactional(readOnly = true)
+    public ArchivSeite ladeArchivseite(Long benutzerId, int seite, String suche, String sortierung) {
+        pruefeBenutzer(benutzerId);
+        if (seite < 0) throw new IllegalArgumentException("Ungültige Archivseite.");
+        String suchtext = suche == null ? "" : suche.strip();
+        String sort = "alt".equals(sortierung) || "titel".equals(sortierung) ? sortierung : "neu";
+        var ergebnis = repository.findeGefilterteArchivseite(benutzerId, Lesestatus.GELESEN, suchtext, sort, PageRequest.of(seite, 8));
+        // Berücksichtigt zwischenzeitlich entfernte Bücher auf der letzten Seite.
+        if (seite > 0 && seite >= ergebnis.getTotalPages()) {
+            seite = Math.max(0, ergebnis.getTotalPages() - 1);
+            ergebnis = repository.findeGefilterteArchivseite(benutzerId, Lesestatus.GELESEN, suchtext, sort, PageRequest.of(seite, 8));
+        }
+        List<Long> ids = ergebnis.getContent().stream().map(zeile -> (Long) zeile[0]).toList();
+        Map<Long, long[]> zahlen = new HashMap<>();
+        Map<Long, String> autoren = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (Object[] zeile : repository.findeArchivEintragszahlen(benutzerId, ids)) {
+                zahlen.put((Long) zeile[0], new long[]{((Number) zeile[1]).longValue(), ((Number) zeile[2]).longValue()});
+            }
+            for (Object[] zeile : repository.findeArchivAutoren(benutzerId, ids)) {
+                autoren.merge((Long) zeile[0], (String) zeile[1], (a, b) -> a + ", " + b);
+            }
+        }
+        List<ArchivBuch> buecher = ergebnis.getContent().stream().map(zeile -> {
+            Long id = (Long) zeile[0];
+            long[] anzahl = zahlen.getOrDefault(id, new long[]{0, 0});
+            return new ArchivBuch(id, kalenderTitel(zeile[1]), kalenderCover(zeile[2]), (Integer) zeile[3],
+                    (LocalDate) zeile[4], (LocalDate) zeile[5], autoren.getOrDefault(id, ""), anzahl[0], anzahl[1]);
+        }).toList();
+        return new ArchivSeite(buecher, seite, ergebnis.getTotalPages(), ergebnis.getTotalElements());
+    }
+
+    // Verwendet die bestehende ISBN-basierte Cover-Funktion des Katalogs.
+    private String kalenderCover(Object isbn) {
+        Buch buch = new Buch();
+        buch.setIsbn((String) isbn);
+        return buch.getCoverUrl();
+    }
+
+    // Liefert einen lesbaren Titel auch für unvollständige Katalogdaten.
+    private String kalenderTitel(Object titel) {
+        return titel instanceof String name && !name.isBlank() ? name : "Ohne Titel";
     }
 
 }
