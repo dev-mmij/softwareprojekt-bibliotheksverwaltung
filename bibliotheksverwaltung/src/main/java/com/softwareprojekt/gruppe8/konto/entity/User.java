@@ -50,6 +50,20 @@ public class User extends AbstractEntity {
     )
     private Set<Genre> lieblingsgenres = new HashSet<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "autor_verifizierung_status", nullable = false)
+    private AutorVerifizierungStatus autorVerifizierungStatus = AutorVerifizierungStatus.NONE;
+
+    @Column(name = "autor_antrag_name")
+    private String autorAntragName;
+
+    @Column(name = "autor_antrag_begruendung", length = 1000)
+    private String autorAntragBegruendung;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "autor_id")
+    private Autor autor;
+
     public String getUsername() {
         return username;
     }
@@ -110,6 +124,38 @@ public class User extends AbstractEntity {
 
     public Set<Genre> getLieblingsgenres() {
         return lieblingsgenres;
+    }
+
+    public AutorVerifizierungStatus getAutorVerifizierungStatus() {
+        return autorVerifizierungStatus == null ? AutorVerifizierungStatus.NONE : autorVerifizierungStatus;
+    }
+
+    public void setAutorVerifizierungStatus(AutorVerifizierungStatus autorVerifizierungStatus) {
+        this.autorVerifizierungStatus = autorVerifizierungStatus;
+    }
+
+    public String getAutorAntragName() {
+        return autorAntragName;
+    }
+
+    public void setAutorAntragName(String autorAntragName) {
+        this.autorAntragName = autorAntragName;
+    }
+
+    public String getAutorAntragBegruendung() {
+        return autorAntragBegruendung;
+    }
+
+    public void setAutorAntragBegruendung(String autorAntragBegruendung) {
+        this.autorAntragBegruendung = autorAntragBegruendung;
+    }
+
+    public Autor getAutor() {
+        return autor;
+    }
+
+    public void setAutor(Autor autor) {
+        this.autor = autor;
     }
 }
 

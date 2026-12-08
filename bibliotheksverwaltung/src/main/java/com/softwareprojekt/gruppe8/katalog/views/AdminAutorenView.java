@@ -1,0 +1,100 @@
+package com.softwareprojekt.gruppe8.katalog.views;
+
+import com.softwareprojekt.gruppe8.common.views.MainLayout;
+import com.softwareprojekt.gruppe8.katalog.service.AutorVerifizierungService;
+import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.dependency.StyleSheet;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.router.Menu;
+import com.vaadin.flow.router.PageTitle;
+import com.vaadin.flow.router.Route;
+import jakarta.annotation.security.RolesAllowed;
+
+import java.util.List;
+
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
+
+@Route(value = "admin/autoren", layout = MainLayout.class) 
+@PageTitle("Autoren-Verifizierung")
+@Menu(order = 904, icon = LineAwesomeIconUrl.USER_CHECK_SOLID)
+@StyleSheet("./styles/katalog/admin-autoren.css")
+@RolesAllowed("ADMIN") 
+public class AdminAutorenView extends Div {
+
+    private final AutorVerifizierungService verifizierungService;
+    private final Grid<User> grid = new Grid<>(User.class, false);
+    private final Paragraph emptyHint = new Paragraph("Aktuell liegen keine offenen Verifizierungsanträge vor.");
+
+    public AdminAutorenView(AutorVerifizierungService verifizierungService) {
+        this.verifizierungService = verifizierungService;
+
+        addClassName("admin-autoren-view");
+
+        Div container = new Div();
+        container.addClassName("admin-autoren-container");
+
+        H1 title = new H1("Autoren-Verifizierungen");
+        title.addClassName("admin-autoren-title");
+
+        Paragraph subtitle = new Paragraph("Prüfe eingehende Anträge und schalte Nutzerinnen und Nutzer als verifizierte Autoren frei.");
+        subtitle.addClassName("admin-autoren-subtitle");
+
+        Div headerBlock = new Div(title, subtitle);
+
+        Div card = new Div();
+        card.addClassName("admin-autoren-card");
+
+        configureGrid();
+        card.add(emptyHint, grid);
+
+        container.add(headerBlock, card);
+        add(container);
+
+        refreshGrid();
+    }
+
+    private void configureGrid() {
+        grid.addColumn(User::getUsername).setHeader("Benutzername").setAutoWidth(true);
+        grid.addColumn(u -> u.getEmail() != null ? u.getEmail() : "-").setHeader("E-Mail").setAutoWidth(true);
+        grid.addColumn(User::getAutorAntragName).setHeader("Beantragter Autorenname").setAutoWidth(true);
+        grid.addColumn(u -> u.getAutorAntragBegruendung() != null && !u.getAutorAntragBegruendung().isBlank()
+                ? u.getAutorAntragBegruendung() : "-").setHeader("Begründung / Nachweis").setFlexGrow(1);
+
+        grid.addComponentColumn(user -> {
+            Button freigebenBtn = new Button("Freigeben", e -> {
+                verifizierungService.antragFreigeben(user.getId());
+                Notification.show(user.getAutorAntragName() + " wurde als Autor/in freigeschaltet.",
+                                3000, Notification.Position.TOP_CENTER)
+                        .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                refreshGrid();
+            });
+            freigebenBtn.addClassName("admin-approve-btn");
+
+            Button ablehnenBtn = new Button("Ablehnen", e -> {
+                verifizierungService.antragAblehnen(user.getId());
+                Notification.show("Antrag von " + user.getUsername() + " wurde abgelehnt.",
+                                3000, Notification.Position.TOP_CENTER)
+                        .addThemeVariants(NotificationVariant.LUMO_CONTRAST);
+                refreshGrid();
+            });
+            ablehnenBtn.addClassName("admin-reject-btn");
+
+            return new HorizontalLayout(freigebenBtn, ablehnenBtn);
+        }).setHeader("Aktion").setAutoWidth(true);
+    }
+
+    private void refreshGrid() {
+        List<User> antraege = verifizierungService.findOffeneAntraege();
+        boolean hatAntraege = !antraege.isEmpty();
+        emptyHint.setVisible(!hatAntraege);
+        grid.setVisible(hatAntraege);
+        grid.setItems(antraege);
+    }
+}

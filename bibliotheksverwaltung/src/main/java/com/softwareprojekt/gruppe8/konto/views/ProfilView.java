@@ -4,6 +4,9 @@ import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
+import com.softwareprojekt.gruppe8.katalog.service.AutorVerifizierungService;
+import com.softwareprojekt.gruppe8.katalog.views.components.AutorAntragCard;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -36,6 +39,7 @@ import java.util.Base64;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
 @Menu(title = "Mein Profil", order = 500, icon = LineAwesomeIconUrl.USER_SOLID)
+@StyleSheet("./styles/katalog/admin-autoren.css")
 @PermitAll
 public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
@@ -46,6 +50,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     private final String rahmen = "var(--readly-rahmen)";
 
     private final UserService userService;
+    private final AutorVerifizierungService autorVerifizierungService;
 
     private User aktuellerUser;
     private Profil aktuellesProfil;
@@ -65,8 +70,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     private boolean profilMeldungWirdAngezeigt;
     private Notification profilMeldung;
 
-    public ProfilView(UserService userService) {
+    public ProfilView(UserService userService,
+                        AutorVerifizierungService autorVerifizierungService) {
         this.userService = userService;
+        this.autorVerifizierungService = autorVerifizierungService;
 
         setWidthFull();
         setPadding(true);
@@ -104,8 +111,21 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     }
 
     private Component erstelleProfilbereich() {
-        HorizontalLayout bereich = new HorizontalLayout(
+        AutorAntragCard autorAntragCard = new AutorAntragCard(autorVerifizierungService);
+        autorAntragCard.setWidthFull();
+        autorAntragCard.getStyle().set("box-sizing", "border-box");
+
+        VerticalLayout linkeSpalte = new VerticalLayout(
                 erstellePersoenlicheAngaben(),
+                autorAntragCard
+        );
+        linkeSpalte.setPadding(false);
+        linkeSpalte.setSpacing(true);
+        linkeSpalte.setWidthFull();
+        linkeSpalte.setMaxWidth("680px");
+
+        HorizontalLayout bereich = new HorizontalLayout(
+                linkeSpalte,
                 erstelleProfilkarte()
         );
 

@@ -1,11 +1,13 @@
 package com.softwareprojekt.gruppe8.konto.repository;
 
+import com.softwareprojekt.gruppe8.konto.entity.AutorVerifizierungStatus;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.Optional;
+import java.util.List;
 
 public interface UserRepository
         extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
@@ -20,4 +22,6 @@ public interface UserRepository
     Optional<User> findByEmailIgnoreCase(String email);
 
     Optional<User> findByUsernameIgnoreCase(String username);
+
+    List<User> findByAutorVerifizierungStatus(AutorVerifizierungStatus status);
 }
