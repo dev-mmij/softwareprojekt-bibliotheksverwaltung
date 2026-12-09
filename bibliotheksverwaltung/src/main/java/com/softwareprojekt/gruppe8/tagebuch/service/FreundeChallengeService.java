@@ -61,8 +61,18 @@ public class FreundeChallengeService {
 
     private List<Freund> freundeVon(User user) {
         return freundschaften.findeFreunde(user).stream().map(f -> Objects.equals(f.getNutzer1().getId(), user.getId())
-                        ? f.getNutzer2() : f.getNutzer1()).map(f -> new Freund(f.getId(), f.getUsername()))
+                        ? f.getNutzer2() : f.getNutzer1())
+                .map(f -> new Freund(f.getId(), profilAnzeigename(f)))
                 .distinct().sorted(Comparator.comparing(Freund::name, String.CASE_INSENSITIVE_ORDER)).toList();
+    }
+
+    private String profilAnzeigename(User user) {
+        if (user.getProfil() == null
+                || user.getProfil().getAnzeigename() == null
+                || user.getProfil().getAnzeigename().isBlank()) {
+            return "Nutzer";
+        }
+        return user.getProfil().getAnzeigename();
     }
 
     // Beschränkt die Suche im bestehenden Katalog auf 30 Treffer.
@@ -127,7 +137,7 @@ public class FreundeChallengeService {
         FreundeChallenge c = t.getChallenge();
         Fortschritt eigener = null;
         if (mitFortschritt && t.getStatus() == FreundeTeilnahmeStatus.ANGENOMMEN) {
-            eigener = berechneFortschritte(c, List.of(t), Map.of(user.getId(), user.getUsername()), heute)
+            eigener = berechneFortschritte(c, List.of(t), Map.of(user.getId(), profilAnzeigename(user)), heute)
                     .get(0);
         }
         return new Anzeige(c.getId(), c.getTitel(), c.getBeschreibung(), c.getTyp(), c.getBuchTitel(), c.getZielwert(),
@@ -187,7 +197,7 @@ public class FreundeChallengeService {
         List<FreundeChallengeTeilnahme> mitglieder = teilnahmen.findByChallenge_IdAndStatus(challengeId, FreundeTeilnahmeStatus.ANGENOMMEN);
         List<Long> ids = mitglieder.stream().map(FreundeChallengeTeilnahme::getBenutzerId).toList();
         if (ids.isEmpty()) return List.of();
-        Map<Long, String> namen = benutzer.findAllById(ids).stream().collect(Collectors.toMap(User::getId, User::getUsername));
+        Map<Long, String> namen = benutzer.findAllById(ids).stream().collect(Collectors.toMap(User::getId, this::profilAnzeigename));
         return berechneFortschritte(c, mitglieder, namen, LocalDate.now());
     }
 
