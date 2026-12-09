@@ -16,6 +16,12 @@ public class Autor {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "biografie", length = 2000)
+    private String biografie;
+
+    @Column(name = "website")
+    private String website;
+
     @ManyToMany(mappedBy = "autoren", fetch = FetchType.LAZY)
     private Set<Buch> buecher = new HashSet<>();
 
@@ -32,6 +38,22 @@ public class Autor {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getBiografie() {
+        return biografie;
+    }
+
+    public void setBiografie(String biografie) {
+        this.biografie = biografie;
+    }
+
+    public String getWebsite() {
+        return website;
+    }
+
+    public void setWebsite(String website) {
+        this.website = website;
     }
 
     public Set<Buch> getBuecher() {

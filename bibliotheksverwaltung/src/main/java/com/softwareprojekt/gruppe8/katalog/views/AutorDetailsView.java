@@ -4,6 +4,8 @@ import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.service.AutorFollowService;
+import com.softwareprojekt.gruppe8.katalog.service.AutorProfilService;
+import com.softwareprojekt.gruppe8.katalog.views.components.AutorBearbeitenDialog;
 import com.softwareprojekt.gruppe8.katalog.views.components.AutorBuecherGrid;
 import com.softwareprojekt.gruppe8.katalog.views.components.AutorHeaderCard;
 import com.vaadin.flow.component.dependency.StyleSheet;
@@ -30,11 +32,14 @@ import java.util.Optional;
 public class AutorDetailsView extends Div implements HasUrlParameter<Long>, BeforeEnterObserver {
 
     private final AutorFollowService autorFollowService;
+    private final AutorProfilService autorProfilService;
     private final Div container = new Div();
     private Long autorId;
 
-    public AutorDetailsView(AutorFollowService autorFollowService) {
+    public AutorDetailsView(AutorFollowService autorFollowService,
+                            AutorProfilService autorProfilService) {
         this.autorFollowService = autorFollowService;
+        this.autorProfilService = autorProfilService;
 
         addClassName("autor-details-view");
         container.addClassName("autor-details-container");
@@ -48,6 +53,10 @@ public class AutorDetailsView extends Div implements HasUrlParameter<Long>, Befo
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
+        renderPage();
+    }
+
+    private void renderPage() {
         container.removeAll();
 
         Optional<Autor> autorOpt = autorFollowService.findAutorById(autorId);
@@ -62,6 +71,7 @@ public class AutorDetailsView extends Div implements HasUrlParameter<Long>, Befo
         List<Buch> buecher = autorFollowService.findBuecherVonAutor(autor.getId());
         long followerCount = autorFollowService.getFollowerCount(autor.getId());
         boolean following = autorFollowService.isFollowing(autor.getId());
+        boolean istEigeneSeite = autorProfilService.istEigeneAutorSeite(autor.getId());
 
         AutorHeaderCard[] headerHolder = new AutorHeaderCard[1];
         headerHolder[0] = new AutorHeaderCard(
@@ -69,12 +79,28 @@ public class AutorDetailsView extends Div implements HasUrlParameter<Long>, Befo
                 buecher.size(),
                 followerCount,
                 following,
-                () -> handleToggleFollow(autor, headerHolder[0])
+                istEigeneSeite,
+                () -> handleToggleFollow(autor, headerHolder[0]),
+                () -> openEditDialog(autor)
         );
 
         AutorBuecherGrid buecherGrid = new AutorBuecherGrid(autor.getName(), buecher);
-
         container.add(headerHolder[0], buecherGrid);
+    }
+
+    private void openEditDialog(Autor autor) {
+        AutorBearbeitenDialog dialog = new AutorBearbeitenDialog(autor, (name, bio, website) -> {
+            try {
+                autorProfilService.aktualisiereAutorProfil(autor.getId(), name, bio, website);
+                Notification.show("Autorenseite wurde aktualisiert.", 3000, Notification.Position.TOP_CENTER)
+                        .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                renderPage();
+            } catch (Exception ex) {
+                Notification.show(ex.getMessage(), 3500, Notification.Position.TOP_CENTER)
+                        .addThemeVariants(NotificationVariant.LUMO_ERROR);
+            }
+        });
+        dialog.open();
     }
 
     private void handleToggleFollow(Autor autor, AutorHeaderCard headerCard) {
