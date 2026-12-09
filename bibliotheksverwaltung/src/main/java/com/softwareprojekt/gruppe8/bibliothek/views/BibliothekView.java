@@ -14,6 +14,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.CheckboxGroup;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
@@ -31,9 +32,11 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -150,6 +153,20 @@ public class BibliothekView extends VerticalLayout {
         statusAuswahl.setEmptySelectionAllowed(true);
         statusAuswahl.setEmptySelectionCaption("Ohne Status");
         statusAuswahl.setWidthFull();
+        // nur bei "Gelesen" sichtbar (auch in der Vergangenheit möglich)
+        DatePicker gelesenAm = new DatePicker("Gelesen am");
+        gelesenAm.setLocale(Locale.GERMANY);
+        gelesenAm.setMax(LocalDate.now());
+        gelesenAm.setWidthFull();
+        gelesenAm.setVisible(false);
+
+        statusAuswahl.addValueChangeListener(event -> {
+            boolean gelesen = event.getValue() == Lesestatus.GELESEN;
+            gelesenAm.setVisible(gelesen);
+            if (gelesen && gelesenAm.isEmpty()) {
+                gelesenAm.setValue(LocalDate.now());
+            }
+        });
 
         // Formular-Objekt und Binder, wie beim Regal-Dialog
         Bibliothekseintrag formular = new Bibliothekseintrag();
@@ -159,9 +176,13 @@ public class BibliothekView extends VerticalLayout {
                 .bind(Bibliothekseintrag::getBuch, Bibliothekseintrag::setBuch);
         binder.forField(statusAuswahl)
                 .bind(Bibliothekseintrag::getLesestatus, Bibliothekseintrag::setLesestatus);
+        binder.forField(gelesenAm)
+                .withValidator(datum -> datum == null || !datum.isAfter(LocalDate.now()),
+                        "Das Datum darf nicht in der Zukunft liegen.")
+                .bind(Bibliothekseintrag::getBeendetAm, Bibliothekseintrag::setBeendetAm);
         binder.setBean(formular);
 
-        VerticalLayout inhalt = new VerticalLayout(buchAuswahl, statusAuswahl);
+        VerticalLayout inhalt = new VerticalLayout(buchAuswahl, statusAuswahl, gelesenAm);
         inhalt.setPadding(false);
         dialog.add(inhalt);
 
@@ -174,7 +195,7 @@ public class BibliothekView extends VerticalLayout {
             Buch buch = formular.getBuch();
             authenticatedUser.get().ifPresent(user -> {
                 try {
-                    bibliothekService.buchHinzufuegen(user, buch, formular.getLesestatus());
+                    bibliothekService.buchHinzufuegen(user, buch, formular.getLesestatus(), formular.getBeendetAm());
                     Notification erfolg = Notification.show(
                             "„" + buch.getTitel() + "“ wurde hinzugefügt.", 3000, Notification.Position.BOTTOM_START);
                     erfolg.addThemeVariants(NotificationVariant.LUMO_SUCCESS);
