@@ -2,7 +2,8 @@ package com.softwareprojekt.gruppe8.empfehlung.entity;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Testet, dass ein Parameter mit seinem Standardwert angelegt wird und nur gültige Werte annimmt.

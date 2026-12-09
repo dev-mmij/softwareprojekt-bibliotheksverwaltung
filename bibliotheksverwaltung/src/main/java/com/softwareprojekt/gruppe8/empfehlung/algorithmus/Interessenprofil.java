@@ -3,7 +3,11 @@ package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
-import java.util.*;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Beschreibt anhand von Gewichten für Genres und Autoren, wie stark ein Benutzer diese bevorzugt.

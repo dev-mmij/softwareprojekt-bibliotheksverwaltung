@@ -2,7 +2,12 @@ package com.softwareprojekt.gruppe8.empfehlung.service;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
-import com.softwareprojekt.gruppe8.empfehlung.algorithmus.*;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.AlgorithmusInput;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.BuchInfo;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Empfehlungsalgorithmus;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Verlauf;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.VerlaufEintrag;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Vorschlag;
 import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Empfehlung;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
@@ -19,7 +24,13 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Random;
+import java.util.Set;
 
 /**
  * Verbindet den Empfehlungsalgorithmus mit Datenbank und Oberfläche. Der Service lädt die benötigten Daten,

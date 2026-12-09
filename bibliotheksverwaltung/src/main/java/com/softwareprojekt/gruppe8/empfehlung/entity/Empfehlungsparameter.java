@@ -1,6 +1,10 @@
 package com.softwareprojekt.gruppe8.empfehlung.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
 
 /**
  * Einstellbarer Wert des Empfehlungsalgorithmus, den Admins ändern können, um das Verhalten der

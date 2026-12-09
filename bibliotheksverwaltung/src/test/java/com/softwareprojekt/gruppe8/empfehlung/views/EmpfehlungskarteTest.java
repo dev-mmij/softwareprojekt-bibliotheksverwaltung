@@ -3,7 +3,7 @@ package com.softwareprojekt.gruppe8.empfehlung.views;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Testet, wie sich das Feedback einer Empfehlungskarte nach einem Klick auf einen Daumen ändert.

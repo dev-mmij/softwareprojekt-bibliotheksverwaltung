@@ -4,7 +4,8 @@ import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Begruendung;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Begruendungsart;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Testet, dass für jede Begründungsart ein Text formuliert wird und der Bezug darin vorkommt.

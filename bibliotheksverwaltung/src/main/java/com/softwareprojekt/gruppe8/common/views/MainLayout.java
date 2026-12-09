@@ -290,7 +290,7 @@ public class MainLayout extends AppLayout {
      * @param ueberschrift Überschrift des Bereichs
      * @return Navigationsbereich
      */
-    private SideNav erstelleNavigationsbereich (String ueberschrift) {
+    private SideNav erstelleNavigationsbereich(String ueberschrift) {
         SideNav sideNav = new SideNav(ueberschrift);
         sideNav.addClassName("seiten-navigation");
         return sideNav;
