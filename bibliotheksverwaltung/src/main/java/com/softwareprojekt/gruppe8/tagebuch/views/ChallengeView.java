@@ -13,13 +13,13 @@ import com.softwareprojekt.gruppe8.tagebuch.service.BelohnungService;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;
 import com.softwareprojekt.gruppe8.tagebuch.service.FreundeChallengeService;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeHinweisService;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.notification.Notification;
 import com.softwareprojekt.gruppe8.tagebuch.domain.TeilnahmeStatus;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -43,6 +43,12 @@ import java.util.Objects;
 @Route(value = "challenges", layout = MainLayout.class)
 @Menu(title = "Lesechallenges", order = 220)
 @PermitAll
+@StyleSheet("context://styles/tagebuch/tagebuch-common.css")
+@StyleSheet("context://styles/tagebuch/abzeichen.css")
+@StyleSheet("context://styles/tagebuch/challenge.css")
+@StyleSheet("context://styles/tagebuch/meineerfolge.css")
+@StyleSheet("context://styles/tagebuch/freunde-challenge.css")
+@StyleSheet("context://styles/tagebuch/tagebuch-seitennavigation.css")
 public class ChallengeView extends VerticalLayout implements com.vaadin.flow.router.BeforeEnterObserver {
 
     private static final DateTimeFormatter DATUM_FORMAT =
@@ -83,19 +89,14 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         this.hinweisService = hinweisService;
         this.freundeChallengeView = new FreundeChallengeView(freundeChallengeService, hinweisService, () -> ladeAktivenTab(false));
 
-        VerticalLayout seitenContainer = erstelleSeitenContainer();
+        VerticalLayout seitenContainer = ReadlyUi.erstelleSeitenContainer(this, "challenge");
 
         H1 titel = new H1("Lesechallenges");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", "var(--readly-text)")
-                .set("margin", "0");
+        titel.addClassName("challenge-titel");
 
         Paragraph beschreibung = new Paragraph(
                 "Nimm an Lesechallenges teil und entdecke deine Erfolge.");
-        beschreibung.getStyle()
-                .set("color", "var(--readly-text-sekundaer)")
-                .set("margin", "0");
+        beschreibung.addClassName("challenge-beschreibung");
 
         tabs.setWidthFull();
         tabs.addSelectedChangeListener(event -> {
@@ -116,8 +117,7 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         kopf.setPadding(true);
         kopf.setSpacing(true);
         kopf.setAlignItems(Alignment.START);
-        kopf.getStyle().set("padding-bottom", "0").set("text-align", "left")
-                .set("box-sizing", "border-box");
+        kopf.addClassName("challenge-kopf");
         addComponentAtIndex(0, kopf);
         seitenContainer.add(tabs, inhalt);
     }
@@ -152,18 +152,6 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         ladeAktivenTab();
     }
 
-    // Platziert die Aktualisierung rechts neben der Navigation.
-    static HorizontalLayout erstelleWerkzeugleiste(Tabs navigation, Runnable neuLaden) {
-        Button aktualisieren = new Button("Aktualisieren", event -> neuLaden.run());
-        aktualisieren.getStyle().set("color", "var(--readly-primaer)").set("margin-inline-start", "auto");
-        navigation.setWidth(null);
-        navigation.getStyle().set("min-width", "0").set("max-width", "100%");
-        HorizontalLayout zeile = new HorizontalLayout(navigation, aktualisieren);
-        zeile.setWidthFull();
-        zeile.setAlignItems(Alignment.CENTER);
-        zeile.getStyle().set("flex-wrap", "wrap");
-        return zeile;
-    }
 
     // Lädt die ausgewählte Sammlung der Leseserie- oder Seiten-Abzeichen.
     private void ladeAbzeichen(User benutzer, boolean pruefen) {
@@ -175,16 +163,16 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
             seitenAbzeichenAnzeigen = event.getSelectedTab() == seiten;
             ladeAktivenTab(false);
         });
-        inhalt.add(erstelleWerkzeugleiste(navigation, this::ladeAktivenTab));
+        inhalt.add(ReadlyUi.erstelleWerkzeugleiste(navigation, this::ladeAktivenTab));
         try {
             if (pruefen) belohnungService.pruefeLeseserie(benutzer.getId());
             if (seitenAbzeichenAnzeigen) {
                 zeigeSeitenAbzeichen(belohnungService.berechneSeitenAbzeichen(benutzer.getId()));
             } else {
-                zeigeLeseserieAbzeichen(belohnungService.findeAlleAnzeigen(benutzer.getId()));
+                zeigeLeseserieAbzeichen(belohnungService.berechneLeseserieAbzeichen(benutzer.getId()));
             }
         } catch (RuntimeException exception) {
-            zeigeFehler("Abzeichen konnten nicht geladen werden: " + exception.getMessage());
+            ReadlyUi.zeigeFehler("Abzeichen konnten nicht geladen werden: " + exception.getMessage());
         }
     }
 
@@ -220,9 +208,9 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         }
         if (abschluessePruefen) {
             try {
-                if (challengeService.pruefeAbschluesse(benutzer.getId()) > 0) zeigeErfolg("Challenge abgeschlossen! Belohnung erhalten.");
+                if (challengeService.pruefeAbschluesse(benutzer.getId()) > 0) ReadlyUi.zeigeErfolg("Challenge abgeschlossen! Belohnung erhalten.");
                 letzteAbschlusspruefung = heute;
-            } catch (RuntimeException e) { zeigeFehler(e.getMessage()); }
+            } catch (RuntimeException e) { ReadlyUi.zeigeFehler(e.getMessage()); }
         }
         if (erfolgeTab.isSelected()) {
             inhalt.add(meineErfolgeView);
@@ -269,7 +257,7 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
             challengeSeite = 0;
             ladeAktivenTab();
         });
-        inhalt.add(erstelleWerkzeugleiste(untertabs, this::ladeAktivenTab), liste);
+        inhalt.add(ReadlyUi.erstelleWerkzeugleiste(untertabs, this::ladeAktivenTab), liste);
         ladeChallengeListe(benutzer, liste);
     }
 
@@ -309,7 +297,7 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
                     hinweisService.offiziellGesehen(benutzer.getId(), sichtbare.stream()
                             .map(c -> c.challenge().getId()).toList());
                 } catch (RuntimeException e) {
-                    zeigeFehler("Lesestatus konnte nicht gespeichert werden.");
+                    ReadlyUi.zeigeFehler("Lesestatus konnte nicht gespeichert werden.");
                 }
             }
             if (!anzeigen.isEmpty()) {
@@ -324,7 +312,7 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
                         : "Derzeit sind keine Lesechallenges verfügbar."));
             }
         } catch (RuntimeException exception) {
-            zeigeFehler("Challenges konnten nicht geladen werden: " + exception.getMessage());
+            ReadlyUi.zeigeFehler("Challenges konnten nicht geladen werden: " + exception.getMessage());
         }
     }
 
@@ -335,16 +323,14 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
                                        TeilnahmeStatus status,
                                        ChallengeService.ChallengeFortschritt fortschrittDaten,
                                        BelohnungsAnzeige erhalten) {
-        Div karte = erstelleKarte();
+        Div karte = ReadlyUi.erstelleKarte("challenge-karte", true);
 
         H3 titel = new H3(challenge.getTitel());
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("margin", "0 0 8px 0");
+        titel.addClassName("challenge-kartentitel");
         karte.add(titel);
 
         Span typ = new Span(typBezeichnung(challenge.getTyp()));
-        typ.getStyle().set("color", "var(--readly-text-sekundaer)");
+        typ.addClassName("challenge-typ");
         karte.add(typ);
 
         if (challenge.getBeschreibung() != null && !challenge.getBeschreibung().isBlank()) {
@@ -362,15 +348,16 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
 
         if (challenge.getAbzeichenName() != null && !challenge.getAbzeichenName().isBlank()) {
             HorizontalLayout abzeichen = new HorizontalLayout(
-                    new Span(abzeichenSymbol(challenge.getAbzeichenName())),
+                    AbzeichenDarstellung.symbol(abzeichenSymbol(challenge.getAbzeichenName())),
                     new Span("Abzeichen: " + challenge.getAbzeichenName()));
+            abzeichen.addClassName("challenge-auszeichnung");
             abzeichen.setAlignItems(Alignment.CENTER);
             karte.add(abzeichen);
         }
 
         if (status == TeilnahmeStatus.ABGESCHLOSSEN) {
             Span erfolg = new Span("Erfolgreich abgeschlossen – Belohnung erhalten");
-            erfolg.getStyle().set("color", "var(--lumo-success-text-color)");
+            erfolg.addClassName("challenge-abschluss");
             karte.add(erfolg);
             if (erhalten != null) {
                 karte.add(new Paragraph("Belohnung erhalten am " + erhalten.datum().format(DATUM_FORMAT)
@@ -387,16 +374,15 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
                     : abgelaufen ? "Nicht erfolgreich abgeschlossen – Ziel nicht erreicht"
                     : "Challenge derzeit nicht verfügbar – keine Belohnung";
             Span hinweis = new Span(text);
-            hinweis.getStyle().set("color", abgelaufen || status == TeilnahmeStatus.ABGEBROCHEN
-                    ? "var(--lumo-error-text-color)" : "var(--readly-text-sekundaer)");
+            hinweis.addClassName(abgelaufen || status == TeilnahmeStatus.ABGEBROCHEN
+                    ? "challenge-hinweis-fehler" : "challenge-hinweis");
             karte.add(hinweis);
         } else if (status == TeilnahmeStatus.ABGEBROCHEN) {
             karte.add(new Span("Teilnahme beendet"));
             karte.add(new HorizontalLayout(erstelleTeilnahmeButton(benutzer, challenge, true)));
         } else if (status == TeilnahmeStatus.AKTIV) {
             Span teilnahme = new Span("Du nimmst bereits teil");
-            teilnahme.getStyle().set("font-weight", "600")
-                    .set("color", "var(--readly-primaer)");
+            teilnahme.addClassName("challenge-teilnahme");
             karte.add(teilnahme);
             zeigeFortschritt(karte, benutzer, challenge, fortschrittDaten);
             Button beenden = new Button("Teilnahme beenden", event -> {
@@ -409,9 +395,9 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
                 dialog.addConfirmListener(e -> {
                     try {
                         challengeService.aendereTeilnahmeStatus(pruefeAktuellenBenutzer(benutzer), challenge.getId(), TeilnahmeStatus.ABGEBROCHEN);
-                        zeigeErfolg("Teilnahme erfolgreich beendet.");
+                        ReadlyUi.zeigeErfolg("Teilnahme erfolgreich beendet.");
                         ladeAktivenTab();
-                    } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
+                    } catch (RuntimeException ex) { ReadlyUi.zeigeFehler(ex.getMessage()); }
                 });
                 dialog.open();
             });
@@ -426,21 +412,18 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
     private Button erstelleTeilnahmeButton(User benutzer, Lesechallenge challenge,
                                            boolean erneut) {
         Button button = new Button(erneut ? "Erneut teilnehmen" : "Teilnehmen");
-        button.getStyle()
-                .set("background", "var(--readly-primaer)")
-                .set("color", "white")
-                .set("border-radius", "8px");
+        button.addClassName("challenge-button");
         button.addClickListener(event -> {
             try {
                 ChallengeTeilnahme teilnahme = challengeService.treteChallengeBei(
                         pruefeAktuellenBenutzer(benutzer), challenge.getId());
-                zeigeErfolg(teilnahme.getStatus() == TeilnahmeStatus.ABGESCHLOSSEN
+                ReadlyUi.zeigeErfolg(teilnahme.getStatus() == TeilnahmeStatus.ABGESCHLOSSEN
                         ? "Challenge abgeschlossen! Belohnung erhalten."
                         : erneut ? "Du nimmst wieder an der Challenge teil!"
                         : "Du nimmst jetzt an der Challenge teil!");
                 ladeAktivenTab();
             } catch (RuntimeException exception) {
-                zeigeFehler("Teilnahme fehlgeschlagen: " + exception.getMessage());
+                ReadlyUi.zeigeFehler("Teilnahme fehlgeschlagen: " + exception.getMessage());
             }
         });
         return button;
@@ -479,9 +462,7 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
                         + " Seiten gelesen (" + prozent + " %)", prozent, tageszielErreicht);
                 if (tageszielErreicht) {
                     Span erfolg = new Span("✓ Tagesziel erreicht");
-                    erfolg.getStyle().set("display", "block")
-                            .set("color", "var(--lumo-success-text-color)")
-                            .set("font-weight", "600").set("margin-top", "8px");
+                    erfolg.addClassName("challenge-tagesziel-erreicht");
                     karte.add(erfolg);
                 }
                 return;
@@ -504,15 +485,11 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
     // Zeigt den Lesefortschritt mit Prozentangabe und einem gemeinsamen Fortschrittsbalken.
     private void zeigeFortschrittsbalken(Div karte, String text, int prozent, boolean zielErreicht) {
         Span stand = new Span(text);
-        stand.getStyle().set("display", "block").set("margin-top", "12px");
+        stand.addClassName("challenge-stand");
 
         Div hintergrund = new Div();
         hintergrund.setWidthFull();
-        hintergrund.setHeight("10px");
-        hintergrund.getStyle()
-                .set("background", "var(--readly-rahmen)")
-                .set("border-radius", "8px")
-                .set("overflow", "hidden");
+        hintergrund.addClassName("challenge-hintergrund");
         hintergrund.getElement().setAttribute("role", "progressbar");
         hintergrund.getElement().setAttribute("aria-label", text);
         hintergrund.getElement().setAttribute("aria-valuemin", "0");
@@ -520,10 +497,9 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         hintergrund.getElement().setAttribute("aria-valuenow", Integer.toString(prozent));
 
         Div fortschritt = new Div();
-        fortschritt.setWidth(prozent + "%");
-        fortschritt.setHeight("100%");
-        fortschritt.getStyle().set("background", zielErreicht
-                ? "var(--lumo-success-color)" : "var(--readly-primaer)");
+        fortschritt.getElement().getStyle().set("--tagebuch-fortschritt", prozent + "%");
+        fortschritt.addClassName("challenge-fortschritt");
+        fortschritt.setClassName("challenge-fortschritt-erreicht", zielErreicht);
         hintergrund.add(fortschritt);
         karte.add(stand, hintergrund);
     }
@@ -534,7 +510,7 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
         long minuten = (Duration.between(jetzt, start).toMillis() + 59_999) / 60_000;
         Paragraph countdown = new Paragraph("Challenge beginnt in " + (minuten / 1440)
                 + " T. · " + (minuten % 1440 / 60) + " Std. · " + (minuten % 60) + " Min.");
-        countdown.getStyle().set("color", "var(--readly-text-sekundaer)");
+        countdown.addClassName("challenge-countdown");
         countdown.getElement().executeJs("""
                 const feld = this;
                 const start = Number($0);
@@ -559,27 +535,35 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
     }
 
     // Zeigt erhaltene und noch gesperrte Leseserie-Abzeichen.
-    private void zeigeLeseserieAbzeichen(List<BelohnungsAnzeige> alle) {
-        Div karte = erstelleKarte();
-        karte.add(new H3("Leseserie-Abzeichen"), new Paragraph(alle.stream().filter(BelohnungsAnzeige::leseserie).count() + " von 24 freigeschaltet"));
-        Div raster = new Div();
-        raster.getStyle().set("display", "grid").set("grid-template-columns", "repeat(auto-fill, minmax(min(180px, 100%), 1fr))").set("gap", "16px");
-        for (var stufe : belohnungService.findeStufen()) {
-            var erhalten = alle.stream().filter(b -> b.leseserie() && b.tage() == stufe.tage()).findFirst();
-            Div feld = new Div(new Span(erhalten.isPresent() ? stufe.symbol() : "🔒"), new H3(stufe.name()),
-                    new Span(stufe.tage() + " Tage · +" + stufe.punkte() + " Punkte"),
-                    new Paragraph(erhalten.map(b -> "Freigeschaltet am " + b.datum().format(DATUM_FORMAT)).orElse("Gesperrt")));
-            feld.getStyle().set("border", "1px solid var(--readly-rahmen)").set("border-radius", "12px").set("padding", "12px").set("text-align", "center");
-            raster.add(feld);
+    private void zeigeLeseserieAbzeichen(BelohnungService.LeseserieAbzeichen abzeichen) {
+        Div karte = ReadlyUi.erstelleKarte("challenge-karte", true);
+        var stufen = belohnungService.findeStufen();
+        var serie = abzeichen.serie();
+        karte.add(new H3("Leseserie-Abzeichen"),
+                new Paragraph("Aktuelle Leseserie: " + serie.aktuell() + " Tage"),
+                new Paragraph(abzeichen.erhalten().size() + " von " + stufen.size() + " freigeschaltet"));
+        if (serie.naechste() != null) {
+            var naechste = serie.naechste();
+            karte.add(erstelleAbzeichenFortschritt(naechste.name(), serie.aktuell(), naechste.tage(), "Tage"));
+        } else {
+            karte.add(new Paragraph("Alle Leseserie-Abzeichen freigeschaltet!"));
         }
-        if (raster.getChildren().findAny().isEmpty()) karte.add(new Paragraph("Keine Leseserie-Belohnungen in diesem Zeitraum."));
+        Div raster = new Div();
+        raster.addClassName("challenge-abzeichenraster");
+        for (var stufe : stufen) {
+            var erhalten = abzeichen.erhalten().stream().filter(b -> b.tage() == stufe.tage()).findFirst();
+            raster.add(erstelleSammlungsAbzeichen(stufe.name(), stufe.symbol(),
+                    stufe.tage() + " Tage · +" + stufe.punkte() + " Punkte", erhalten.isPresent(),
+                    erhalten.map(b -> "Freigeschaltet am " + b.datum().format(DATUM_FORMAT)).orElse("Gesperrt"),
+                    "challenge-leseserie-abzeichen"));
+        }
         karte.add(raster);
         inhalt.add(karte);
     }
 
     // Zeigt die aktuell erreichten Meilensteine der insgesamt gelesenen Seiten.
     private void zeigeSeitenAbzeichen(BelohnungService.SeitenAbzeichen abzeichen) {
-        Div karte = erstelleKarte();
+        Div karte = ReadlyUi.erstelleKarte("challenge-karte", true);
         java.text.NumberFormat zahlen = java.text.NumberFormat.getIntegerInstance(Locale.GERMAN);
         karte.add(new H3("Seiten-Abzeichen"),
                 new Paragraph(zahlen.format(abzeichen.geleseneSeiten()) + " gelesene Seiten insgesamt"),
@@ -587,42 +571,83 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
 
         var naechste = abzeichen.naechsteStufe();
         if (naechste != null) {
-            karte.add(new Paragraph("Nächstes Abzeichen: " + naechste.name() + " · Noch "
-                    + zahlen.format(naechste.seiten() - abzeichen.geleseneSeiten()) + " Seiten"));
+            karte.add(erstelleAbzeichenFortschritt(naechste.name(), abzeichen.geleseneSeiten(), naechste.seiten(), "Seiten"));
         } else {
             karte.add(new Paragraph("Alle Seiten-Abzeichen freigeschaltet!"));
         }
 
         Div raster = new Div();
-        raster.getStyle().set("display", "grid")
-                .set("grid-template-columns", "repeat(auto-fill, minmax(min(180px, 100%), 1fr))")
-                .set("gap", "16px");
+        raster.addClassName("challenge-abzeichenraster");
         for (var stufe : abzeichen.stufen()) {
             boolean erhalten = abzeichen.istFreigeschaltet(stufe);
-            Span symbol = new Span(erhalten ? stufe.symbol() : "🔒");
-            symbol.getStyle().set("font-size", "2.5rem");
-            symbol.getElement().setAttribute("aria-hidden", "true");
-            H3 name = new H3(stufe.name());
-            name.getStyle().set("font-size", "1rem").set("margin", "8px 0");
-            Div feld = new Div(symbol, name, new Span(zahlen.format(stufe.seiten()) + " Seiten"),
-                    new Paragraph(erhalten ? "Freigeschaltet" : "Gesperrt"));
-            feld.getStyle().set("border", "1px solid var(--readly-rahmen)").set("border-radius", "12px")
-                    .set("padding", "12px").set("text-align", "center").set("min-width", "0");
-            raster.add(feld);
+            raster.add(erstelleSammlungsAbzeichen(stufe.name(), stufe.symbol(), zahlen.format(stufe.seiten()) + " Seiten",
+                    erhalten, erhalten ? "Freigeschaltet" : "Gesperrt", "challenge-seiten-abzeichen"));
         }
         karte.add(raster);
         inhalt.add(karte);
     }
 
+    // Erstellt eine einheitliche Abzeichenkarte für beide Sammlungen.
+    private Div erstelleSammlungsAbzeichen(String name, String symbol, String ziel, boolean erhalten,
+                                           String status, String klasse) {
+        H3 titel = new H3(name);
+        titel.addClassName("challenge-name");
+        Paragraph zustand = new Paragraph(status);
+        zustand.addClassName("tagebuch-abzeichen-status");
+        Div feld = new Div(AbzeichenDarstellung.sammlungsSymbol(symbol, erhalten), titel, new Span(ziel), zustand);
+        feld.addClassNames(klasse, "tagebuch-abzeichen-sammlungskarte");
+        feld.setClassName("tagebuch-abzeichen-erhalten", erhalten);
+        return feld;
+    }
+
+    // Zeigt den Fortschritt bis zur nächsten noch nicht erhaltenen Stufe.
+    private Div erstelleAbzeichenFortschritt(String name, long aktuell, int ziel, String einheit) {
+        java.text.NumberFormat zahlen = java.text.NumberFormat.getIntegerInstance(Locale.GERMAN);
+        long stand = Math.max(0, aktuell);
+        int prozent = (int) Math.floor(Math.min(1.0, (double) stand / ziel) * 100);
+        long rest = Math.max(0, ziel - stand);
+        Div block = new Div();
+        block.addClassName("tagebuch-abzeichen-naechste");
+        H3 titel = new H3("Nächstes Abzeichen: " + name);
+        block.add(titel);
+        zeigeFortschrittsbalken(block, zahlen.format(stand) + " / " + zahlen.format(ziel)
+                + " " + einheit + " · " + prozent + " %", prozent, stand >= ziel);
+        Paragraph hinweis = new Paragraph("Noch " + zahlen.format(rest) + " "
+                + (rest == 1 ? ("Tage".equals(einheit) ? "Tag" : "Seite") : einheit) + " bis zum nächsten Abzeichen");
+        block.add(hinweis);
+        return block;
+    }
+
     // Symbole hinzufügen
     private String abzeichenSymbol(String name) {
-        for (var stufe : belohnungService.findeStufen()) {
-            if (stufe.name().equals(name)) return stufe.symbol();
-        }
         return switch (name) {
             case "Lesekönig" -> "👑";
             case "Monatsheld" -> "💎";
             case "Leseroutine" -> "📚";
+            case "Lesestarter" -> "🌱";
+            case "Leseentdecker" -> "📖";
+            case "Bücherfreund" -> "📚";
+            case "Lesefieber" -> "🔥";
+            case "Leseprofi" -> "🥉";
+            case "Lesemeister" -> "🥈";
+            case "Büchermeister" -> "🥇";
+            case "Lesestar" -> "⭐";
+            case "Bücherstar" -> "🌟";
+            case "Lesediamant" -> "💎";
+            case "Bücherwächter" -> "🛡️";
+            case "Lesekrieger" -> "⚔️";
+            case "Bücherchampion" -> "🏅";
+            case "Lesechampion" -> "🏆";
+            case "Bücherweise" -> "🦉";
+            case "Leseadler" -> "🦅";
+            case "Bücherkönig" -> "👑";
+            case "Leseherrscher" -> "🔱";
+            case "Büchendrache" -> "🐉";
+            case "Lesemagier" -> "🔮";
+            case "Lesephönix" -> "☀️";
+            case "Bücheruniversum" -> "🌌";
+            case "Lesetitan" -> "💫";
+            case "Leselegende" -> "👑";
             default -> "🏅";
         };
     }
@@ -637,50 +662,5 @@ public class ChallengeView extends VerticalLayout implements com.vaadin.flow.rou
             case MONATSCHALLENGE -> "Monatschallenge";
             case TAEGLICHE_CHALLENGE -> "Tägliche Challenge";
         };
-    }
-
-    // Erstellt eine gemeinsame Karte im Readly-Design.
-    static Div erstelleKarte() {
-        Div karte = new Div();
-        karte.setWidthFull();
-        karte.getStyle()
-                .set("background", "var(--readly-flaeche)")
-                .set("border", "1px solid var(--readly-rahmen)")
-                .set("border-radius", "16px")
-                .set("padding", "24px")
-                .set("box-sizing", "border-box")
-                .set("min-width", "0")
-                .set("overflow-wrap", "anywhere");
-        return karte;
-    }
-    // Zeigt eine grüne Erfolgsmeldung an.
-    private void zeigeErfolg(String nachricht) {
-        Notification.show(nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_SUCCESS);
-    }
-
-    // Zeigt eine rote Fehlermeldung an.
-    static void zeigeFehler(String nachricht) {
-        Notification.show(nachricht == null ? "Ein Fehler ist aufgetreten." : nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
-    }
-
-    // Erstellt den zentrierten, responsiven Seitencontainer.
-    private VerticalLayout erstelleSeitenContainer() {
-        setWidthFull();
-        setPadding(false);
-        setSpacing(false);
-        getStyle().set("min-width", "0").set("box-sizing", "border-box");
-
-        VerticalLayout container = new VerticalLayout();
-        container.setWidthFull();
-        container.setMaxWidth("1100px");
-        container.setPadding(true);
-        container.setSpacing(true);
-        container.getStyle()
-                .set("margin", "0 auto")
-                .set("min-width", "0")
-                .set("box-sizing", "border-box")
-                .set("overflow-wrap", "anywhere");
-        add(container);
-        return container;
     }
 }

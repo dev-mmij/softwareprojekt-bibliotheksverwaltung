@@ -1,0 +1,21 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.tagebuch-buch-cover {
+    object-fit: contain;
+    border-radius: 8px;
+    flex-shrink: 0;
+    width: 130px;
+    height: 195px;
+    max-width: 100%;
+}
+
+.tagebuch-buch-kennzahl-wert {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.tagebuch-buch-seitencontainer {
+    max-width: 1000px;
+}

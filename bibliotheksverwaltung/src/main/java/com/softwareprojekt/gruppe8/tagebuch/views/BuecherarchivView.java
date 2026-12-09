@@ -6,6 +6,7 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService;
 import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService.ArchivBuch;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -22,6 +23,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 
 // Zeigt abgeschlossene Bücher seitenweise und verlinkt auf die eigenen Tagebucheinträge.
+@StyleSheet("context://styles/tagebuch/tagebuch-common.css")
+@StyleSheet("context://styles/tagebuch/lesekalender.css")
+@StyleSheet("context://styles/tagebuch/buecherarchiv.css")
 final class BuecherarchivView extends VerticalLayout {
 
     private final TagebuchService tagebuchService;
@@ -40,15 +44,14 @@ final class BuecherarchivView extends VerticalLayout {
         this.authenticatedUser = authenticatedUser;
         setWidthFull();
         setPadding(false);
-        getStyle().set("min-width", "0");
+        addClassName("buecherarchiv-view");
         H2 titel = new H2("Bücherarchiv");
-        titel.getStyle().set("font-family", "var(--readly-schrift-ueberschrift)").set("margin-bottom", "0");
+        titel.addClassName("buecherarchiv-titel");
         Paragraph beschreibung = new Paragraph("Deine gelesenen Bücher und persönlichen Notizen auf einen Blick.");
-        beschreibung.getStyle().set("color", "var(--readly-text-sekundaer)").set("margin", "0");
-        anzahl.getStyle().set("font-weight", "600").set("color", "var(--readly-primaer)");
+        beschreibung.addClassName("buecherarchiv-beschreibung");
+        anzahl.addClassName("buecherarchiv-anzahl");
         raster.setWidthFull();
-        raster.getStyle().set("display", "grid").set("grid-template-columns", "repeat(auto-fit, minmax(220px, 1fr))")
-                .set("gap", "14px");
+        raster.addClassName("buecherarchiv-raster");
         suche.setPlaceholder("Buch oder Autor suchen …");
         suche.setMaxLength(200);
         suche.setClearButtonVisible(true);
@@ -59,8 +62,8 @@ final class BuecherarchivView extends VerticalLayout {
         sortierung.getElement().setAttribute("aria-label", "Sortierung");
         HorizontalLayout filter = new HorizontalLayout(suche, sortierung);
         filter.setWidthFull();
-        filter.getStyle().set("flex-wrap", "wrap");
-        suche.getStyle().set("flex", "1 1 200px");
+        filter.addClassName("buecherarchiv-filter");
+        suche.addClassName("buecherarchiv-suche");
         suche.addValueChangeListener(event -> ladeSeite(0));
         sortierung.addValueChangeListener(event -> ladeSeite(0));
         add(titel, beschreibung, filter, anzahl, raster, navigation);
@@ -105,33 +108,32 @@ final class BuecherarchivView extends VerticalLayout {
 
     // Erstellt eine einheitliche Archivkarte mit Cover und Abschlussdatum.
     private Div erstelleBuchkarte(ArchivBuch buch) {
-        Div karte = LesekalenderView.erstelleKarte();
-        karte.getStyle().set("display", "flex").set("flex-direction", "column").set("align-items", "center")
-                .set("gap", "8px").set("text-align", "center");
-        RouterLink cover = LesekalenderView.erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), "96px");
+        Div karte = ReadlyUi.erstelleKarte("kalender-karte", false);
+        karte.addClassName("buecherarchiv-karte");
+        RouterLink cover = LesekalenderView.erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), "kalender-buchlink-archiv");
         H3 titel = new H3(buch.titel());
-        titel.getStyle().set("margin", "0").set("font-size", "1.1rem").set("font-family", "var(--readly-schrift-ueberschrift)");
+        titel.addClassName("buecherarchiv-buchtitel");
         Span status = new Span("✓ Gelesen");
-        status.getStyle().set("color", "var(--lumo-success-text-color)").set("font-size", "0.85rem");
+        status.addClassName("buecherarchiv-status");
         Span seiten = new Span(buch.seitenzahl() != null && buch.seitenzahl() > 0 ? buch.seitenzahl() + " Seiten" : "Seitenzahl unbekannt");
         Span datum = new Span(buch.beendetAm() == null ? "Abschlussdatum unbekannt"
                 : "Gelesen am " + buch.beendetAm().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
-        datum.getStyle().set("color", "var(--readly-text-sekundaer)").set("font-size", "0.85rem");
+        datum.addClassName("buecherarchiv-datum");
         RouterLink details = new RouterLink("Einträge ansehen ›", TagebuchBuchDetailView.class, buch.buchId());
-        details.getStyle().set("color", "var(--readly-primaer)").set("font-weight", "600").set("margin-top", "auto");
+        details.addClassName("buecherarchiv-details");
         karte.add(cover, titel, status);
         if (!buch.autoren().isBlank()) karte.add(new Span(buch.autoren()));
         karte.add(seiten);
         if (buch.begonnenAm() != null) {
             Span beginn = new Span("Begonnen am " + buch.begonnenAm().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
-            beginn.getStyle().set("color", "var(--readly-text-sekundaer)").set("font-size", "0.85rem");
+            beginn.addClassName("buecherarchiv-beginn");
             karte.add(beginn);
         }
         karte.add(datum);
         String lesezeit = buch.begonnenAm() != null && buch.beendetAm() != null && !buch.beendetAm().isBefore(buch.begonnenAm())
                 ? " · " + (java.time.temporal.ChronoUnit.DAYS.between(buch.begonnenAm(), buch.beendetAm()) + 1) + " Tage" : "";
         Span historie = new Span(buch.eintraege() + " Einträge · " + buch.notizen() + " Notizen" + lesezeit);
-        historie.getStyle().set("color", "var(--readly-text-sekundaer)").set("font-size", "0.85rem");
+        historie.addClassName("buecherarchiv-historie");
         karte.add(historie, details);
         return karte;
     }

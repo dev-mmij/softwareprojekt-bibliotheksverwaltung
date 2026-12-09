@@ -11,6 +11,7 @@ import com.softwareprojekt.gruppe8.tagebuch.service.BelohnungService.BelohnungsA
 import com.vaadin.flow.router.QueryParameters;
 import java.util.stream.Collectors;
 import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService.KalenderBuch;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
@@ -35,6 +36,9 @@ import java.util.Map;
 import java.util.Objects;
 
 // Zeigt die persönliche Leseaktivität als Monats- oder Jahreskalender.
+@StyleSheet("context://styles/tagebuch/tagebuch-common.css")
+@StyleSheet("context://styles/tagebuch/abzeichen.css")
+@StyleSheet("context://styles/tagebuch/lesekalender.css")
 final class LesekalenderView extends VerticalLayout {
 
     private static final DateTimeFormatter MONAT_FORMAT = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.GERMAN);
@@ -58,16 +62,16 @@ final class LesekalenderView extends VerticalLayout {
         this.authenticatedUser = authenticatedUser;
         setWidthFull();
         setPadding(false);
-        getStyle().set("min-width", "0");
+        addClassName("kalender-view");
         H2 titel = new H2("Lesekalender");
-        titel.getStyle().set("font-family", "var(--readly-schrift-ueberschrift)").set("margin-bottom", "0");
+        titel.addClassName("kalender-titel");
         Paragraph beschreibung = new Paragraph("Entdecke deine Leseaktivität.");
-        beschreibung.getStyle().set("margin", "0").set("color", "var(--readly-text-sekundaer)");
+        beschreibung.addClassName("kalender-beschreibung");
         ansicht.setItems("Monatsübersicht", "Jahresübersicht");
         ansicht.setValue("Monatsübersicht");
         zurueck.getElement().setAttribute("aria-label", "Vorheriger Zeitraum");
         weiter.getElement().setAttribute("aria-label", "Nächster Zeitraum");
-        zeitraum.getStyle().set("font-weight", "600").set("min-width", "125px").set("text-align", "center");
+        zeitraum.addClassName("kalender-zeitraum");
         HorizontalLayout navigation = new HorizontalLayout(zurueck, zeitraum, weiter);
         navigation.setAlignItems(Alignment.CENTER);
         Button heute = new Button("Heute", event -> {
@@ -77,7 +81,7 @@ final class LesekalenderView extends VerticalLayout {
         HorizontalLayout auswahl = new HorizontalLayout(ansicht, navigation, heute);
         auswahl.setWidthFull();
         auswahl.setAlignItems(Alignment.CENTER);
-        auswahl.getStyle().set("flex-wrap", "wrap");
+        auswahl.addClassName("kalender-auswahl");
         inhalt.setWidthFull();
         add(titel, beschreibung, auswahl, inhalt);
         ansicht.addValueChangeListener(event -> ladeKalender());
@@ -131,7 +135,7 @@ final class LesekalenderView extends VerticalLayout {
             if (jahr) inhalt.add(erstelleJahreskalender(daten, belohnungen, abschluesse));
             else inhalt.add(erstelleMonatskalender(daten, belohnungen, abschluesse));
             Span legende = new Span("Je dunkler die Farbe, desto mehr gelesene Seiten");
-            legende.getStyle().set("font-size", "0.85rem").set("color", "var(--readly-text-sekundaer)");
+            legende.addClassName("kalender-legende");
             inhalt.add(legende);
         } catch (RuntimeException exception) {
             inhalt.removeAll();
@@ -142,9 +146,7 @@ final class LesekalenderView extends VerticalLayout {
     // Zeigt Seiten, aktive Lesetage und abgeschlossene Bücher im Zeitraum.
     private Div erstelleKennzahlen(List<KalenderBuch> daten, long abgeschlossene) {
         Div kennzahlen = new Div();
-        kennzahlen.getStyle().set("display", "grid")
-                .set("grid-template-columns", "repeat(auto-fit, minmax(150px, 1fr))")
-                .set("gap", "12px").set("margin-bottom", "16px");
+        kennzahlen.addClassName("kalender-kennzahlen");
         kennzahlen.add(erstelleKennzahl("Gelesene Seiten", daten.stream().mapToLong(KalenderBuch::seiten).sum()),
                 erstelleKennzahl("Lesetage", daten.stream().map(KalenderBuch::datum).distinct().count()),
                 erstelleKennzahl("Abgeschlossene Bücher", abgeschlossene));
@@ -153,10 +155,9 @@ final class LesekalenderView extends VerticalLayout {
 
     // Erstellt eine kompakte Kennzahlenkarte im Readly-Design.
     private Div erstelleKennzahl(String label, long wert) {
-        Div karte = erstelleKarte();
+        Div karte = ReadlyUi.erstelleKarte("kalender-karte", false);
         Span zahl = new Span(String.format(Locale.GERMAN, "%,d", wert));
-        zahl.getStyle().set("display", "block").set("font-size", "1.6rem").set("font-weight", "600")
-                .set("color", "var(--readly-primaer)");
+        zahl.addClassName("kalender-zahl");
         karte.add(zahl, new Span(label));
         return karte;
     }
@@ -169,11 +170,10 @@ final class LesekalenderView extends VerticalLayout {
         Map<LocalDate, List<KalenderBuch>> tage = new LinkedHashMap<>();
         for (KalenderBuch buch : daten) tage.computeIfAbsent(buch.datum(), tag -> new ArrayList<>()).add(buch);
         Div raster = new Div();
-        raster.getStyle().set("display", "grid").set("grid-template-columns", "repeat(7, minmax(0, 1fr))")
-                .set("gap", "6px").set("min-width", "700px");
+        raster.addClassName("kalender-monatsraster");
         for (String tag : WOCHENTAGE) {
             Span kopf = new Span(tag);
-            kopf.getStyle().set("text-align", "center").set("font-weight", "600");
+            kopf.addClassName("kalender-wochentag");
             raster.add(kopf);
         }
         for (int i = 1; i < monat.atDay(1).getDayOfWeek().getValue(); i++) raster.add(new Div());
@@ -181,29 +181,28 @@ final class LesekalenderView extends VerticalLayout {
             LocalDate datum = monat.atDay(tag);
             List<KalenderBuch> buecher = tage.getOrDefault(datum, List.of());
             long seiten = buecher.stream().mapToLong(KalenderBuch::seiten).sum();
-            Div zelle = erstelleKarte();
-            zelle.getStyle().set("padding", "8px").set("min-height", "94px");
+            Div zelle = ReadlyUi.erstelleKarte("kalender-karte", false);
+            zelle.addClassName("kalender-monatszelle");
             List<GelesenesBuch> heuteFertig = fertigeBuecher.getOrDefault(datum, List.of());
-            if (seiten > 0) zelle.getStyle().set("background", aktivitaetsfarbe(seiten));
-            if (!heuteFertig.isEmpty()) zelle.getStyle().set("border-bottom", "3px solid var(--lumo-success-color)");
-            if (datum.equals(LocalDate.now())) zelle.getStyle().set("outline", "2px solid var(--readly-primaer)").set("outline-offset", "-2px");
+            if (seiten > 0) zelle.addClassName(aktivitaetsklasse(seiten));
+            if (!heuteFertig.isEmpty()) zelle.addClassName("kalender-monatszelle-abgeschlossen");
+            if (datum.equals(LocalDate.now())) zelle.addClassName("kalender-heute");
             List<BelohnungsAnzeige> tageserfolge = erfolge.getOrDefault(datum, List.of());
             Button zahl = new Button(String.valueOf(tag), event -> zeigeTagesdetails(datum, buecher, heuteFertig, tageserfolge));
-            zahl.getStyle().set("font-weight", "600").set("background", "transparent")
-                    .set("color", "var(--readly-text)").set("padding", "0").set("min-width", "28px").set("margin", "0");
+            zahl.addClassName("kalender-datum");
             zahl.getElement().setAttribute("aria-label", datum.format(DATUM_FORMAT) + " – Tagesdetails öffnen");
             zelle.add(zahl);
             if (seiten > 0 || !heuteFertig.isEmpty()) {
                 Span summe = new Span(seiten > 0 ? seiten + (seiten == 1 ? " Seite" : " Seiten") : "Keine Leseeinträge");
-                summe.getStyle().set("display", "block").set("font-weight", "600").set("font-size", "0.82rem");
+                summe.addClassName("kalender-tagessumme");
                 zelle.add(summe);
                 Div cover = erstelleCoverZeile();
                 for (KalenderBuch buch : buecher) {
-                    Div vorschau = erstelleBuchvorschau(buch, "38px");
+                    Div vorschau = erstelleBuchvorschau(buch, "kalender-buchlink-monat");
                     if (heuteFertig.stream().anyMatch(b -> Objects.equals(b.buchId(), buch.buchId()))) {
                         Span fertig = new Span("✓");
                         fertig.getElement().setAttribute("title", "Buch abgeschlossen");
-                        fertig.getStyle().set("color", "var(--lumo-success-text-color)");
+                        fertig.addClassName("kalender-buchabschluss");
                         vorschau.add(fertig);
                     }
                     cover.add(vorschau);
@@ -211,10 +210,10 @@ final class LesekalenderView extends VerticalLayout {
                 for (GelesenesBuch buch : heuteFertig) {
                     if (buecher.stream().noneMatch(b -> Objects.equals(b.buchId(), buch.buchId()))) {
                         Span fertig = new Span("✓");
-                        fertig.getStyle().set("color", "var(--lumo-success-text-color)").set("font-weight", "600");
+                        fertig.addClassName("kalender-abschluss-ohne-eintrag");
                         fertig.getElement().setAttribute("aria-label", "Buch abgeschlossen");
-                        Div vorschau = new Div(erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), "38px"), fertig);
-                        vorschau.getStyle().set("text-align", "center");
+                        Div vorschau = new Div(erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), "kalender-buchlink-monat"), fertig);
+                        vorschau.addClassName("kalender-abschluss-vorschau");
                         vorschau.getElement().setAttribute("title", buch.titel() + " – abgeschlossen ");
                         cover.add(vorschau);
                     }
@@ -226,7 +225,7 @@ final class LesekalenderView extends VerticalLayout {
         }
         Div rahmen = new Div(raster);
         rahmen.setWidthFull();
-        rahmen.getStyle().set("overflow-x", "auto");
+        rahmen.addClassName("kalender-rahmen");
         return rahmen;
     }
 
@@ -240,13 +239,13 @@ final class LesekalenderView extends VerticalLayout {
         }
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle(datum.format(DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN)));
-        dialog.setWidth("min(620px, 94vw)");
+        dialog.addClassName("kalender-dialog");
         VerticalLayout details = new VerticalLayout();
         details.setPadding(false);
         details.add(new H3(buecher.stream().mapToLong(KalenderBuch::seiten).sum() + " gelesene Seiten"));
         if (buecher.isEmpty()) details.add(new Paragraph("Keine Leseeinträge an diesem Tag."));
         for (KalenderBuch buch : buecher) {
-            RouterLink cover = erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), "44px");
+            RouterLink cover = erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), "kalender-buchlink-dialog");
             boolean abgeschlossen = abschluesse.stream().anyMatch(b -> Objects.equals(b.buchId(), buch.buchId()));
             RouterLink text = new RouterLink(buch.titel() + " · " + buch.seiten() + " Seiten"
                     + (abgeschlossen ? " · ✓ Abgeschlossen" : ""), TagebuchBuchDetailView.class, buch.buchId());
@@ -261,7 +260,7 @@ final class LesekalenderView extends VerticalLayout {
         if (!nurAbschluesse.isEmpty()) details.add(new H3("Abgeschlossene Bücher"));
         for (GelesenesBuch buch : nurAbschluesse) {
             RouterLink link = new RouterLink("✓ " + buch.titel() + " abgeschlossen", TagebuchBuchDetailView.class, buch.buchId());
-            RouterLink cover = erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), "44px");
+            RouterLink cover = erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), "kalender-buchlink-dialog");
             HorizontalLayout zeile = new HorizontalLayout(cover, link);
             zeile.setAlignItems(Alignment.CENTER);
             details.add(zeile);
@@ -269,7 +268,10 @@ final class LesekalenderView extends VerticalLayout {
         if (!belohnungen.isEmpty()) {
             details.add(new H3("Erhaltene Belohnungen"));
             for (BelohnungsAnzeige b : belohnungen) {
-                RouterLink link = new RouterLink(belohnungService.belohnungsSymbol(b) + " " + b.anzeigename() + " · +" + b.punkte() + " Punkte", ChallengeView.class);
+                RouterLink link = new RouterLink(" " + b.anzeigename()
+                        + " · +" + b.punkte() + " Punkte", ChallengeView.class);
+                link.getElement().insertChild(0, AbzeichenDarstellung
+                        .symbol(belohnungService.belohnungsSymbol(b)).getElement());
                 link.setQueryParameters(QueryParameters.simple(Map.of("tab", "erfolge", "erfolg", b.schluessel())));
                 details.add(link);
             }
@@ -294,14 +296,13 @@ final class LesekalenderView extends VerticalLayout {
         Map<YearMonth, List<KalenderBuch>> monate = new LinkedHashMap<>();
         for (KalenderBuch buch : daten) monate.computeIfAbsent(YearMonth.from(buch.datum()), m -> new ArrayList<>()).add(buch);
         Div raster = new Div();
-        raster.getStyle().set("display", "grid").set("grid-template-columns", "repeat(auto-fit, minmax(240px, 1fr))")
-                .set("gap", "12px");
+        raster.addClassName("kalender-jahresraster");
         for (int i = 1; i <= 12; i++) {
             YearMonth kalendermonat = YearMonth.of(monat.getYear(), i);
             List<KalenderBuch> buecher = monate.getOrDefault(kalendermonat, List.of());
-            Div karte = erstelleKarte();
+            Div karte = ReadlyUi.erstelleKarte("kalender-karte", false);
             H3 titel = new H3(kalendermonat.format(DateTimeFormatter.ofPattern("MMMM", Locale.GERMAN)));
-            titel.getStyle().set("margin", "0 0 6px");
+            titel.addClassName("kalender-monatstitel");
             long seiten = buecher.stream().mapToLong(KalenderBuch::seiten).sum();
             karte.add(titel, new Span(seiten + " Seiten"));
             Map<LocalDate, Long> tagessummen = new LinkedHashMap<>();
@@ -326,7 +327,7 @@ final class LesekalenderView extends VerticalLayout {
                 ansicht.setValue("Monatsübersicht");
             });
             details.setEnabled(!kalendermonat.isAfter(YearMonth.now()));
-            details.getStyle().set("margin-top", "8px");
+            details.addClassName("kalender-details");
             karte.add(details);
             raster.add(karte);
         }
@@ -339,11 +340,10 @@ final class LesekalenderView extends VerticalLayout {
         Map<LocalDate, List<BelohnungsAnzeige>> erfolge = belohnungen.stream().collect(Collectors.groupingBy(BelohnungsAnzeige::datum));
         Map<LocalDate, List<GelesenesBuch>> fertig = abschluesse.stream().collect(Collectors.groupingBy(GelesenesBuch::datum));
         Div raster = new Div();
-        raster.getStyle().set("display", "grid").set("grid-template-columns", "repeat(7, minmax(0, 1fr))")
-                .set("grid-template-rows", "auto repeat(6, 32px)").set("gap", "3px").set("margin", "10px 0");
+        raster.addClassName("kalender-miniraster");
         for (String tag : WOCHENTAGE) {
             Span kopf = new Span(tag);
-            kopf.getStyle().set("font-size", "0.65rem").set("text-align", "center");
+            kopf.addClassName("kalender-miniwochentag");
             raster.add(kopf);
         }
         for (int i = 1; i < wert.atDay(1).getDayOfWeek().getValue(); i++) raster.add(new Div());
@@ -354,23 +354,20 @@ final class LesekalenderView extends VerticalLayout {
             List<BelohnungsAnzeige> tageserfolge = erfolge.getOrDefault(datum, List.of());
             Span zahl = new Span(String.valueOf(tag));
             Div zelle = new Div(zahl);
-            zelle.getStyle().set("text-align", "center").set("font-size", "0.7rem")
-                    .set("border-radius", "4px").set("height", "32px").set("box-sizing", "border-box")
-                    .set("display", "flex").set("flex-direction", "column").set("align-items", "center")
-                    .set("justify-content", "center").set("line-height", "1.1")
-                    .set("background", aktivitaetsfarbe(summe));
+            zelle.addClassName("kalender-minizelle");
+            zelle.addClassName(aktivitaetsklasse(summe));
             if (!tagesabschluesse.isEmpty() || !tageserfolge.isEmpty()) {
                 Div marker = new Div();
-                marker.getStyle().set("display", "flex").set("gap", "2px").set("justify-content", "center");
+                marker.addClassName("kalender-minimarker");
                 if (!tagesabschluesse.isEmpty()) {
                     Span haken = new Span("✓");
-                    haken.getStyle().set("color", "var(--lumo-success-text-color)").set("font-weight", "700");
+                    haken.addClassName("kalender-minihaken");
                     marker.add(haken);
-                    zelle.getStyle().set("border-bottom", "2px solid var(--lumo-success-color)");
+                    zelle.addClassName("kalender-minizelle-abgeschlossen");
                 }
                 if (!tageserfolge.isEmpty()) {
                     Span punkt = new Span("•");
-                    punkt.getStyle().set("color", "var(--readly-primaer)").set("font-weight", "700");
+                    punkt.addClassName("kalender-minipunkt");
                     marker.add(punkt);
                 }
                 zelle.add(marker);
@@ -388,68 +385,63 @@ final class LesekalenderView extends VerticalLayout {
     // Verlinkt jede vergebene Belohnung mit ihrem eindeutigen Eintrag im Erfolgsverlauf.
     private Div erstelleErfolgszeile(List<BelohnungsAnzeige> belohnungen) {
         Div zeile = new Div();
-        zeile.getStyle().set("display", "flex").set("flex-wrap", "wrap")
-                .set("justify-content", "center").set("gap", "3px").set("margin-top", "4px");
+        zeile.addClassName("kalender-erfolgszeile");
         for (BelohnungsAnzeige b : belohnungen) {
-            RouterLink link = new RouterLink(belohnungService.belohnungsSymbol(b), ChallengeView.class);
+            RouterLink link = new RouterLink("", ChallengeView.class);
+            link.getElement().appendChild(AbzeichenDarstellung
+                    .symbol(belohnungService.belohnungsSymbol(b)).getElement());
             link.setQueryParameters(QueryParameters.simple(Map.of("tab", "erfolge", "erfolg", b.schluessel())));
             String text = b.anzeigename() + (b.challengeTitel() == null ? "" : " · " + b.challengeTitel()) + " · " + b.datum().format(DATUM_FORMAT) + " · +" + b.punkte() + " Punkte";
             link.getElement().setAttribute("title", text);
             link.getElement().setAttribute("aria-label", text + " – Erfolg ansehen");
-            link.getStyle().set("text-decoration", "none").set("font-size", istJahresansicht() ? "0.8rem" : "1.1rem");
+            link.addClassName("kalender-erfolgslink");
+            link.setClassName("kalender-erfolgslink-kompakt", istJahresansicht());
             zeile.add(link);
         }
         return zeile;
     }
 
     // Stuft die Aktivität mit der vorhandenen Readly-Farbe ab.
-    private String aktivitaetsfarbe(long seiten) {
-        if (seiten <= 0) return "var(--readly-hintergrund)";
-        int anteil = seiten < 20 ? 8 : seiten < 50 ? 15 : seiten < 100 ? 23 : 32;
-        return "color-mix(in srgb, var(--readly-primaer) " + anteil + "%, var(--readly-flaeche))";
+    private String aktivitaetsklasse(long seiten) {
+        if (seiten <= 0) return "kalender-aktivitaet-inaktiv";
+        if (seiten < 20) return "kalender-aktivitaet-niedrig";
+        if (seiten < 50) return "kalender-aktivitaet-mittel";
+        if (seiten < 100) return "kalender-aktivitaet-hoch";
+        return "kalender-aktivitaet-sehr-hoch";
     }
 
     // Erstellt eine klickbare Buchvorschau mit der dokumentierten Seitenzahl.
-    private Div erstelleBuchvorschau(KalenderBuch buch, String breite) {
+    private Div erstelleBuchvorschau(KalenderBuch buch, String groesse) {
         Div vorschau = new Div();
-        vorschau.getStyle().set("display", "flex").set("flex-direction", "column").set("align-items", "center")
-                .set("max-width", "100%");
-        RouterLink link = erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), breite);
+        vorschau.addClassName("kalender-vorschau");
+        RouterLink link = erstelleBuchlink(buch.buchId(), buch.titel(), buch.coverUrl(), groesse);
         Span seiten = new Span(buch.seiten() + " S.");
-        seiten.getStyle().set("font-size", "0.72rem").set("white-space", "nowrap");
+        seiten.addClassName("kalender-seiten");
         vorschau.add(link, seiten);
         return vorschau;
     }
 
     // Verwendet dieselbe Detailroute für Kalender und Bücherarchiv.
-    static RouterLink erstelleBuchlink(Long buchId, String titel, String coverUrl, String breite) {
+    static RouterLink erstelleBuchlink(Long buchId, String titel, String coverUrl, String groesse) {
         String ersatz = "/images/cover-placeholder.png";
         Image cover = new Image(coverUrl == null || coverUrl.isBlank() ? ersatz : coverUrl, "Buchcover: " + titel);
-        cover.getStyle().set("display", "block").set("width", "100%").set("aspect-ratio", "2 / 3")
-                .set("object-fit", "contain").set("border-radius", "5px").set("background", "var(--readly-hintergrund)");
+        cover.addClassName("kalender-cover");
         cover.getElement().setAttribute("loading", "lazy");
         cover.getElement().setAttribute("onerror", "this.onerror=null;this.src='/images/cover-placeholder.png';");
         RouterLink link = new RouterLink("", TagebuchBuchDetailView.class, buchId);
         link.getElement().appendChild(cover.getElement());
         link.getElement().setAttribute("title", titel + " – Tagebucheinträge ansehen");
         link.getElement().setAttribute("aria-label", titel + " – Tagebucheinträge ansehen");
-        link.getStyle().set("display", "block").set("width", breite).set("max-width", "100%");
+        link.addClassName("kalender-buchlink");
+        link.addClassName(groesse);
         return link;
     }
 
     // Ordnet die Cover platzsparend an und erlaubt bei Bedarf einen Umbruch.
     private Div erstelleCoverZeile() {
         Div zeile = new Div();
-        zeile.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("gap", "6px").set("margin-top", "6px");
+        zeile.addClassName("kalender-coverzeile");
         return zeile;
     }
 
-    // Erstellt eine Karte mit den bestehenden Readly-Designvariablen.
-    static Div erstelleKarte() {
-        Div karte = new Div();
-        karte.getStyle().set("background", "var(--readly-flaeche)").set("border", "1px solid var(--readly-rahmen)")
-                .set("border-radius", "12px").set("padding", "14px").set("min-width", "0")
-                .set("box-sizing", "border-box").set("overflow-wrap", "anywhere");
-        return karte;
-    }
 }

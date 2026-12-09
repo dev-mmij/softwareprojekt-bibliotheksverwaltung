@@ -1,0 +1,40 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.tagebuch-seitennavigation {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+    min-width: 0;
+}
+
+.tagebuch-seitennavigation-aktuelle-seite {
+    background: var(--readly-primaer);
+    color: white;
+    border-radius: 7px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+}
+
+.tagebuch-seitennavigation-gesamt-seiten {
+    color: var(--readly-text-sekundaer);
+}
+
+.tagebuch-seitennavigation-stand {
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.tagebuch-seitennavigation-button {
+    color: var(--readly-primaer);
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    margin: 0;
+}

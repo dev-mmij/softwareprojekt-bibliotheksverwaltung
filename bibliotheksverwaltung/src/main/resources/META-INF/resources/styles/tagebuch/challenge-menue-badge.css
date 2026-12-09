@@ -1,0 +1,22 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.challenge-menue-badge {
+    display: none;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    background: var(--readly-primaer, #873b50);
+    color: white;
+    font-weight: 600;
+    font-size: 0.75rem;
+}
+
+.challenge-menue-badge.challenge-menue-badge-sichtbar {
+    display: inline-flex;
+}

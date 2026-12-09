@@ -6,6 +6,7 @@ import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.tagebuch.datatransfer.Buchabschluss;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,13 +22,16 @@ public class LesestatistikService {
     private final BibliothekService bibliothekService;
     private final TagebuchService tagebuchService;
     private final BelohnungService belohnungService;
+    private final LeseabschlussService leseabschlussService;
 
     // Initialisiert die benötigten Dienste.
     public LesestatistikService(BibliothekService bibliothekService,
-                                TagebuchService tagebuchService, BelohnungService belohnungService) {
+                                TagebuchService tagebuchService, BelohnungService belohnungService,
+                                LeseabschlussService leseabschlussService) {
         this.bibliothekService = bibliothekService;
         this.tagebuchService = tagebuchService;
         this.belohnungService = belohnungService;
+        this.leseabschlussService = leseabschlussService;
     }
 
     // Berechnet die persönliche Jahres- und Monatsstatistik.
@@ -76,15 +80,11 @@ public class LesestatistikService {
             if (status == Lesestatus.LESE_ICH_GERADE) {
                 aktuell++;
             }
-            if (status != Lesestatus.GELESEN || eintrag.getBeendetAm() == null) {
-                continue;
-            }
+        }
 
-            LocalDate beendetAm = eintrag.getBeendetAm();
-            if (beendetAm.getYear() != heute.getYear() || beendetAm.isAfter(heute)) {
-                continue;
-            }
-
+        for (Buchabschluss abschluss : leseabschlussService.findeAbschluesse(
+                benutzer.getId(), heute.withDayOfYear(1), heute, heute)) {
+            LocalDate beendetAm = abschluss.datum();
             gelesenImJahr++;
             buecherProMonat[beendetAm.getMonthValue() - 1]++;
             if (YearMonth.from(beendetAm).equals(statistikMonat)) {

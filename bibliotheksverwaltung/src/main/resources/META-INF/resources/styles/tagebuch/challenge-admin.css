@@ -1,0 +1,48 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.challenge-admin-hinweis {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.875rem;
+}
+
+.challenge-admin-aktualisieren {
+    color: var(--readly-primaer);
+}
+
+.challenge-admin-tabellenaktionen {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+.challenge-admin-loeschen {
+    color: #B42318;
+}
+
+.challenge-admin-status-inaktiv {
+    color: var(--lumo-secondary-text-color);
+}
+
+/* Teilnehmerdialog: responsive Breite, kompatibel mit der Overlay-Struktur von Vaadin 24 und 25. */
+vaadin-dialog.challenge-admin-dialog::part(overlay),
+vaadin-dialog-overlay.challenge-admin-dialog::part(overlay) {
+    width: min(900px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+}
+
+.challenge-admin-teilnehmer-grid {
+    min-width: 0;
+    max-width: 100%;
+    height: min(420px, 55vh);
+    box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+    vaadin-dialog.challenge-admin-dialog::part(overlay),
+    vaadin-dialog-overlay.challenge-admin-dialog::part(overlay) {
+        width: calc(100vw - 16px);
+        max-width: calc(100vw - 16px);
+    }
+}

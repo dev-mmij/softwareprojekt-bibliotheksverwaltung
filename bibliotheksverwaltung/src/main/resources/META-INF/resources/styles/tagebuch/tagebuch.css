@@ -1,0 +1,54 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.tagebuch-buchkarte {
+    cursor: pointer;
+}
+
+.tagebuch-cover {
+    background: var(--readly-hintergrund);
+    border-radius: 8px;
+    width: 70px;
+    height: 105px;
+    min-width: 70px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+.tagebuch-buchtitel {
+    margin: 0;
+    font-size: 1.25rem;
+    font-family: var(--readly-schrift-ueberschrift);
+}
+
+.tagebuch-lesestatus {
+    color: var(--readly-text-sekundaer);
+    font-size: 14px;
+}
+
+.tagebuch-buchdetails {
+    font-size: 14px;
+    color: var(--readly-primaer);
+}
+
+.tagebuch-buchzeile {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.tagebuch-fortschrittsbalken {
+    height: 7px;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.tagebuch-kennzahl {
+    flex: 1;
+}
+
+.tagebuch-kennzahl-wert {
+    font-size: 30px;
+    font-weight: 600;
+    color: var(--readly-text);
+}

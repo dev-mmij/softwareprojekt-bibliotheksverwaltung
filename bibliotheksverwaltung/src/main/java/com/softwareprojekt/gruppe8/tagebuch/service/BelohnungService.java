@@ -165,48 +165,48 @@ public class BelohnungService {
         public int punkte() { return tage * 10; }
     }
     private static final List<Stufe> STUFEN = List.of(
-            new Stufe(3, "Lesestarter", "🌱"),
-            new Stufe(5, "Leseentdecker", "📖"),
-            new Stufe(10, "Bücherfreund", "📚"),
-            new Stufe(20, "Lesefieber", "🔥"),
-            new Stufe(50, "Leseprofi", "🥉"),
-            new Stufe(100, "Lesemeister", "🥈"),
-            new Stufe(150, "Büchermeister", "🥇"),
-            new Stufe(200, "Lesestar", "⭐"),
-            new Stufe(250, "Bücherstar", "🌟"),
-            new Stufe(300, "Lesediamant", "💎"),
-            new Stufe(350, "Bücherwächter", "🛡️"),
-            new Stufe(400, "Lesekrieger", "⚔️"),
-            new Stufe(450, "Bücherchampion", "🏅"),
-            new Stufe(500, "Lesechampion", "🏆"),
-            new Stufe(550, "Bücherweise", "🦉"),
-            new Stufe(600, "Leseadler", "🦅"),
-            new Stufe(650, "Bücherkönig", "👑"),
-            new Stufe(700, "Leseherrscher", "🔱"),
-            new Stufe(750, "Büchendrache", "🐉"),
-            new Stufe(800, "Lesemagier", "🔮"),
-            new Stufe(850, "Lesephönix", "☀️"),
-            new Stufe(900, "Bücheruniversum", "🌌"),
-            new Stufe(950, "Lesetitan", "💫"),
-            new Stufe(1000, "Leselegende", "👑"));
+            new Stufe(3, "Funkenhüter", "🕯️"),
+            new Stufe(5, "Flammenträger", "🔥"),
+            new Stufe(10, "Wanderer", "🗺️"),
+            new Stufe(20, "Waldläufer", "🏹"),
+            new Stufe(50, "Ritter", "⚔️"),
+            new Stufe(100, "Wächter", "🛡️"),
+            new Stufe(150, "Wolfsherz", "🐺"),
+            new Stufe(200, "Adlerauge", "🦅"),
+            new Stufe(250, "Burghüter", "🏰"),
+            new Stufe(300, "Magier", "🧙"),
+            new Stufe(350, "Seher", "🔮"),
+            new Stufe(400, "Schwertmeister", "🗡️"),
+            new Stufe(450, "Löwenherz", "🦁"),
+            new Stufe(500, "Großritter", "🏆"),
+            new Stufe(550, "Runenmeister", "📜"),
+            new Stufe(600, "Mondwächter", "🌙"),
+            new Stufe(650, "Herrscher", "🔱"),
+            new Stufe(700, "Kristallmeister", "💠"),
+            new Stufe(750, "Drachenmeister", "🐉"),
+            new Stufe(800, "Erzmagier", "🧝"),
+            new Stufe(850, "Phönix", "🐦‍🔥"),
+            new Stufe(900, "Weltenwanderer", "🪐"),
+            new Stufe(950, "Sternenfürst", "☄️"),
+            new Stufe(1000, "Unsterblicher", "🌌"));
     // Definiert die Meilensteine für die insgesamt gelesenen Seiten.
     public record SeitenStufe(int seiten, String name, String symbol) {}
 
     private static final List<SeitenStufe> SEITEN_STUFEN = List.of(
-            new SeitenStufe(5, "starter", "🌱"),
-            new SeitenStufe(10, "entdecker", "🔍"),
-            new SeitenStufe(20, "freund", "📖"),
-            new SeitenStufe(50, "fuchs", "🦊"),
-            new SeitenStufe(100, "kenner", "🧭"),
-            new SeitenStufe(300, "profi", "🥉"),
-            new SeitenStufe(500, "meister", "🥈"),
-            new SeitenStufe(750, "star", "⭐"),
-            new SeitenStufe(1000, "sammler", "📚"),
-            new SeitenStufe(1500, "champion", "🥇"),
-            new SeitenStufe(3000, "held", "🏆"),
-            new SeitenStufe(5000, "magier", "🔮"),
-            new SeitenStufe(7500, "könig", "👑"),
-            new SeitenStufe(10000, "legende", "🌌"));
+            new SeitenStufe(5, "Federling", "🪶"),
+            new SeitenStufe(10, "Spurensucher", "🔍"),
+            new SeitenStufe(20, "Geschichtenhüter", "📖"),
+            new SeitenStufe(50, "Wissensfuchs", "🦊"),
+            new SeitenStufe(100, "Chronist", "📜"),
+            new SeitenStufe(300, "Archivwächter", "🗝️"),
+            new SeitenStufe(500, "Schatzsucher", "🧳"),
+            new SeitenStufe(750, "Alchemist", "🧪"),
+            new SeitenStufe(1000, "Tempelhüter", "🏛️"),
+            new SeitenStufe(1500, "Orakel", "🦉"),
+            new SeitenStufe(3000, "Wissensmagier", "🔮"),
+            new SeitenStufe(5000, "Erzgelehrter", "🧙"),
+            new SeitenStufe(7500, "Weltenhüter", "🐲"),
+            new SeitenStufe(10000, "Ewiger Chronist", "♾️"));
 
     // Enthält die Seitenzahl und die dazugehörigen Abzeichenstufen.
     public record SeitenAbzeichen(long geleseneSeiten, List<SeitenStufe> stufen) {
@@ -293,6 +293,19 @@ public class BelohnungService {
         }
     }
 
+    // Bündelt die bereits vergebenen Serien-Abzeichen mit der aktuellen Leseserie.
+    public record LeseserieAbzeichen(List<BelohnungsAnzeige> erhalten, Leseserie serie) {}
+
+    // Lädt nur die Serien-Belohnungen und berechnet den Fortschritt ohne Challenge-Abfrage.
+    @Transactional(readOnly = true)
+    public LeseserieAbzeichen berechneLeseserieAbzeichen(Long id) {
+        pruefeEigenenBenutzer(id);
+        List<LeseserieBelohnung> erhalten = serieRepository.findByBenutzerId(id);
+        Set<Integer> stufen = erhalten.stream().map(LeseserieBelohnung::getTage)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        return new LeseserieAbzeichen(erstelleAnzeigen(List.of(), erhalten), berechneLeseserie(id, stufen));
+    }
+
     // Lädt beide Belohnungsarten für den gesamten Erfolgsverlauf.
     @Transactional(readOnly = true)
     public List<BelohnungsAnzeige> findeAlleAnzeigen(Long id) {
@@ -326,9 +339,13 @@ public class BelohnungService {
         for (ChallengeBelohnung b : challenges)
             liste.add(new BelohnungsAnzeige(b.getAbzeichenName(), b.getPunkte() == null ? 0 : b.getPunkte(),
                     b.getVergebenAm(), false, 0, "challenge-" + b.getLesechallenge().getId(), b.getLesechallenge().getTitel()));
-        for (LeseserieBelohnung b : serien)
-            liste.add(new BelohnungsAnzeige(b.getAbzeichenName(), b.getPunkte(), b.getVergebenAm(), true,
+        for (LeseserieBelohnung b : serien) {
+            // Bestehende Belohnungen behalten ihre Stufe, Punkte und ihr Vergabedatum.
+            String name = STUFEN.stream().filter(s -> s.tage() == b.getTage())
+                    .map(Stufe::name).findFirst().orElse(b.getAbzeichenName());
+            liste.add(new BelohnungsAnzeige(name, b.getPunkte(), b.getVergebenAm(), true,
                     b.getTage(), "serie-" + b.getTage(), null));
+        }
         return liste.stream().sorted(Comparator.comparing(BelohnungsAnzeige::datum).reversed()
                 .thenComparing(BelohnungsAnzeige::schluessel)).toList();
     }
