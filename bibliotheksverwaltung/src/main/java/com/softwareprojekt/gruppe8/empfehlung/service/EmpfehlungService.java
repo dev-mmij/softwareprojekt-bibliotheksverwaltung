@@ -12,6 +12,8 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,11 @@ import java.util.*;
  */
 @Service
 public class EmpfehlungService {
+
+    /**
+     * Protokolliert Ereignisse bei der Erzeugung von Empfehlungen
+     */
+    private static final Logger LOG = LoggerFactory.getLogger(EmpfehlungService.class);
 
     private final BuchService buchService;
     private final EmpfehlungRepository empfehlungRepository;
@@ -83,6 +90,9 @@ public class EmpfehlungService {
 
         List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, empfehlungsparameterService.getAktuelleWerte());
         List<Empfehlung> empfehlungen = speichereVorschlaege(benutzer, verlauf, buecherNachId, empfehlungsvorschlaege);
+        if (empfehlungen.isEmpty()) {
+            LOG.info("Es sind keine neuen Empfehlungen für Benutzer {} verfügbar.", benutzer.getId());
+        }
         return empfehlungen.stream().map(this::zuEmpfehlungDto).toList();
     }
 

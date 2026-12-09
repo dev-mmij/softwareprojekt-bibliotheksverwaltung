@@ -123,8 +123,8 @@ public class Empfehlungskarte extends Div {
     }
 
     /**
-     * Setzt das angezeigte Feedback. Wird verwendet, wenn dasselbe Buch
-     * auf einer anderen Karte bewertet wurde.
+     * Setzt das angezeigte Feedback. Wird von der View aufgerufen, nachdem die Bewertung
+     * gespeichert wurde, und für alle Karten desselben Buches übernommen.
      *
      * @param feedback neues Feedback
      */
@@ -134,8 +134,8 @@ public class Empfehlungskarte extends Div {
     }
 
     /**
-     * Setzt den angezeigten Speicherstatus. Wird verwendet, wenn dasselbe
-     * Buch auf einer anderen Karte gespeichert oder entfernt wurde.
+     * Setzt den angezeigten Speicherstatus. Wird von der View aufgerufen, nachdem das Buch
+     * gespeichert oder entfernt wurde, und für alle Karten desselben Buches übernommen.
      *
      * @param istGespeichert {@code true}, wenn das Buch in der Bibliothek gespeichert ist
      */
@@ -145,16 +145,22 @@ public class Empfehlungskarte extends Div {
     }
 
     /**
-     * Verarbeitet einen Klick auf einen der beiden Bewertungsbuttons.
-     * Ein erneuter Klick auf denselben Daumen nimmt die
-     * Bewertung zurück.
+     * Verarbeitet einen Klick auf einen der beiden Bewertungsbuttons und meldet das neue Feedback an die View.
+     * Ein erneuter Klick auf denselben Daumen nimmt die Bewertung zurück. Die Anzeige ändert sich erst,
+     * wenn die View das Speichern über {@link #setzeFeedback(Feedback)} bestätigt.
      *
      * @param geklickt Feedback des geklickten Buttons
      */
     private void feedbackKlick(Feedback geklickt) {
-        aktuellesFeedback = naechstesFeedback(aktuellesFeedback, geklickt);
-        aktualisiereFeedbackButtons();
-        beiFeedback.accept(aktuellesFeedback);
+        beiFeedback.accept(naechstesFeedback(aktuellesFeedback, geklickt));
+    }
+
+    /**
+     * Verarbeitet einen Klick auf den Speichern-Button und meldet den gewünschten Speicherstatus an die View.
+     * Die Anzeige ändert sich erst, wenn die View das Speichern über {@link #setzeGespeichert(boolean)} bestätigt.
+     */
+    private void speichernKlick() {
+        beiSpeichern.accept(!istGespeichert);
     }
 
     /**
@@ -172,16 +178,6 @@ public class Empfehlungskarte extends Div {
         speichernButton.setIcon(istGespeichert ? new Icon(VaadinIcon.BOOKMARK) : new Icon(VaadinIcon.BOOKMARK_O));
         String tooltipText = istGespeichert ? "In Bibliothek gespeichert" : "Zu meiner Bibliothek hinzufügen";
         speichernButton.setTooltipText(tooltipText);
-    }
-
-    /**
-     * Verarbeitet einen Klick auf den Speichern-Button. Dafür wird der Speicherstatus gewechselt und
-     * der Button aktualisiert. Anschließend wird der neue Status an die umliegende View gemeldet.
-     */
-    private void speichernKlick() {
-        istGespeichert = !istGespeichert;
-        aktualisiereSpeichernButton();
-        beiSpeichern.accept(istGespeichert);
     }
 
     /**

@@ -18,12 +18,16 @@ import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import jakarta.annotation.security.PermitAll;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.util.*;
@@ -46,6 +50,10 @@ import java.util.*;
 @StyleSheet("styles/empfehlung/empfehlung.css")
 public class EmpfehlungView extends VerticalLayout {
 
+    /**
+     * Protokolliert Fehler, die beim Laden oder Speichern auftreten
+     */
+    private static final Logger LOG = LoggerFactory.getLogger(EmpfehlungView.class);
     /**
      * Anzahl der Karten vor dem Ende einer Runde, ab der die nächste Runde nachgeladen wird
      */
@@ -154,9 +162,16 @@ public class EmpfehlungView extends VerticalLayout {
     /**
      * Erzeugt die nächste Empfehlungsrunde und hängt ihre Karten an den Kartenbereich. Gibt es keine Empfehlungen mehr,
      * wird stattdessen ein entsprechender Hinweis angezeigt.
+     * Schlägt das Laden fehl, wird eine Fehlermeldung angezeigt.
      */
     private void ladeNaechsteRunde() {
-        List<EmpfehlungDto> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
+        List<EmpfehlungDto> empfehlungen;
+        try {
+            empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
+        } catch (RuntimeException e) {
+            zeigeFehler("Neue Empfehlungen konnten nicht geladen werden.", e);
+            return; // Abbruch der Methode
+        }
         if (!empfehlungen.isEmpty()) {
             zeigeKarten(empfehlungen);
         } else {
@@ -230,12 +245,18 @@ public class EmpfehlungView extends VerticalLayout {
 
     /**
      * Speichert die Bewertung einer Empfehlung und überträgt sie auf alle Karten desselben Buches.
+     * Schlägt das Speichern fehl, wird eine Fehlermeldung angezeigt und die Karten bleiben unverändert.
      *
      * @param empfehlungsdaten bewertete Empfehlung
      * @param feedback         neues Feedback
      */
     private void feedbackErhalten(EmpfehlungDto empfehlungsdaten, Feedback feedback) {
-        empfehlungService.speichereFeedback(empfehlungsdaten.empfehlungId(), feedback, benutzer.get());
+        try {
+            empfehlungService.speichereFeedback(empfehlungsdaten.empfehlungId(), feedback, benutzer.get());
+        } catch (RuntimeException e) {
+            zeigeFehler("Deine Bewertung konnte nicht gespeichert werden.", e);
+            return; // Abbruch der Methode
+        }
         for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.buchId())) {
             karte.setzeFeedback(feedback);
         }
@@ -244,15 +265,21 @@ public class EmpfehlungView extends VerticalLayout {
     /**
      * Speichert ein Buch in der Bibliothek oder entfernt es wieder und überträgt den Status auf alle
      * Karten desselben Buches.
+     * Schlägt das Speichern fehl, wird eine Fehlermeldung angezeigt und die Karten bleiben unverändert.
      *
      * @param empfehlungsdaten Empfehlung, deren Buch gespeichert oder entfernt wird
      * @param istGespeichert   {@code true}, wenn das Buch gespeichert werden soll
      */
     private void speichernKlickErhalten(EmpfehlungDto empfehlungsdaten, boolean istGespeichert) {
-        if (istGespeichert) {
-            empfehlungService.speichereInBibliothek(benutzer.get(), empfehlungsdaten.buchId());
-        } else {
-            empfehlungService.entferneAusBibliothek(benutzer.get(), empfehlungsdaten.buchId());
+        try {
+            if (istGespeichert) {
+                empfehlungService.speichereInBibliothek(benutzer.get(), empfehlungsdaten.buchId());
+            } else {
+                empfehlungService.entferneAusBibliothek(benutzer.get(), empfehlungsdaten.buchId());
+            }
+        } catch (RuntimeException e) {
+            zeigeFehler("Deine Bibliothek konnte nicht aktualisiert werden.", e);
+            return; // Abbruch der Methode
         }
         for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.buchId())) {
             karte.setzeGespeichert(istGespeichert);
@@ -282,7 +309,12 @@ public class EmpfehlungView extends VerticalLayout {
                 hinweisText,
                 buttonText,
                 auswahl -> {
-                    lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    try {
+                        lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    } catch (RuntimeException e) {
+                        zeigeFehler("Deine Lieblingsgenres konnten nicht gespeichert werden.", e);
+                        return; // Fenster bleibt weiterhin geöffnet
+                    }
                     genreDialog.close();
                 });
         genreDialog.add(lieblingsgenreKarte);
@@ -313,7 +345,12 @@ public class EmpfehlungView extends VerticalLayout {
                 hinweisText,
                 buttonText,
                 auswahl -> {
-                    lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    try {
+                        lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    } catch (RuntimeException e) {
+                        zeigeFehler("Deine Lieblingsgenres konnten nicht gespeichert werden.", e);
+                        return; // Fenster bleibt geöffnet
+                    }
                     genreDialog.close();
                     zeigeEmpfehlungen();
                 });
@@ -356,9 +393,15 @@ public class EmpfehlungView extends VerticalLayout {
 
     /**
      * Löscht den Verlauf, entfernt alle angezeigten Karten und erzeugt eine neue erste Runde.
+     * Schlägt das Löschen fehl, bleiben die angezeigten Karten erhalten.
      */
     private void verlaufZuruecksetzen() {
-        empfehlungService.setzeVerlaufZurueck(benutzer.get());
+        try {
+            empfehlungService.setzeVerlaufZurueck(benutzer.get());
+        } catch (RuntimeException e) {
+            zeigeFehler("Der Verlauf konnte nicht zurückgesetzt werden.", e);
+            return; // Abbruch der Methode
+        }
         kartenbereich.removeAll();
         kartenZuBuch.clear();
         zeigeEmpfehlungen();
@@ -379,5 +422,18 @@ public class EmpfehlungView extends VerticalLayout {
         String javaScriptMethode = "this.addEventListener('click', () => "
                 + "$0.scrollBy({top: $1 * $0.clientHeight, behavior: 'smooth'}))";
         button.getElement().executeJs(javaScriptMethode, kartenbereich.getElement(), richtung);
+    }
+
+    /**
+     * Protokolliert einen Fehler und zeigt dem Benutzer eine Fehlermeldung an, statt die Seite mit einer
+     * technischen Fehlermeldung abbrechen zu lassen.
+     *
+     * @param text   Meldung für den Benutzer
+     * @param fehler aufgetretener Fehler
+     */
+    private void zeigeFehler(String text, RuntimeException fehler) {
+        LOG.warn(text, fehler);
+        Notification meldung = Notification.show(text, 4000, Notification.Position.BOTTOM_CENTER);
+        meldung.addThemeVariants(NotificationVariant.LUMO_ERROR);
     }
 }
