@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 
 @Service
@@ -80,5 +81,13 @@ public class AutorFollowService {
             autorFollowRepository.save(follow);
             return true;
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> ladeGefolgteAutorIds(Long userId) {
+        if (userId == null) {
+            return Set.of();
+        }
+        return autorFollowRepository.findAutorIdsByUserId(userId);
     }
 }
