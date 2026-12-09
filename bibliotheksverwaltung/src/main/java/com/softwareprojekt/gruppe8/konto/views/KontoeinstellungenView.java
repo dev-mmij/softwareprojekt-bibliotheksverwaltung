@@ -3,6 +3,7 @@ package com.softwareprojekt.gruppe8.konto.views;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.KontoeinstellungenService;
+import com.softwareprojekt.gruppe8.konto.service.PasswortResetService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -19,6 +20,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.PasswordField;
+import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
@@ -36,25 +38,33 @@ public class KontoeinstellungenView extends VerticalLayout {
 
     private final AuthenticatedUser authenticatedUser;
     private final KontoeinstellungenService einstellungenService;
+    private final PasswortResetService resetService;
 
     private final EmailField neueEmailField =
             new EmailField("Neue E-Mail-Adresse");
-    private final PasswordField altesPasswortField =
-            new PasswordField("Aktuelles Passwort");
+    private final EmailField aktuelleEmailField =
+            new EmailField("E-Mail-Adresse");
+
+    private final TextField resetCodeField =
+            new TextField("E-Mail-Code");
     private final PasswordField neuesPasswortField =
             new PasswordField("Neues Passwort");
     private final PasswordField wiederholtesPasswortField =
             new PasswordField("Neues Passwort wiederholen");
 
-    private final EmailField aktuelleEmailField =
-            new EmailField("E-Mail-Adresse");
+    private final Button codePruefenButton =
+            new Button("Code bestätigen");
+    private final Button passwortSpeichernButton =
+            new Button("Passwort ändern");
 
     public KontoeinstellungenView(
             AuthenticatedUser authenticatedUser,
-            KontoeinstellungenService einstellungenService
+            KontoeinstellungenService einstellungenService,
+            PasswortResetService resetService
     ) {
         this.authenticatedUser = authenticatedUser;
         this.einstellungenService = einstellungenService;
+        this.resetService = resetService;
 
         setWidthFull();
         setPadding(true);
@@ -87,23 +97,34 @@ public class KontoeinstellungenView extends VerticalLayout {
         neueEmailField.getElement().setAttribute("autocomplete", "email");
         styleField(neueEmailField);
 
-        altesPasswortField.setWidthFull();
-        altesPasswortField.setRevealButtonVisible(true);
-        altesPasswortField.getElement()
-                .setAttribute("autocomplete", "current-password");
-        styleField(altesPasswortField);
+        resetCodeField.setWidthFull();
+        resetCodeField.setMaxLength(6);
+        resetCodeField.setAllowedCharPattern("[0-9]");
+        resetCodeField.setPlaceholder("6-stelligen Code eingeben");
+        resetCodeField.setVisible(false);
+        styleField(resetCodeField);
 
         neuesPasswortField.setWidthFull();
         neuesPasswortField.setRevealButtonVisible(true);
+        neuesPasswortField.setHelperText(
+                "Mindestens "
+                        + PasswortResetService.MIN_PASSWORT_LAENGE
+                        + " Zeichen"
+        );
         neuesPasswortField.getElement()
                 .setAttribute("autocomplete", "new-password");
+        neuesPasswortField.setVisible(false);
         styleField(neuesPasswortField);
 
         wiederholtesPasswortField.setWidthFull();
         wiederholtesPasswortField.setRevealButtonVisible(true);
         wiederholtesPasswortField.getElement()
                 .setAttribute("autocomplete", "new-password");
+        wiederholtesPasswortField.setVisible(false);
         styleField(wiederholtesPasswortField);
+
+        codePruefenButton.setVisible(false);
+        passwortSpeichernButton.setVisible(false);
     }
 
     private Component createHeader() {
@@ -152,27 +173,37 @@ public class KontoeinstellungenView extends VerticalLayout {
         Div separator = createSeparator();
 
         Paragraph passwordHint = new Paragraph(
-                "Gib dein aktuelles Passwort ein, um ein neues festzulegen."
+                "Lass dir einen Code an deine hinterlegte E-Mail-Adresse schicken. "
+                        + "Nach der Bestätigung kannst du ein neues Passwort festlegen."
         );
         passwordHint.getStyle()
                 .set("font-size", "13px")
                 .set("color", SEKUNDAER)
                 .set("margin", "0 0 12px");
 
-        Button passwordButton =
-                new Button("Passwort ändern", event -> changePassword());
-        passwordButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        passwordButton.getStyle()
-                .set("background", BURGUNDER)
-                .set("color", "white")
-                .set("border-radius", "6px");
+        Button codeSendenButton = new Button(
+                "Code an meine E-Mail senden",
+                event -> codeAnfordern()
+        );
+        styleOutlineButton(codeSendenButton);
+        codeSendenButton.setWidthFull();
+
+        stylePrimaryButton(codePruefenButton);
+        codePruefenButton.setWidthFull();
+        codePruefenButton.addClickListener(event -> codeBestaetigen());
+
+        stylePrimaryButton(passwortSpeichernButton);
+        passwortSpeichernButton.setWidthFull();
+        passwortSpeichernButton.addClickListener(event -> changePassword());
 
         VerticalLayout passwordFields = new VerticalLayout(
-                altesPasswortField,
+                passwordHint,
+                codeSendenButton,
+                resetCodeField,
+                codePruefenButton,
                 neuesPasswortField,
                 wiederholtesPasswortField,
-                passwordHint,
-                passwordButton
+                passwortSpeichernButton
         );
         passwordFields.setPadding(false);
         passwordFields.setSpacing(true);
@@ -236,43 +267,109 @@ public class KontoeinstellungenView extends VerticalLayout {
         }
     }
 
-    private void changePassword() {
-        if (altesPasswortField.isEmpty()
-                || neuesPasswortField.isEmpty()
-                || wiederholtesPasswortField.isEmpty()) {
-            Notification.show("Bitte fülle alle Passwortfelder aus.");
-            return;
-        }
+    private void codeAnfordern() {
+        String email = getCurrentEmail();
 
-        if (!neuesPasswortField.getValue()
-                .equals(wiederholtesPasswortField.getValue())) {
-            Notification.show("Die neuen Passwörter stimmen nicht überein.");
-            return;
-        }
-
-        Optional<User> currentUser = authenticatedUser.get();
-        if (currentUser.isEmpty()) {
-            Notification.show("Dein Benutzerkonto wurde nicht gefunden.");
-            return;
-        }
-
-        String email = currentUser.get().getEmail();
         if (email == null || email.isBlank()) {
             Notification.show("Für dein Benutzerkonto ist keine E-Mail hinterlegt.");
             return;
         }
 
         try {
-            einstellungenService.passwortAendern(
+            resetService.codeAnfordern(email);
+            Notification.show(
+                    "Falls ein Konto existiert, wurde ein Code gesendet."
+            );
+            resetCodeField.setVisible(true);
+            codePruefenButton.setVisible(true);
+        } catch (RuntimeException e) {
+            Notification.show("Der Code konnte nicht gesendet werden.");
+        }
+    }
+
+    private void codeBestaetigen() {
+        String email = getCurrentEmail();
+
+        if (email == null || email.isBlank()) {
+            Notification.show("Für dein Benutzerkonto ist keine E-Mail hinterlegt.");
+            return;
+        }
+
+        if (resetCodeField.isEmpty()
+                || resetCodeField.getValue().length() != 6) {
+            resetCodeField.setErrorMessage("Bitte gib den 6-stelligen Code ein.");
+            resetCodeField.setInvalid(true);
+            return;
+        }
+
+        boolean gueltig = resetService.codePruefen(
+                email,
+                resetCodeField.getValue()
+        );
+
+        if (!gueltig) {
+            resetCodeField.setErrorMessage("Der Code ist falsch oder abgelaufen.");
+            resetCodeField.setInvalid(true);
+            return;
+        }
+
+        resetCodeField.setInvalid(false);
+        neuesPasswortField.setVisible(true);
+        wiederholtesPasswortField.setVisible(true);
+        passwortSpeichernButton.setVisible(true);
+    }
+
+    private void changePassword() {
+        if (neuesPasswortField.isEmpty()
+                || wiederholtesPasswortField.isEmpty()) {
+            Notification.show("Bitte fülle beide Passwortfelder aus.");
+            return;
+        }
+
+        if (neuesPasswortField.getValue().length()
+                < PasswortResetService.MIN_PASSWORT_LAENGE) {
+            neuesPasswortField.setErrorMessage(
+                    "Das Passwort muss mindestens "
+                            + PasswortResetService.MIN_PASSWORT_LAENGE
+                            + " Zeichen haben."
+            );
+            neuesPasswortField.setInvalid(true);
+            return;
+        }
+
+        if (!neuesPasswortField.getValue()
+                .equals(wiederholtesPasswortField.getValue())) {
+            wiederholtesPasswortField.setErrorMessage(
+                    "Die neuen Passwörter stimmen nicht überein."
+            );
+            wiederholtesPasswortField.setInvalid(true);
+            return;
+        }
+
+        String email = getCurrentEmail();
+
+        if (email == null || email.isBlank()) {
+            Notification.show("Für dein Benutzerkonto ist keine E-Mail hinterlegt.");
+            return;
+        }
+
+        try {
+            resetService.passwortSetzen(
                     email,
-                    altesPasswortField.getValue(),
+                    resetCodeField.getValue(),
                     neuesPasswortField.getValue()
             );
 
             Notification.show("Passwort wurde geändert.");
-            altesPasswortField.clear();
+            resetCodeField.clear();
             neuesPasswortField.clear();
             wiederholtesPasswortField.clear();
+
+            resetCodeField.setVisible(false);
+            codePruefenButton.setVisible(false);
+            neuesPasswortField.setVisible(false);
+            wiederholtesPasswortField.setVisible(false);
+            passwortSpeichernButton.setVisible(false);
         } catch (IllegalArgumentException | IllegalStateException e) {
             Notification.show(e.getMessage());
         } catch (RuntimeException e) {
@@ -327,6 +424,14 @@ public class KontoeinstellungenView extends VerticalLayout {
                 .set("border-radius", "6px")
                 .set("background", "transparent")
                 .set("color", BURGUNDER);
+    }
+
+    private void stylePrimaryButton(Button button) {
+        button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        button.getStyle()
+                .set("background", BURGUNDER)
+                .set("color", "white")
+                .set("border-radius", "6px");
     }
 
     private String getCurrentEmail() {
