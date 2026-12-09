@@ -50,7 +50,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             value = """
                     SELECT c.id AS "commentId",
                            c.text AS "text",
-                           u.username AS "authorName",
+                           COALESCE(p.anzeigename, u.email) AS "authorName",
                            c.erstellt_am AS "createdAt",
                            COUNT(l.id) AS "likeCount",
                            COALESCE(BOOL_OR(l.benutzer_id = :currentUserId), FALSE)
@@ -59,9 +59,10 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
                                AS "ownComment"
                     FROM buchkommentar c
                     JOIN application_user u ON u.id = c.benutzer_id
+                    LEFT JOIN profil p ON p.profil_id = u.profil_profil_id
                     LEFT JOIN kommentar_gefaellt_mir l ON l.kommentar_id = c.id
                     WHERE c.buch_id = :buchId AND c.status = 'VISIBLE'
-                    GROUP BY c.id, u.username, c.benutzer_id
+                    GROUP BY c.id, p.anzeigename, u.email, c.benutzer_id
                     ORDER BY c.erstellt_am DESC, c.id DESC
                     """,
             countQuery = "SELECT COUNT(*) FROM buchkommentar WHERE buch_id = :buchId AND status = 'VISIBLE'",

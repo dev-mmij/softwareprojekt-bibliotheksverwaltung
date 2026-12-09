@@ -2,6 +2,7 @@ package com.softwareprojekt.gruppe8.katalog.views.components;
 
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
@@ -17,15 +18,15 @@ public class AutorHeaderCard extends Div {
                            int anzahlBuecher,
                            long initialFollowers,
                            boolean initialFollowing,
-                           Runnable onToggleFollow) {
+                           boolean istEigeneSeite,
+                           Runnable onToggleFollow,
+                           Runnable onEditProfil) {
         addClassName("autor-header-card");
 
-        // Avatar mit Initialen
         Div avatar = new Div();
         avatar.addClassName("autor-avatar-circle");
         avatar.setText(extractInitials(autor.getName()));
 
-        // Name + Verifiziert-Badge
         H1 nameHeading = new H1(autor.getName());
         nameHeading.addClassName("autor-details-name");
 
@@ -35,13 +36,23 @@ public class AutorHeaderCard extends Div {
         Div nameRow = new Div(nameHeading, verifiedBadge);
         nameRow.addClassName("autor-name-row");
 
-        // Biografie (falls Autor-Entity noch kein Bio-Feld hat, sauberer Standardtext)
-        Paragraph bio = new Paragraph(
-                "Entdecke alle veröffentlichten Werke und Neuigkeiten von " + autor.getName() + " in der Readly-Bibliothek."
-        );
+        String bioText = (autor.getBiografie() != null && !autor.getBiografie().isBlank())
+                ? autor.getBiografie()
+                : "Entdecke alle veröffentlichten Werke und Neuigkeiten von " + autor.getName() + " in der Readly-Bibliothek.";
+
+        Paragraph bio = new Paragraph(bioText);
         bio.addClassName("autor-bio-text");
 
-        // Statistiken (Bücher & Follower)
+        Div infoBlock = new Div(nameRow, bio);
+        infoBlock.addClassName("autor-info-block");
+
+        if (autor.getWebsite() != null && !autor.getWebsite().isBlank()) {
+            Anchor websiteLink = new Anchor(autor.getWebsite(), autor.getWebsite());
+            websiteLink.setTarget("_blank");
+            websiteLink.addClassName("autor-website-link");
+            infoBlock.add(websiteLink);
+        }
+
         Span booksStat = new Span();
         Span booksCount = new Span(String.valueOf(anzahlBuecher));
         booksCount.addClassName("autor-stat-highlight");
@@ -53,19 +64,24 @@ public class AutorHeaderCard extends Div {
 
         Div statsRow = new Div(booksStat, followerStat);
         statsRow.addClassName("autor-stats-row");
-
-        Div infoBlock = new Div(nameRow, bio, statsRow);
-        infoBlock.addClassName("autor-info-block");
+        infoBlock.add(statsRow);
 
         Div leftSide = new Div(avatar, infoBlock);
         leftSide.addClassName("autor-profile-left");
 
-        // Follow-Button rechts
-        followButton.addClickListener(e -> onToggleFollow.run());
-        updateFollowState(initialFollowing, initialFollowers);
-
-        Div rightSide = new Div(followButton);
+        Div rightSide = new Div();
         rightSide.addClassName("autor-actions-col");
+
+        if (istEigeneSeite) {
+            Button editButton = new Button("Profil bearbeiten", VaadinIcon.EDIT.create());
+            editButton.addClassName("autor-edit-btn");
+            editButton.addClickListener(e -> onEditProfil.run());
+            rightSide.add(editButton);
+        } else {
+            followButton.addClickListener(e -> onToggleFollow.run());
+            updateFollowState(initialFollowing, initialFollowers);
+            rightSide.add(followButton);
+        }
 
         add(leftSide, rightSide);
     }
