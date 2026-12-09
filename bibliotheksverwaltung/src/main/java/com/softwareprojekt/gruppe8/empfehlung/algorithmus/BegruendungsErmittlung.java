@@ -10,6 +10,12 @@ import java.util.Optional;
  * @author Niklas Prell
  */
 public class BegruendungsErmittlung {
+
+    /**
+     * Mindestbeitrag, den der stärkste Autor zum Score leisten muss, um als Begründung genannt zu werden. Verhindert,
+     * dass ein durch den Verfall fast vergessener Autor eine deutlich stärkere Genre-Begründung verdrängt.
+     */
+    private static final double MINDESTBEITRAG_AUTOR = 0.05;
     private final Interessenprofil interessenprofil;
     private final AlgorithmusInput input;
     private final double anteilAutor;
@@ -35,8 +41,8 @@ public class BegruendungsErmittlung {
      *     <li>Entdeckungsplatz: {@code Begruendungsart.ENTDECKUNG}</li>
      *     <li>Bereits gelikt: {@code Begruendungsart.BEREITS_GEMOCHT}</li>
      *     <li>Weder Genre noch Autor mit positivem Gewicht: {@code Begruendungsart.ALLGEMEIN}</li>
-     *     <li>Autor mit positivem Gewicht: {@code Begruendungsart.GEFOLGTER_AUTOR}, wenn der Benutzer dem Autor folgt,
-     *     sonst {@code Begruendungsart.GEMOCHTER_AUTOR}</li>
+     *     <li>Autor mit einem Beitrag von mindestens {@link #MINDESTBEITRAG_AUTOR} oder kein Genre mit positivem Gewicht:
+     *     {@code Begruendungsart.GEFOLGTER_AUTOR}, wenn der Benutzer dem Autor folgt, sonst {@code Begruendungsart.GEMOCHTER_AUTOR}</li>
      *     <li>Sonst das stärkste Genre: {@code Begruendungsart.LIEBLINGSGENRE}, wenn es ein Lieblingsgenre ist,
      *     sonst {@code Begruendungsart.GEMOCHTES_GENRE}</li>
      * </ol>
@@ -63,7 +69,7 @@ public class BegruendungsErmittlung {
         if (gewichtStaerksterAutor <= 0 && gewichtStaerkstesGenre <= 0) {
             return new Begruendung(Begruendungsart.ALLGEMEIN, "");
         }
-        if (gewichtStaerksterAutor > 0) {
+        if (gewichtStaerksterAutor > MINDESTBEITRAG_AUTOR) {
             Long autorId = staerksterAutorId.orElseThrow();
             String autorName = buch.autoren().get(autorId);
             if (input.gefolgteAutorIds().contains(autorId)) {
