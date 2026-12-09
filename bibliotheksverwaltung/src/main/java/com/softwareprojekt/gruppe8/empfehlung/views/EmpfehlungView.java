@@ -42,7 +42,7 @@ import java.util.*;
  *
  * @author Niklas Prell
  */
-@PageTitle("Für Dich")
+@PageTitle("Für dich")
 @Route("fuer-dich")
 @RouteAlias("")
 @Menu(order = 0, icon = LineAwesomeIconUrl.STAR)
@@ -408,7 +408,7 @@ public class EmpfehlungView extends VerticalLayout {
     }
 
     /**
-     * Steuert das Scrollen durch die Karten über Buttonsklicks als Alternative zum Mausradscroll.
+     * Steuert das Scrollen durch die Karten über Pfeil-Buttons als Alternative zum Mausrad oder auch Touchpad.
      * <p>
      * Das Scrollen läuft komplett im Browser ab, ohne Anfrage an den Server. Dadurch reagieren die Pfeile
      * sofort, auch wenn der Server gerade die nächste Empfehlungsrunde lädt.

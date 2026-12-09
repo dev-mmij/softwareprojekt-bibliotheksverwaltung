@@ -76,7 +76,7 @@ public class Empfehlungskarte extends Div {
         Div titelZeile = new Div(buchTitel, speichernButton);
         titelZeile.addClassName("titel-zeile");
 
-        // Autoren udn Genres
+        // Autoren und Genres
         HorizontalLayout autorLeiste = new HorizontalLayout();
         for (String autor : empfehlungsdaten.autoren()) {
             Span autorSpan = new Span(autor);
