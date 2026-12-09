@@ -55,7 +55,7 @@ public class MarktplatzService {
         return angebotRepository.save(angebot);
     }
 
-    public void AngebotLöschen(User verkaeufer, Long angebotId) {
+    public void angebotLoeschen(User verkaeufer, Long angebotId) {
         Angebot angebot = getAngebotById(angebotId);
         if (angebot == null) {
             throw new IllegalStateException("Angebot nicht gefunden.");
