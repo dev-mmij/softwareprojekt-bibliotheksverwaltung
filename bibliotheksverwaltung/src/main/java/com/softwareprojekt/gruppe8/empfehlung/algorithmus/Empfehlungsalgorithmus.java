@@ -143,9 +143,10 @@ public class Empfehlungsalgorithmus {
      * Normale Plätze erhalten den Kandidaten mit dem höchsten verbleibenden Score, dessen Autoren in dieser Runde
      * noch nicht {@code MAX_BUECHER_PRO_AUTOR} Mal und dessen stärkstes Genre noch nicht
      * {@code MAX_BUECHER_PRO_GENRE} Mal vorkommen. Halten alle verbleibenden Kandidaten diese Grenzen nicht ein,
-     * wird der beste verbleibende Kandidat gewählt. Auf Entdeckungsplätzen wird stattdessen der beste neue Kandidat
-     * gewählt, dessen Genres und Autoren dem Benutzer noch unbekannt sind. Gibt es keinen solchen, wird der Platz
-     * normal besetzt. Jeder Vorschlag erhält eine Begründung.
+     * wird der beste verbleibende Kandidat gewählt.
+     * Auf Entdeckungsplätzen wird stattdessen der beste neue Kandidat
+     * gewählt, dessen Genres und Autoren dem Benutzer noch unbekannt sind. Gibt es keinen unbekannten Kandidaten,
+     * wird der Platz normal besetzt. Jeder Vorschlag erhält eine Begründung.
      *
      * @param kandidaten       Kandidaten mit Klasse und Score
      * @param interessenprofil Gewichte der Genres und Autoren für den Benutzer
@@ -168,7 +169,7 @@ public class Empfehlungsalgorithmus {
         for (int platz = 1; platz <= KARTEN_PRO_RUNDE && !sortierteKandidaten.isEmpty(); platz++) {
             Kandidat kandidat = null;
             if (entdeckungsplaetze.contains(platz)) {
-                kandidat = liefereErstenUnbekanntenKandidat(sortierteKandidaten, interessenprofil);
+                kandidat = liefereErstenUnbekanntenKandidat(sortierteKandidaten, interessenprofil, diversifizierer);
             }
             boolean istExploration = kandidat != null;
             if (kandidat == null) {
@@ -206,19 +207,27 @@ public class Empfehlungsalgorithmus {
      * Sucht den besten neuen Kandidaten, dessen Genres und Autoren dem Benutzer noch unbekannt sind,
      * und entfernt ihn aus der Liste. Wird für die Besetzung der Entdeckungsplätze verwendet. Hierbei gilt ein
      * Genre oder Autor als bekannt, sobald er ein Gewicht hat.
+     * Bevorzugt werden unbekannte Kandidaten, die die Höchstgrenzen des Diversifizierers einhalten. Hält keiner
+     * sie ein, wird wie bei normalen Plätzen der beste unbekannte Kandidat gewählt.
      *
      * @param kandidaten       nach Score absteigend sortierte Kandidaten. Der gefundene Kandidat wird daraus entfernt.
      * @param interessenprofil Gewichte der Genres und Autoren
-     * @return der gefundene Kandidat oder {@code null}, wenn es keinen passenden gibt
+     * @param diversifizierer  zählt die bisherige Runde und prüft die Höchstgrenzen
+     * @return der gefundene Kandidat oder {@code null}, wenn es keinen unbekannten neuen Kandidaten gibt
      */
-    private Kandidat liefereErstenUnbekanntenKandidat(List<Kandidat> kandidaten, Interessenprofil interessenprofil) {
-        for (Kandidat kandidat : kandidaten) {
-            if (interessenprofil.istUnbekannt(kandidat.buch()) && kandidat.klasse() == Kandidatenklasse.NEU) {
-                kandidaten.remove(kandidat);
-                return kandidat;
-            }
+    private Kandidat liefereErstenUnbekanntenKandidat(List<Kandidat> kandidaten, Interessenprofil interessenprofil, Diversifizierer diversifizierer) {
+        List<Kandidat> unbekannteKandidaten = kandidaten.stream()
+                .filter(kandidat -> kandidat.klasse() == Kandidatenklasse.NEU && interessenprofil.istUnbekannt(kandidat.buch()))
+                .toList();
+        if (unbekannteKandidaten.isEmpty()) {
+            return null; // Wenn keine Unbekannten mehr vorhanden sind, wird null geliefert
         }
-        return null;
+        Kandidat gewaehlterKandidat = unbekannteKandidaten.stream()
+                .filter(diversifizierer::istErlaubt)
+                .findFirst()
+                .orElse(unbekannteKandidaten.getFirst()); // Falls kein unbekannter Kandidat die Grenzen einhält
+        kandidaten.remove(gewaehlterKandidat);
+        return gewaehlterKandidat;
     }
 
     /**

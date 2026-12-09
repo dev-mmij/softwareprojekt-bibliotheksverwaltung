@@ -196,4 +196,26 @@ class InteressenprofilTest {
         // Wirkung eines Dislikes nach einer Karte und nach 100 Karten im Vergleich
         assertTrue(alt.getGenreGewicht(HORROR) > neu.getGenreGewicht(HORROR));
     }
+
+    @Test
+    void bewertungZaehltNachEinerHalbwertszeitNurNochHalb() {
+        Verlauf verlauf = new Verlauf(List.of(new VerlaufEintrag(ES_ID, 2, Feedback.DISLIKE)));
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(es),
+                verlauf,
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                22);
+
+        Map<EmpfehlungsparameterDefinition, Double> mitVerfall = new HashMap<>(parameterWerte);
+        mitVerfall.put(EmpfehlungsparameterDefinition.GEWICHT_MIN, -1.0);
+        mitVerfall.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, 20.0);
+
+        Interessenprofil profilNachHalbwertszeit = new Interessenprofil(input, mitVerfall);
+
+        // Das Dislike liegt genau 20 Karten zurück, was folgende Rechnung auslöst: -0,2 × 0,5 = -0,1
+        assertEquals(-0.1, profilNachHalbwertszeit.getGenreGewicht(HORROR), TOLERANZ);
+        assertEquals(-0.1, profilNachHalbwertszeit.getAutorGewicht(KING), TOLERANZ);
+    }
 }
