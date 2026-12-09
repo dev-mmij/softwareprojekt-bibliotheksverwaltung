@@ -10,6 +10,7 @@ import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
+import com.softwareprojekt.gruppe8.katalog.service.AutorFollowService;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import org.slf4j.Logger;
@@ -42,6 +43,7 @@ public class EmpfehlungService {
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final LieblingsgenreService lieblingsgenreService;
     private final BibliothekService bibliothekService;
+    private final AutorFollowService autorFollowService;
     private final BegruendungsFormulierer begruendungsFormulierer;
     private final Empfehlungsalgorithmus algorithmus;
 
@@ -53,15 +55,18 @@ public class EmpfehlungService {
      * @param empfehlungsparameterService liefert die aktuellen Parameterwerte
      * @param lieblingsgenreService       liefert die Lieblingsgenres eines Benutzers
      * @param bibliothekService           liefert und ändert die Bücher in Bibliothek und Wunschliste
+     * @param autorFollowService          liefert die Autoren, denen ein Benutzer folgt
      * @param begruendungsFormulierer     erzeugt die Begründungstexte der Empfehlungen
      */
     public EmpfehlungService(BuchService buchService, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService,
-                             LieblingsgenreService lieblingsgenreService, BibliothekService bibliothekService, BegruendungsFormulierer begruendungsFormulierer) {
+                             LieblingsgenreService lieblingsgenreService, BibliothekService bibliothekService,
+                             AutorFollowService autorFollowService, BegruendungsFormulierer begruendungsFormulierer) {
         this.buchService = buchService;
         this.empfehlungRepository = empfehlungRepository;
         this.empfehlungsparameterService = empfehlungsparameterService;
         this.lieblingsgenreService = lieblingsgenreService;
         this.bibliothekService = bibliothekService;
+        this.autorFollowService = autorFollowService;
         this.begruendungsFormulierer = begruendungsFormulierer;
         algorithmus = new Empfehlungsalgorithmus(new Random());
     }
@@ -77,6 +82,7 @@ public class EmpfehlungService {
         Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurückübersetzen in Bücher
         Verlauf verlauf = ladeVerlauf(benutzer);
         Set<Long> lieblingsgenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer);
+        Set<Long> gefolgteAutoren = autorFollowService.ladeGefolgteAutorIds(benutzer.getId());
         Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
         int naechstePosition = ermittleNaechstePosition(benutzer);
 
@@ -84,7 +90,7 @@ public class EmpfehlungService {
                 buecherNachId.values().stream().map(this::zuBuchInfo).toList(),
                 verlauf,
                 lieblingsgenres,
-                Set.of(),
+                gefolgteAutoren,
                 ausgeschlosseneBuchIds,
                 naechstePosition);
 
