@@ -4,6 +4,8 @@ import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorRepository;
 import com.softwareprojekt.gruppe8.konto.entity.AutorVerifizierungStatus;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.entity.RoleType;
+import com.softwareprojekt.gruppe8.konto.repository.RolleRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,13 +20,16 @@ public class AutorVerifizierungService {
 
     private final UserRepository userRepository;
     private final AutorRepository autorRepository;
-    private final AuthenticatedUser authenticatedUser; // deinen bestehenden Import nutzen
+    private final RolleRepository rolleRepository;
+    private final AuthenticatedUser authenticatedUser;
 
     public AutorVerifizierungService(UserRepository userRepository,
                                      AutorRepository autorRepository,
+                                     RolleRepository rolleRepository,
                                      AuthenticatedUser authenticatedUser) {
         this.userRepository = userRepository;
         this.autorRepository = autorRepository;
+        this.rolleRepository = rolleRepository;
         this.authenticatedUser = authenticatedUser;
     }
 
@@ -82,6 +87,10 @@ public class AutorVerifizierungService {
 
         user.setAutor(autor);
         user.setAutorVerifizierungStatus(AutorVerifizierungStatus.VERIFIED);
+        if (user.getRolle() == null || user.getRolle().getName() != RoleType.ADMIN) {
+            rolleRepository.findByName(RoleType.AUTHOR)
+                    .ifPresent(user::setRolle);
+        }
         userRepository.save(user);
     }
 
