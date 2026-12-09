@@ -1,16 +1,15 @@
 package com.softwareprojekt.gruppe8.konto.service;
 
-import java.time.Instant;
-import java.util.Optional;
-
+import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
+import java.time.Instant;
+import java.util.Optional;
 
 @Service
 public class UserService {
@@ -26,8 +25,7 @@ public class UserService {
     }
 
     /**
-     * Sucht anhand der E-Mail-Adresse. Das zugehörige Profil muss im Repository
-     * mitgeladen werden, z. B. per @EntityGraph(attributePaths = "profil").
+     * Sucht einen Nutzer anhand seiner E-Mail-Adresse.
      */
     @Transactional(readOnly = true)
     public Optional<User> findeMitProfilNachEmail(String email) {
@@ -53,7 +51,7 @@ public class UserService {
     }
 
     public void delete(Long id) {
-        repository.deleteById(id);
+        loeschen(id);
     }
 
     public Page<User> list(Pageable pageable) {
@@ -64,9 +62,14 @@ public class UserService {
         return repository.findAll(filter, pageable);
     }
 
+    /**
+     * Löst den Passwort-Reset für einen Nutzer aus.
+     *
+     * Der eigentliche Reset-Ablauf ist noch nicht implementiert.
+     */
     @Transactional(readOnly = true)
     public void passwortZuruecksetzen(Long userId) {
-        if (!repository.existsById(userId)) {
+        if (userId == null || !repository.existsById(userId)) {
             throw new IllegalArgumentException("Nutzer nicht gefunden");
         }
 
@@ -105,7 +108,7 @@ public class UserService {
 
     @Transactional
     public void loeschen(Long userId) {
-        if (!repository.existsById(userId)) {
+        if (userId == null || !repository.existsById(userId)) {
             throw new IllegalArgumentException("Nutzer nicht gefunden");
         }
 

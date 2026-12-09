@@ -1,0 +1,81 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.challenge-titel {
+    margin: 0;
+}
+
+.challenge-navigation {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.challenge-kartentitel {
+    font-family: var(--readly-schrift-ueberschrift);
+    margin: 0 0 8px 0;
+}
+
+.challenge-tagesziel-erreicht {
+    display: block;
+    color: var(--lumo-success-text-color);
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.challenge-stand {
+    display: block;
+    margin-top: 12px;
+}
+
+.challenge-hintergrund {
+    height: 10px;
+}
+
+.challenge-fortschritt.challenge-fortschritt-erreicht {
+    background: var(--lumo-success-color);
+}
+
+.challenge-abzeichenraster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+    gap: 16px;
+}
+
+.challenge-leseserie-abzeichen {
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+}
+
+.challenge-symbol {
+    font-size: 2.5rem;
+}
+
+.challenge-name {
+    font-size: 1rem;
+    margin: 8px 0;
+}
+
+.challenge-seiten-abzeichen {
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    min-width: 0;
+}
+
+.challenge-auszeichnung,
+.challenge-leseserie-abzeichen,
+.challenge-seiten-abzeichen {
+    color: var(--readly-text);
+}
+
+.challenge-auszeichnung .tagebuch-abzeichen-symbol,
+.challenge-abzeichenraster .tagebuch-abzeichen-symbol {
+    min-width: 1.65em;
+    min-height: 1.65em;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--readly-primaer) 10%, var(--readly-flaeche));
+}

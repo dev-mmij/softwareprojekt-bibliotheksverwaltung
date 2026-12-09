@@ -1,0 +1,223 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.kalender-zeitraum {
+    font-weight: 600;
+    min-width: 125px;
+    text-align: center;
+}
+
+.kalender-kennzahlen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.kalender-zahl {
+    display: block;
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--readly-primaer);
+}
+
+.kalender-monatsraster {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    min-width: 700px;
+}
+
+.kalender-wochentag {
+    text-align: center;
+    font-weight: 600;
+}
+
+.kalender-karte.kalender-monatszelle {
+    padding: 8px;
+    min-height: 94px;
+}
+
+.kalender-karte.kalender-monatszelle-abgeschlossen {
+    border-bottom: 3px solid var(--lumo-success-color);
+}
+
+.kalender-heute {
+    outline: 2px solid var(--readly-primaer);
+    outline-offset: -2px;
+}
+
+.kalender-datum {
+    font-weight: 600;
+    background: transparent;
+    color: var(--readly-text);
+    padding: 0;
+    min-width: 28px;
+    margin: 0;
+}
+
+.kalender-tagessumme {
+    display: block;
+    font-weight: 600;
+    font-size: 0.82rem;
+}
+
+.kalender-abschluss-vorschau {
+    text-align: center;
+}
+
+.kalender-rahmen {
+    overflow-x: auto;
+}
+
+.kalender-jahresraster {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+
+.kalender-monatstitel {
+    margin: 0 0 6px;
+}
+
+.kalender-details {
+    margin-top: 8px;
+}
+
+.kalender-miniraster {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: auto repeat(6, 32px);
+    gap: 3px;
+    margin: 10px 0;
+}
+
+.kalender-miniwochentag {
+    font-size: 0.65rem;
+    text-align: center;
+}
+
+.kalender-minizelle {
+    text-align: center;
+    font-size: 0.7rem;
+    border-radius: 4px;
+    height: 32px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+}
+
+.kalender-minimarker {
+    display: flex;
+    gap: 2px;
+    justify-content: center;
+}
+
+.kalender-minihaken {
+    color: var(--lumo-success-text-color);
+    font-weight: 700;
+}
+
+.kalender-minizelle-abgeschlossen {
+    border-bottom: 2px solid var(--lumo-success-color);
+}
+
+.kalender-minipunkt {
+    color: var(--readly-primaer);
+    font-weight: 700;
+}
+
+.kalender-erfolgszeile {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+    margin-top: 4px;
+}
+
+.kalender-erfolgslink.kalender-erfolgslink-kompakt {
+    font-size: 0.8rem;
+}
+
+.kalender-erfolgslink {
+    text-decoration: none;
+    font-size: 1.1rem;
+}
+
+.kalender-vorschau {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 100%;
+}
+
+.kalender-seiten {
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+.kalender-cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: contain;
+    border-radius: 5px;
+    background: var(--readly-hintergrund);
+}
+
+.kalender-buchlink {
+    display: block;
+    max-width: 100%;
+}
+
+.kalender-coverzeile {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.kalender-karte {
+    border-radius: 12px;
+    padding: 14px;
+}
+
+vaadin-dialog-overlay.kalender-dialog::part(overlay) {
+    width: min(620px, 94vw);
+}
+
+.kalender-aktivitaet-inaktiv {
+    background: var(--readly-hintergrund);
+}
+
+.kalender-aktivitaet-niedrig {
+    background: color-mix(in srgb, var(--readly-primaer) 8%, var(--readly-flaeche));
+}
+
+.kalender-aktivitaet-mittel {
+    background: color-mix(in srgb, var(--readly-primaer) 15%, var(--readly-flaeche));
+}
+
+.kalender-aktivitaet-hoch {
+    background: color-mix(in srgb, var(--readly-primaer) 23%, var(--readly-flaeche));
+}
+
+.kalender-aktivitaet-sehr-hoch {
+    background: color-mix(in srgb, var(--readly-primaer) 32%, var(--readly-flaeche));
+}
+
+.kalender-buchlink-monat {
+    width: 38px;
+}
+
+.kalender-buchlink-dialog {
+    width: 44px;
+}
+
+.kalender-buchlink-archiv {
+    width: 96px;
+}

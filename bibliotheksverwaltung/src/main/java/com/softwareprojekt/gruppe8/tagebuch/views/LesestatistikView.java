@@ -7,6 +7,7 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.service.LesestatistikService;
 import com.softwareprojekt.gruppe8.tagebuch.service.LesestatistikService.Lesestatistik;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
@@ -24,6 +25,8 @@ import com.vaadin.flow.component.select.Select;
 
 @Route(value = "lesestatistik", layout = MainLayout.class)
 @PermitAll
+@StyleSheet("context://styles/tagebuch/tagebuch-common.css")
+@StyleSheet("context://styles/tagebuch/lesestatistik.css")
 public class LesestatistikView extends VerticalLayout implements com.vaadin.flow.router.BeforeEnterObserver {
 
     private final LesestatistikService lesestatistikService;
@@ -39,7 +42,7 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
         this.lesestatistikService = lesestatistikService;
         this.authenticatedUser = authenticatedUser;
 
-        VerticalLayout seitenContainer = erstelleSeitenContainer();
+        VerticalLayout seitenContainer = ReadlyUi.erstelleSeitenContainer(this, "lesestatistik");
 
 
         inhalt.setWidthFull();
@@ -91,11 +94,11 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
         monat.setValue(ausgewaehlterMonat);
         monat.setVisible(monatsansicht);
         Button aktualisierenButton = new Button("Aktualisieren", event -> ladeStatistik());
-        aktualisierenButton.getStyle().set("color", "var(--readly-primaer)").set("margin-inline-start", "auto");
+        aktualisierenButton.addClassName("lesestatistik-aktualisieren-button");
         HorizontalLayout auswahl = new HorizontalLayout(ansicht, monat, aktualisierenButton);
         auswahl.setAlignItems(Alignment.CENTER);
         auswahl.setWidthFull();
-        auswahl.getStyle().set("flex-wrap", "wrap");
+        auswahl.addClassName("lesestatistik-auswahl");
         Div diagramm = new Div();
         diagramm.setWidthFull();
         Runnable aktualisieren = () -> {
@@ -125,7 +128,7 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
 
     // Erstellt die Jahresübersicht mit drei Ringen
     private Div erstelleJahreskarte(String titel, String gelesenLabel, int gelesen, int geplant, int aktuell) {
-        Div karte = erstelleKarte();
+        Div karte = ReadlyUi.erstelleKarte("lesestatistik-karte", true);
         karte.add(new H3(titel));
 
         // Die Ringe vergleichen Buchanzahlen, nicht ein unbekanntes Leseziel.
@@ -133,29 +136,28 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
         double[] umfange = {628.3, 477.5, 326.7};
         int[] radien = {100, 76, 52};
         int[] werte = {gelesen, geplant, aktuell};
-        String[] farben = {"#C8963E", "#7A2E3A", "#719EAA"};
-        StringBuilder svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' role='img' aria-label='Bücherübersicht' style='width:100%;height:auto'>");
+        String[] kategorien = {"lesestatistik-ring-gelesen", "lesestatistik-ring-geplant", "lesestatistik-ring-aktuell"};
+        StringBuilder svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240' role='img' aria-label='Bücherübersicht' class='lesestatistik-ringe'>");
         for (int i = 0; i < 3; i++) {
             double laenge = umfange[i] * werte[i] / maximum;
             svg.append(String.format(Locale.ROOT,
-                    "<circle cx='120' cy='120' r='%d' fill='none' stroke='%s' stroke-opacity='.20' stroke-width='13'/>"
-                            + "<circle cx='120' cy='120' r='%d' fill='none' stroke='%s' stroke-width='13' stroke-dasharray='%.1f %.1f' transform='rotate(-90 120 120)'/>",
-                    radien[i], farben[i], radien[i], farben[i], laenge, umfange[i]));
+                    "<circle cx='120' cy='120' r='%d' class='lesestatistik-ring-spur %s'/>"
+                            + "<circle cx='120' cy='120' r='%d' class='lesestatistik-ring-wert %s' stroke-dasharray='%.1f %.1f' transform='rotate(-90 120 120)'/>",
+                    radien[i], kategorien[i], radien[i], kategorien[i], laenge, umfange[i]));
         }
-        svg.append("<text x='120' y='126' text-anchor='middle' fill='#6E625A' font-size='16'>Bücher</text></svg>");
+        svg.append("<text x='120' y='126' class='lesestatistik-ring-text'>Bücher</text></svg>");
 
         Div diagramm = new Div();
-        diagramm.setWidth("260px");
-        diagramm.setMaxWidth("100%");
+        diagramm.addClassName("lesestatistik-diagramm");
         diagramm.getElement().setProperty("innerHTML", svg.toString());
 
         HorizontalLayout werteBereich = new HorizontalLayout(
-                erstelleWert(gelesenLabel, gelesen, farben[0]),
-                erstelleWert("Geplant (aktuell)", geplant, farben[1]),
-                erstelleWert("Aktuell in Lektüre", aktuell, farben[2]));
+                erstelleWert(gelesenLabel, gelesen, kategorien[0]),
+                erstelleWert("Geplant (aktuell)", geplant, kategorien[1]),
+                erstelleWert("Aktuell in Lektüre", aktuell, kategorien[2]));
         werteBereich.setWidthFull();
         werteBereich.setJustifyContentMode(JustifyContentMode.CENTER);
-        werteBereich.getStyle().set("flex-wrap", "wrap").set("text-align", "center");
+        werteBereich.addClassName("lesestatistik-werte-bereich");
         VerticalLayout zeile = new VerticalLayout(diagramm, werteBereich);
         zeile.setWidthFull();
         zeile.setPadding(false);
@@ -173,21 +175,21 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
         zeile.add(erstelleKennzahl("Gelesen im " + monat, s.gelesenImMonat() + " Bücher"),
                 erstelleKennzahl("Seiten im " + monat, s.seitenImMonat() + " Seiten"),
                 erstelleKennzahl("Ø Seiten pro Kalendertag", String.format(Locale.GERMAN, "%.1f", s.seitenProKalendertag())));
-        konfiguriereKennzahlen(zeile);
+        ReadlyUi.konfiguriereKennzahlen(zeile, "lesestatistik");
         return zeile;
     }
 
     // Zeigt die aktuelle Leseserie und den nächsten Meilenstein.
     private Div erstelleLeseserie(Lesestatistik s) {
-        Div karte = erstelleKarte();
+        Div karte = ReadlyUi.erstelleKarte("lesestatistik-karte", true);
         var serie = s.leseserie();
         karte.add(new H3("Meine Leseserie"));
         HorizontalLayout werte = new HorizontalLayout(erstelleKennzahl("Aktuelle Leseserie", "🔥 " + formatiereTage(serie.aktuell())),
                 erstelleKennzahl("Längste Leseserie", formatiereTage(serie.laengste())));
-        konfiguriereKennzahlen(werte);
+        ReadlyUi.konfiguriereKennzahlen(werte, "lesestatistik");
         karte.add(werte);
         Div woche = new Div();
-        woche.getStyle().set("display", "grid").set("grid-template-columns", "repeat(7, minmax(0, 1fr))").set("text-align", "center");
+        woche.addClassName("lesestatistik-woche");
         java.time.LocalDate heute = java.time.LocalDate.now();
         java.time.LocalDate montag = heute.minusDays(heute.getDayOfWeek().getValue() - 1);
         String[] namen = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
@@ -216,72 +218,26 @@ public class LesestatistikView extends VerticalLayout implements com.vaadin.flow
     }
 
     // Erstellt eine farbige Anzeige für einen Zahlenwert
-    private Div erstelleWert(String name, int wert, String farbe) {
+    private Div erstelleWert(String name, int wert, String kategorie) {
         Div container = new Div();
         Span zahl = new Span(String.valueOf(wert));
-        zahl.getStyle().set("display", "block").set("font-size", "2rem")
-                .set("font-weight", "600").set("color", farbe);
+        zahl.addClassName("lesestatistik-diagrammwert");
+        zahl.addClassName(kategorie);
         Span label = new Span(name);
-        label.getStyle().set("display", "block")
-                .set("color", "var(--readly-text-sekundaer)");
+        label.addClassName("lesestatistik-diagrammlegende");
         container.add(zahl, label);
         return container;
     }
 
     // Erstellt eine Karte für eine monatliche Kennzahl
     private Div erstelleKennzahl(String name, String wert) {
-        Div karte = erstelleKarte();
-        karte.getStyle().set("flex", "1 1 220px");
+        Div karte = ReadlyUi.erstelleKarte("lesestatistik-karte", true);
+        karte.addClassName("lesestatistik-kennzahl");
         Span zahl = new Span(wert);
-        zahl.getStyle().set("display", "block").set("font-size", "1.5rem")
-                .set("text-align", "center");
+        zahl.addClassName("lesestatistik-kennzahl-wert");
         Span label = new Span(name);
-        label.getStyle().set("display", "block").set("text-align", "center")
-                .set("color", "var(--readly-text-sekundaer)");
+        label.addClassName("lesestatistik-kennzahl-label");
         karte.add(zahl, label);
         return karte;
-    }
-
-    private Div erstelleKarte() {
-        Div karte = new Div();
-        karte.setWidthFull();
-        karte.getStyle().set("background", "var(--readly-flaeche)")
-                .set("border", "1px solid var(--readly-rahmen)")
-                .set("border-radius", "16px")
-                .set("padding", "24px")
-                .set("box-sizing", "border-box")
-                .set("min-width", "0")
-                .set("overflow-wrap", "anywhere");
-        return karte;
-    }
-
-    // Erstellt den zentrierten, responsiven Seitencontainer.
-    private VerticalLayout erstelleSeitenContainer() {
-        setWidthFull();
-        setPadding(false);
-        setSpacing(false);
-        getStyle().set("min-width", "0").set("box-sizing", "border-box");
-
-        VerticalLayout container = new VerticalLayout();
-        container.setWidthFull();
-        container.setMaxWidth("1100px");
-        container.setPadding(true);
-        container.setSpacing(true);
-        container.getStyle()
-                .set("margin", "0 auto")
-                .set("min-width", "0")
-                .set("box-sizing", "border-box")
-                .set("overflow-wrap", "anywhere");
-        add(container);
-        return container;
-    }
-    // Ordnet Kennzahlen bei wenig Platz automatisch untereinander an.
-    private void konfiguriereKennzahlen(HorizontalLayout zeile) {
-        zeile.setWidthFull();
-        zeile.getStyle().set("flex-wrap", "wrap").set("min-width", "0");
-        zeile.getChildren().forEach(komponente -> komponente.getElement().getStyle()
-                .set("flex", "1 1 200px")
-                .set("min-width", "0")
-                .set("max-width", "100%"));
     }
 }

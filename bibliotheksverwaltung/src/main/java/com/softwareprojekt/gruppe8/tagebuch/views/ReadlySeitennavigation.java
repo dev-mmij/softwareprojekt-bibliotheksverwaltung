@@ -2,6 +2,7 @@
 
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -10,6 +11,7 @@ import java.util.Objects;
 import java.util.function.IntConsumer;
 
 // Einheitliche, wiederverwendbare Seitennavigation für die Tagebuch-Ansichten.
+@StyleSheet("styles/tagebuch/tagebuch-seitennavigation.css")
 final class ReadlySeitennavigation extends HorizontalLayout {
 
     private static final int SPRUNGWEITE = 5;
@@ -33,21 +35,17 @@ final class ReadlySeitennavigation extends HorizontalLayout {
         setSpacing(false);
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.CENTER);
-        getStyle().set("flex-wrap", "wrap").set("gap", "6px").set("margin-top", "16px")
-                .set("min-width", "0");
+        addClassName("tagebuch-seitennavigation");
         getElement().setAttribute("role", "navigation");
         getElement().setAttribute("aria-label", "Seitennavigation");
         aktuelleSeite.getElement().setAttribute("aria-current", "page");
-        aktuelleSeite.getStyle().set("background", "var(--readly-primaer)").set("color", "white")
-                .set("border-radius", "7px").set("min-width", "32px").set("height", "32px")
-                .set("padding", "0 6px").set("box-sizing", "border-box")
-                .set("display", "grid").set("place-items", "center").set("font-weight", "600");
-        gesamtSeiten.getStyle().set("color", "var(--readly-text-sekundaer)");
+        aktuelleSeite.addClassName("tagebuch-seitennavigation-aktuelle-seite");
+        gesamtSeiten.addClassName("tagebuch-seitennavigation-gesamt-seiten");
         HorizontalLayout stand = new HorizontalLayout(aktuelleSeite, gesamtSeiten);
         stand.setSpacing(false);
         stand.setPadding(false);
         stand.setAlignItems(Alignment.CENTER);
-        stand.getStyle().set("gap", "6px").set("white-space", "nowrap");
+        stand.addClassName("tagebuch-seitennavigation-stand");
         stand.getElement().setAttribute("aria-live", "polite");
         add(erste, minusFuenf, zurueck, stand, weiter, plusFuenf, letzte);
         aktualisiere(0, 0);
@@ -99,8 +97,7 @@ final class ReadlySeitennavigation extends HorizontalLayout {
         Button button = new Button(text, event -> aktion.run());
         button.getElement().setAttribute("aria-label", beschreibung);
         button.getElement().setAttribute("title", beschreibung);
-        button.getStyle().set("color", "var(--readly-primaer)").set("min-width", "32px")
-                .set("height", "32px").set("padding", "0 8px").set("margin", "0");
+        button.addClassName("tagebuch-seitennavigation-button");
         return button;
     }
 }

@@ -1,0 +1,331 @@
+/* Gemeinsame Gestaltung der Tagebuch-Views. Bestehende Klassennamen bleiben erhalten. */
+/*
+ * @author Daniil Ovetckii
+ */
+/* Gemeinsame Kartenoberfläche. */
+.challenge-admin-karte,
+.challenge-karte,
+.lesestatistik-karte,
+.tagebuch-karte,
+.tagebuch-buch-karte,
+.kalender-karte {
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    box-sizing: border-box;
+}
+
+/* Karten mit abgerundeten Ecken. */
+.challenge-admin-karte,
+.challenge-karte,
+.lesestatistik-karte,
+.tagebuch-karte,
+.tagebuch-buch-karte {
+    border-radius: 16px;
+}
+
+/* Karten mit großzügigem Innenabstand. */
+.challenge-admin-karte,
+.challenge-karte,
+.lesestatistik-karte {
+    padding: 24px;
+}
+
+/* Karten mit kompakterem Innenabstand. */
+.tagebuch-karte,
+.tagebuch-buch-karte {
+    padding: 20px;
+}
+
+/* Karten mit langen Inhalten. */
+.challenge-karte,
+.lesestatistik-karte,
+.tagebuch-karte,
+.tagebuch-buch-karte,
+.kalender-karte {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Responsive View-Wurzeln. */
+.challenge-admin-view,
+.challenge-view,
+.lesestatistik-view,
+.tagebuch-view,
+.tagebuch-buch-view,
+.erfolge-view {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Zentrierte Seitencontainer. */
+.challenge-admin-seitencontainer,
+.challenge-seitencontainer,
+.lesestatistik-seitencontainer,
+.tagebuch-seitencontainer,
+.tagebuch-buch-seitencontainer {
+    margin: 0 auto;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+/* Standardbreite der Seitencontainer. */
+.challenge-admin-seitencontainer,
+.challenge-seitencontainer,
+.lesestatistik-seitencontainer,
+.tagebuch-seitencontainer {
+    max-width: 1100px;
+}
+
+/* Umbruch der Kennzahlen. */
+.lesestatistik-kennzahlen,
+.tagebuch-kennzahlen,
+.tagebuch-buch-kennzahlen {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+/* Flexible Breite der Kennzahlen. */
+.lesestatistik-kennzahlen > .lesestatistik-kennzahlen-kind,
+.tagebuch-kennzahlen > .tagebuch-kennzahlen-kind,
+.tagebuch-buch-kennzahlen > .tagebuch-buch-kennzahlen-kind {
+    flex: 1 1 200px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Grundfläche der Fortschrittsbalken. */
+.challenge-hintergrund,
+.freunde-challenge-fortschrittsbalken,
+.erfolge-legende-balken,
+.tagebuch-buch-balken-hintergrund,
+.tagebuch-fortschrittsbalken {
+    background: var(--readly-rahmen);
+    overflow: hidden;
+}
+
+/* Abgerundete Fortschrittsbalken. */
+.challenge-hintergrund,
+.tagebuch-buch-balken-hintergrund,
+.tagebuch-fortschrittsbalken {
+    border-radius: 8px;
+}
+
+/* Runde Fortschrittsbalken. */
+.freunde-challenge-fortschrittsbalken,
+.erfolge-legende-balken {
+    border-radius: 999px;
+}
+
+/* Dynamische Füllung der Fortschrittsbalken. */
+.challenge-fortschritt,
+.freunde-challenge-fortschrittsfuellung,
+.erfolge-legende-fuellung,
+.tagebuch-buch-fortschrittsfuellung,
+.tagebuch-fortschrittsfuellung {
+    --tagebuch-fortschritt: 0%;
+    height: 100%;
+    width: var(--tagebuch-fortschritt, 0%);
+}
+
+/* Standardfarbe der Fortschrittsfüllung. */
+.challenge-fortschritt,
+.freunde-challenge-fortschrittsfuellung,
+.tagebuch-buch-fortschrittsfuellung,
+.tagebuch-fortschrittsfuellung {
+    background: var(--readly-primaer);
+}
+
+/* Runde Fortschrittsfüllung. */
+.freunde-challenge-fortschrittsfuellung,
+.erfolge-legende-fuellung {
+    border-radius: 999px;
+}
+
+/* Schrift der Hauptüberschriften. */
+.challenge-admin-titel,
+.challenge-titel,
+.tagebuch-titel,
+.tagebuch-buch-titel,
+.challenge-admin-verwaltungstitel {
+    font-family: var(--readly-schrift-ueberschrift);
+    color: var(--readly-text);
+}
+
+/* Hauptüberschriften ohne unteren Abstand. */
+.challenge-admin-titel,
+.tagebuch-titel,
+.kalender-titel,
+.buecherarchiv-titel {
+    margin-bottom: 0;
+}
+
+/* Beschreibungen mit oberem Abstand null. */
+.challenge-admin-beschreibung,
+.tagebuch-beschreibung {
+    color: var(--readly-text-sekundaer);
+    margin-top: 0;
+}
+
+/* Beschreibungen ohne Außenabstand. */
+.challenge-beschreibung,
+.kalender-beschreibung,
+.buecherarchiv-beschreibung,
+.freunde-challenge-text {
+    color: var(--readly-text-sekundaer);
+    margin: 0;
+}
+
+/* Kopfbereich der Seite. */
+.challenge-admin-kopf,
+.challenge-kopf,
+.tagebuch-kopf {
+    padding-bottom: 0;
+    text-align: left;
+    box-sizing: border-box;
+}
+
+/* Primäre Schaltflächen. */
+.challenge-admin-speichern,
+.challenge-button,
+.freunde-challenge-erstellen {
+    background: var(--readly-primaer);
+    color: white;
+}
+
+/* Aktualisieren am rechten Rand. */
+.challenge-aktualisieren,
+.lesestatistik-aktualisieren-button {
+    color: var(--readly-primaer);
+    margin-inline-start: auto;
+}
+
+/* Mindestbreite für eingebettete Ansichten. */
+.freunde-challenge-view,
+.kalender-view,
+.buecherarchiv-view,
+.erfolge-kennzahl-info {
+    min-width: 0;
+}
+
+/* Umbruch der Werkzeugleisten und Aktionen. */
+.freunde-challenge-kopf,
+.freunde-challenge-aktionen,
+.freunde-challenge-fortschrittskopf,
+.freunde-challenge-suchleiste,
+.kalender-auswahl,
+.tagebuch-buch-formular-aktionen,
+.tagebuch-buch-buchdetails,
+.tagebuch-buch-eintragsaktionen,
+.lesestatistik-auswahl,
+.challenge-zeile,
+.buecherarchiv-filter,
+.challenge-admin-formularaktionen {
+    flex-wrap: wrap;
+}
+
+/* Hervorgehobene Status- und Anzahltexte. */
+.freunde-challenge-status-text,
+.challenge-teilnahme,
+.buecherarchiv-anzahl {
+    color: var(--readly-primaer);
+    font-weight: 600;
+}
+
+/* Sekundäre Beschriftungen in normaler Größe. */
+.freunde-challenge-zielstand,
+.erfolge-kennzahl-label,
+.erfolge-verlauf-datum {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.9rem;
+}
+
+/* Kleine ergänzende Hinweise. */
+.freunde-challenge-hinweis,
+.erfolge-legende-details {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.8rem;
+}
+
+/* Hervorgehobene Erfolgsanzeigen. */
+.freunde-challenge-zielstatus-erreicht,
+.kalender-abschluss-ohne-eintrag {
+    color: var(--lumo-success-text-color);
+    font-weight: 600;
+}
+
+/* Sekundäre Status- und Beschreibungstexte. */
+.freunde-challenge-zielstatus-offen,
+.challenge-typ,
+.challenge-hinweis,
+.challenge-countdown,
+.challenge-admin-verwaltungsbeschreibung,
+.challenge-admin-verwaltungs-anzahl {
+    color: var(--readly-text-sekundaer);
+}
+
+/* Überschriften mit Readly-Schrift. */
+.kalender-titel,
+.tagebuch-bereichstitel,
+.buecherarchiv-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+}
+
+/* Kompakte Legenden und Datumsangaben. */
+.kalender-legende,
+.buecherarchiv-datum,
+.buecherarchiv-beginn,
+.buecherarchiv-historie,
+.erfolge-verlauf-typ,
+.erfolge-ring-label {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.85rem;
+}
+
+/* Erfolgsfarbe für Statusmeldungen. */
+.kalender-buchabschluss,
+.tagebuch-buch-gelesen-hinweis,
+.challenge-abschluss,
+.challenge-admin-status-aktiv {
+    color: var(--lumo-success-text-color);
+}
+
+/* Flexibler Bereich für Buchinformationen. */
+.tagebuch-buchinfo,
+.tagebuch-buch-buchinformationen {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+/* Beschriftungen der Kennzahlen und Diagramme. */
+.tagebuch-kennzahl-label,
+.tagebuch-buch-kennzahl-label,
+.lesestatistik-diagrammlegende {
+    color: var(--readly-text-sekundaer);
+    display: block;
+}
+
+/* Kompakte Balkenhöhe. */
+.tagebuch-buch-balken-hintergrund,
+.erfolge-legende-balken {
+    height: 8px;
+}
+
+/* Hervorgehobene Überschriften und Legenden. */
+.tagebuch-buch-eintragstitel,
+.erfolge-zeitraumtitel,
+.erfolge-legende-label {
+    font-weight: 600;
+}
+
+/* Fehlerfarbe für Statusmeldungen. */
+.challenge-hinweis-fehler,
+.challenge-admin-status-geloescht {
+    color: var(--lumo-error-text-color);
+}
+
+/* Ecken der primären Schaltflächen. */
+.challenge-button,
+.challenge-admin-speichern {
+    border-radius: 8px;
+}

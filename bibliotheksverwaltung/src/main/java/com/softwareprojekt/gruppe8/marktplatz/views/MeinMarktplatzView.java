@@ -1,6 +1,11 @@
 package com.softwareprojekt.gruppe8.marktplatz.views;
 
+import java.util.List;
+
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
+
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
+import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.marktplatz.entity.Angebot;
 import com.softwareprojekt.gruppe8.marktplatz.entity.Kauf;
@@ -8,10 +13,15 @@ import com.softwareprojekt.gruppe8.marktplatz.service.MarktplatzService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.tabs.TabSheet;
@@ -23,91 +33,90 @@ import jakarta.annotation.security.PermitAll;
 
 @PageTitle("Mein Marktplatz")
 @Route(value = "marktplatz/mein-marktplatz", layout = MainLayout.class)
-@Menu(title = "Mein Marktplatz", order = 320)
+@Menu(title = "Mein Marktplatz", order = 320, icon = LineAwesomeIconUrl.SHOPPING_BAG_SOLID)
 @PermitAll
+@StyleSheet ("styles/marktplatz/marktplatz.css")
+
 public class MeinMarktplatzView extends VerticalLayout {
 
     private final MarktplatzService marktplatzService;
     private final User user;
 
-    private final Grid<Angebot> angeboteGrid =
-            new Grid<>(Angebot.class, false);
-    private final Grid<Kauf> kauefeGrid =
-            new Grid<>(Kauf.class, false);
-    private final Grid<Kauf> verkaufeGrid =
-            new Grid<>(Kauf.class, false);
+    private final Div angeboteListe = new Div();
+    private final Div kaeufeListe = new Div();
+    private final Div verkaeufeListe = new Div();
 
-    public MeinMarktplatzView(
-            MarktplatzService marktplatzService,
-            AuthenticatedUser authenticatedUser
-    ) {
+    public MeinMarktplatzView(MarktplatzService marktplatzService, AuthenticatedUser authenticatedUser) {
+
         this.marktplatzService = marktplatzService;
         this.user = authenticatedUser.get().orElse(null);
 
-        setSizeFull();
-        baueAngeboteTabelle();
-        baueKaeufeTabelle();
-        baueVerkaeufeTabelle();
+        angeboteListe.addClassName("marktplatz-raster");
+        kaeufeListe.addClassName("marktplatz-raster");
+        verkaeufeListe.addClassName("marktplatz-raster");
 
         TabSheet reiter = new TabSheet();
-        reiter.add("Meine Angebote", angeboteGrid);
-        reiter.add("Meine Käufe", kauefeGrid);
-        reiter.add("Meine Verkäufe", verkaufeGrid);
-        reiter.setSizeFull();
+        reiter.add("Meine Angebote", angeboteListe);
+        reiter.add("Meine Käufe", kaeufeListe);
+        reiter.add("Meine Verkäufe", verkaeufeListe);
+        reiter.setWidthFull();
 
-        add(new H2("Mein Marktplatz"), reiter);
+        VerticalLayout container = erstelleContainer();
+
+        H1 titel = new H1("Mein Marktplatz");
+        titel.addClassName("marktplatz-titel");
+        Paragraph untertitel = new Paragraph("Deine Angebote und Käufe im Überblick");
+        untertitel.addClassName("marktplatz-untertitel");
+
+        Div kopf = new Div(titel, untertitel);
+        kopf.addClassName("marktplatz-kopf");
+        addComponentAtIndex(0, kopf);
+        container.add(reiter);
         ladeDaten();
     }
 
-    private void baueAngeboteTabelle() {
-        angeboteGrid.setSizeFull();
-        angeboteGrid.addColumn(angebot -> angebot.getBuch().getTitel())
-                .setHeader("Titel");
-        angeboteGrid.addColumn(Angebot::getZustand)
-                .setHeader("Zustand");
-        angeboteGrid.addColumn(angebot -> angebot.getPreis() + " €")
-                .setHeader("Preis");
-        angeboteGrid.addColumn(Angebot::getStatus)
-                .setHeader("Status");
+    private VerticalLayout erstelleContainer() {
+        setWidthFull();
+        setPadding(false);
+        addClassName("marktplatz-seite");
 
-        angeboteGrid.addComponentColumn(angebot -> {
-            Button loeschenButton = new Button("Löschen", event -> {
-                try {
-                    marktplatzService.AngebotLöschen(user, angebot.getId());
-                    Notification.show("Angebot gelöscht");
-                    ladeDaten();
-                } catch (IllegalStateException fehler) {
-                    Notification.show(fehler.getMessage());
-                }
-            });
-
-            loeschenButton.addThemeVariants(ButtonVariant.LUMO_ERROR);
-            loeschenButton.setEnabled(
-                    angebot.getStatus() != Angebot.Status.Verkauft
-            );
-            return loeschenButton;
-        });
+        VerticalLayout container = new VerticalLayout();
+        container.addClassName("marktplatz-container");
+        add(container);
+        return container;
     }
 
-    private void baueKaeufeTabelle() {
-        kauefeGrid.addColumn(kauf -> kauf.getAngebot().getBuch().getTitel())
-                .setHeader("Titel");
-        kauefeGrid.addColumn(kauf -> kauf.getEndpreis() + " €")
-                .setHeader("Preis");
-        kauefeGrid.addColumn(kauf ->
-                        profilAnzeigename(kauf.getAngebot().getVerkaeufer()))
-                .setHeader("Verkäufer");
-        kauefeGrid.addColumn(kauf -> kauf.getZahlungsart())
-                .setHeader("Zahlungsart");
-
-        kauefeGrid.addComponentColumn(kauf -> {
-            Button bewertenButton = new Button(
-                    "Bewerten",
-                    event -> oeffneBewertungDialog(kauf)
-            );
-            bewertenButton.setEnabled(!marktplatzService.hatBewertet(kauf));
-            return bewertenButton;
+    private Div erstelleAngebotKachel(Angebot angebot){
+        Div kachel = erstelleKachel(angebot.getBuch(), angebot.getPreis() + " €", angebot.getZustand() + " - " + angebot.getStatus());
+        Button loescheButton = new Button("Löschen", event -> {
+                try {
+                        marktplatzService.angebotLoeschen(user,angebot.getId());
+                        Notification.show("Angebot gelöscht").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                        ladeDaten();
+                }
+                catch (IllegalStateException fehler){
+                        Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
+                }
         });
+        loescheButton.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
+        if (angebot.getStatus() == Angebot.Status.Verkauft) {
+                loescheButton.setEnabled(false);
+        }
+        kachel.add(loescheButton);
+        return kachel;
+    }
+
+    private Div erstelleKaufKachel(Kauf kauf){
+        Div kachel = erstelleKachel(kauf.getAngebot().getBuch(), kauf.getEndpreis() + " €", "von " + profilAnzeigename(kauf.getAngebot().getVerkaeufer()));
+
+        Button bewertenButton = new Button("Bewerten", event -> oeffneBewertungDialog(kauf));
+        bewertenButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        if (marktplatzService.hatBewertet(kauf)){
+                bewertenButton.setText("Bewertet");
+                bewertenButton.setEnabled(false);
+        }
+        kachel.add(bewertenButton);
+        return kachel;
     }
 
     private void oeffneBewertungDialog(Kauf kauf) {
@@ -128,7 +137,7 @@ public class MeinMarktplatzView extends VerticalLayout {
         );
         Button speichernButton = new Button("Speichern", event -> {
             if (sterne.getValue() == null) {
-                Notification.show("Bitte eine Bewertung auswählen.");
+                Notification.show("Bitte eine Bewertung auswählen.").addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
             }
 
@@ -139,11 +148,11 @@ public class MeinMarktplatzView extends VerticalLayout {
                         sterne.getValue(),
                         kommentarFeld.getValue()
                 );
-                Notification.show("Danke für deine Bewertung!");
+                Notification.show("Danke für deine Bewertung!").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 dialog.close();
                 ladeDaten();
             } catch (IllegalStateException fehler) {
-                Notification.show(fehler.getMessage());
+                Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         });
         speichernButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -152,16 +161,29 @@ public class MeinMarktplatzView extends VerticalLayout {
         dialog.open();
     }
 
-    private void baueVerkaeufeTabelle() {
-        verkaufeGrid.addColumn(kauf -> kauf.getAngebot().getBuch().getTitel())
-                .setHeader("Titel");
-        verkaufeGrid.addColumn(kauf -> kauf.getEndpreis() + " €")
-                .setHeader("Preis");
-        verkaufeGrid.addColumn(kauf ->
-                        profilAnzeigename(kauf.getKaeufer()))
-                .setHeader("Käufer");
-        verkaufeGrid.addColumn(kauf -> kauf.getZahlungsart())
-                .setHeader("Zahlungsart");
+    private Div erstelleVerkaufKachel(Kauf kauf){
+        return erstelleKachel(kauf.getAngebot().getBuch(), kauf.getEndpreis()+ " €", "an " + profilAnzeigename(kauf.getKaeufer()) + " - " + kauf.getZahlungsart().toString().replace("BarzahlungBeiAbholung", "Barzahlung bei Abholung"));
+    }
+
+    private Div erstelleKachel(Buch buch, String preisText, String infoText){
+        Image cover = new Image(buch.getCoverUrl(), "Cover");
+        cover.addClassName("angebot-cover");
+        cover.getElement().setAttribute("onerror","this.src='/images/cover-placeholder.png'");
+
+        Span titel = new Span(buch.getTitel());
+        titel.addClassName("angebot-titel");
+
+        Span preis = new Span(preisText);
+        preis.addClassName("angebot-preis");
+
+        Span info = new Span(infoText);
+        info.addClassName("angebot-text");
+
+        Div kachel = new Div(cover, titel, preis, info);
+        kachel.addClassName("angebot");
+        kachel.addClassName("ohne-klick");
+        return kachel;
+
     }
 
     private String profilAnzeigename(User user) {
@@ -178,12 +200,35 @@ public class MeinMarktplatzView extends VerticalLayout {
 
     private void ladeDaten() {
         if (user == null) {
-            Notification.show("Dein Benutzerkonto wurde nicht gefunden.");
+            Notification.show("Dein Benutzerkonto wurde nicht gefunden.").addThemeVariants(NotificationVariant.LUMO_ERROR);
             return;
         }
 
-        angeboteGrid.setItems(marktplatzService.getMeineAngebote(user));
-        kauefeGrid.setItems(marktplatzService.getMeineKaeufe(user));
-        verkaufeGrid.setItems(marktplatzService.getMeineVerkaeufe(user));
-    }
+        angeboteListe.removeAll();
+        List<Angebot> angebote = marktplatzService.getMeineAngebote(user);
+        for (Angebot angebot : angebote){
+                angeboteListe.add(erstelleAngebotKachel(angebot));
+        }
+        if (angebote.isEmpty()){
+                angeboteListe.add(new Paragraph("Du hast noch keine Bücher angeboten."));
+        }
+
+        kaeufeListe.removeAll();
+        List<Kauf> kaeufe = marktplatzService.getMeineKaeufe(user);
+        for (Kauf kauf : kaeufe){
+                kaeufeListe.add(erstelleKaufKachel(kauf));
+        }
+        if (kaeufe.isEmpty()){
+                kaeufeListe.add(new Paragraph("Du hast noch nichts gekauft."));
+        }
+
+        verkaeufeListe.removeAll();
+        List<Kauf> verkaeufe = marktplatzService.getMeineVerkaeufe(user);
+        for (Kauf kauf : verkaeufe){
+                verkaeufeListe.add(erstelleVerkaufKachel(kauf));
+        }
+        if (verkaeufe.isEmpty()){
+                verkaeufeListe.add(new Paragraph("Du hast noch nichts verkauft."));
+        }
+    }  
 }

@@ -7,6 +7,7 @@ import com.softwareprojekt.gruppe8.tagebuch.domain.FreundeTeilnahmeStatus;
 import com.softwareprojekt.gruppe8.tagebuch.service.FreundeChallengeService;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeHinweisService;
 import com.softwareprojekt.gruppe8.tagebuch.service.FreundeChallengeService.*;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -18,7 +19,6 @@ import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
@@ -34,6 +34,9 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 // Eingebettete Ansicht ohne eigene Route; die Hauptnavigation bleibt in ChallengeView.
+@StyleSheet("context://styles/tagebuch/tagebuch-common.css")
+@StyleSheet("context://styles/tagebuch/challenge.css")
+@StyleSheet("context://styles/tagebuch/freunde-challenge.css")
 public class FreundeChallengeView extends VerticalLayout {
     private static final DateTimeFormatter DATUM = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private final FreundeChallengeService service;
@@ -52,7 +55,7 @@ public class FreundeChallengeView extends VerticalLayout {
         setWidthFull();
         setPadding(false);
         setSpacing(true);
-        getStyle().set("min-width", "0");
+        addClassName("freunde-challenge-view");
     }
 
     // Entfernt Daten und Dialoge bei Navigation oder Benutzerwechsel.
@@ -69,20 +72,20 @@ public class FreundeChallengeView extends VerticalLayout {
     void laden(Long id) {
         leeren();
         H3 titel = new H3("Freunde-Challenges");
-        titel.getStyle().set("font-family", "var(--readly-schrift-ueberschrift)").set("margin", "0");
+        titel.addClassName("freunde-challenge-titel");
         Paragraph text = new Paragraph("Lies gemeinsam mit deinen Freunden und verfolge eure Leseziele.");
-        text.getStyle().set("color", "var(--readly-text-sekundaer)").set("margin", "0");
+        text.addClassName("freunde-challenge-text");
         Button erstellen = new Button("Challenge erstellen", VaadinIcon.PLUS.create(), e -> aktion(() -> oeffneFormular(id)));
         erstellen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        erstellen.getStyle().set("background", "var(--readly-primaer)").set("color", "white");
+        erstellen.addClassName("freunde-challenge-erstellen");
         HorizontalLayout kopf = new HorizontalLayout(titel, erstellen);
         kopf.setWidthFull(); kopf.setAlignItems(Alignment.CENTER); kopf.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        kopf.getStyle().set("flex-wrap", "wrap");
+        kopf.addClassName("freunde-challenge-kopf");
         einladungenTab = new Tab("Einladungen");
         Tabs tabs = new Tabs(new Tab("Aktiv"), einladungenTab, new Tab("Abgeschlossen"));
         tabs.setSelectedIndex(modus);
         tabs.addSelectedChangeListener(e -> { modus = tabs.getSelectedIndex(); seite = 0; neuLaden.run(); });
-        add(kopf, text, ChallengeView.erstelleWerkzeugleiste(tabs, neuLaden));
+        add(kopf, text, ReadlyUi.erstelleWerkzeugleiste(tabs, neuLaden));
         try {
             var daten = service.findeSeite(id, modus, seite);
             if (seite > 0 && seite >= daten.getTotalPages()) {
@@ -95,7 +98,7 @@ public class FreundeChallengeView extends VerticalLayout {
                 try {
                     hinweisService.freundeGesehen(id, daten.getContent().stream().map(Anzeige::id).toList());
                 } catch (RuntimeException e) {
-                    ChallengeView.zeigeFehler("Lesestatus konnte nicht gespeichert werden.");
+                    ReadlyUi.zeigeFehler("Lesestatus konnte nicht gespeichert werden.");
                 }
             }
             if (daten.isEmpty()) add(new Paragraph(switch (modus) {
@@ -109,7 +112,7 @@ public class FreundeChallengeView extends VerticalLayout {
                     neuLaden.run();
                 }));
             }
-        } catch (RuntimeException e) { ChallengeView.zeigeFehler("Freunde-Challenges konnten nicht geladen werden: " + e.getMessage()); }
+        } catch (RuntimeException e) { ReadlyUi.zeigeFehler("Freunde-Challenges konnten nicht geladen werden: " + e.getMessage()); }
     }
 
     // Zeigt noch ungesehene Einladungen getrennt von bereits gelesenen offenen Einladungen.
@@ -119,9 +122,9 @@ public class FreundeChallengeView extends VerticalLayout {
 
     // Zeigt eine Challenge mit eigenem Fortschritt; Freundesdaten bleiben im Teilnehmerdialog.
     private Div erstelleKarte(Long id, Anzeige a) {
-        Div karte = ChallengeView.erstelleKarte();
+        Div karte = ReadlyUi.erstelleKarte("challenge-karte", true);
         H3 titel = new H3(a.titel());
-        titel.getStyle().set("font-family", "var(--readly-schrift-ueberschrift)").set("margin", "0 0 8px");
+        titel.addClassName("freunde-challenge-kartentitel");
         String ziel = switch (a.typ()) {
             case BUCH -> "Buch: " + a.buchTitel();
             case SEITEN -> a.ziel() + " Seiten lesen";
@@ -134,13 +137,13 @@ public class FreundeChallengeView extends VerticalLayout {
                 : !offen ? "Zeitraum beendet" : a.status() == FreundeTeilnahmeStatus.EINGELADEN ? "Einladung offen"
                 : a.start().isAfter(heute) ? "Startet am " + a.start().format(DATUM) : "Aktiv";
         Span statusText = new Span(status + (a.ersteller() ? " · Von dir erstellt" : ""));
-        statusText.getStyle().set("color", "var(--readly-primaer)").set("font-weight", "600");
+        statusText.addClassName("freunde-challenge-status-text");
         karte.add(titel, statusText, new Paragraph(ziel), new Paragraph(a.start().format(DATUM) + " – " + a.ende().format(DATUM)));
         if (!a.beschreibung().isBlank()) karte.add(new Paragraph(a.beschreibung()));
         if (offen && a.status() == FreundeTeilnahmeStatus.ANGENOMMEN && a.eigenerFortschritt() != null) {
             karte.add(erstelleFortschrittsbereich(a, a.eigenerFortschritt(), "Dein Fortschritt"));
         }
-        HorizontalLayout buttons = new HorizontalLayout(); buttons.getStyle().set("flex-wrap", "wrap");
+        HorizontalLayout buttons = new HorizontalLayout(); buttons.addClassName("freunde-challenge-aktionen");
         if (offen && a.status() == FreundeTeilnahmeStatus.EINGELADEN) {
             Button annehmen = new Button("Annehmen", e -> aktion(() -> { service.antworten(id, a.id(), true); modus = 0; seite = 0; neuLaden.run(); }));
             annehmen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -163,10 +166,14 @@ public class FreundeChallengeView extends VerticalLayout {
     private void oeffneDetails(Long id, Anzeige a) {
         List<Fortschritt> daten = service.findeFortschritt(id, a.id());
         Dialog dialog = neuerDialog(a.titel());
+        dialog.addClassName("freunde-challenge-teilnehmerdialog");
+        // Die Dialogbreite wird auch über die Vaadin-API an das Overlay übergeben.
+        dialog.setWidth("min(900px, calc(100vw - 32px))");
         VerticalLayout inhalt = new VerticalLayout(); inhalt.setPadding(false); inhalt.setWidthFull();
+        inhalt.addClassName("freunde-challenge-teilnehmerinhalt");
         inhalt.add(new Paragraph(a.start().format(DATUM) + " – " + a.ende().format(DATUM)), new H3("Fortschritt der Teilnehmer (" + daten.size() + ")"));
         for (Fortschritt f : daten) {
-            Div karte = ChallengeView.erstelleKarte();
+            Div karte = ReadlyUi.erstelleKarte("challenge-karte", true);
             karte.add(erstelleFortschrittsbereich(a, f, f.name()));
             inhalt.add(karte);
         }
@@ -176,21 +183,19 @@ public class FreundeChallengeView extends VerticalLayout {
     // Verwendet dieselbe Fortschrittsanzeige für die eigene Karte und alle Freunde.
     private Div erstelleFortschrittsbereich(Anzeige a, Fortschritt f, String titel) {
         Span name = new Span(titel);
-        name.getStyle().set("font-weight", "600").set("overflow-wrap", "anywhere");
+        name.addClassName("freunde-challenge-teilnehmername");
         Span prozent = new Span(f.prozent() + " %");
-        prozent.getStyle().set("font-weight", "600").set("margin-inline-start", "auto")
-                .set("white-space", "nowrap").set("color", f.zielErreicht()
-                        ? "var(--lumo-success-text-color)" : "var(--readly-primaer)");
+        prozent.addClassName("freunde-challenge-fortschrittswert");
+        prozent.setClassName("freunde-challenge-ziel-erreicht", f.zielErreicht());
         HorizontalLayout kopf = new HorizontalLayout(name, prozent);
         kopf.setWidthFull(); kopf.setAlignItems(Alignment.CENTER);
-        kopf.getStyle().set("flex-wrap", "wrap");
+        kopf.addClassName("freunde-challenge-fortschrittskopf");
         Div fuellung = new Div();
-        fuellung.getStyle().set("width", f.prozent() + "%").set("height", "100%")
-                .set("border-radius", "999px").set("background", f.zielErreicht()
-                        ? "var(--lumo-success-color)" : "var(--readly-primaer)");
+        fuellung.addClassName("freunde-challenge-fortschrittsfuellung");
+        fuellung.setClassName("freunde-challenge-ziel-erreicht", f.zielErreicht());
+        fuellung.getElement().getStyle().set("--tagebuch-fortschritt", f.prozent() + "%");
         Div balken = new Div(fuellung);
-        balken.getStyle().set("height", "9px").set("border-radius", "999px")
-                .set("overflow", "hidden").set("background", "var(--readly-rahmen)");
+        balken.addClassName("freunde-challenge-fortschrittsbalken");
         balken.getElement().setAttribute("role", "progressbar");
         balken.getElement().setAttribute("aria-label", titel);
         balken.getElement().setAttribute("aria-valuemin", "0");
@@ -202,7 +207,7 @@ public class FreundeChallengeView extends VerticalLayout {
             case BUCH -> f.wert() + " / " + a.ziel() + " Buch abgeschlossen";
         };
         Span zielstand = new Span(stand);
-        zielstand.getStyle().set("font-size", "0.9rem").set("color", "var(--readly-text-sekundaer)");
+        zielstand.addClassName("freunde-challenge-zielstand");
         Div bereich = new Div(kopf, balken, zielstand);
         if (a.typ() == FreundeChallengeTyp.BUCH) {
             String seitenText = f.buchseiten() + " Seiten gelesen";
@@ -214,11 +219,11 @@ public class FreundeChallengeView extends VerticalLayout {
                 seitenText = "Buch gelesen · keine Seitenangabe für den Teilnahmezeitraum";
             }
             Span seiten = new Span(seitenText);
-            seiten.getStyle().set("font-size", "0.9rem");
+            seiten.addClassName("freunde-challenge-seiten");
             bereich.add(seiten);
             if (!f.zielErreicht() && f.buchSeitenzahl() == null) {
                 Span hinweis = new Span("Seitenzahl des Buches unbekannt");
-                hinweis.getStyle().set("font-size", "0.8rem").set("color", "var(--readly-text-sekundaer)");
+                hinweis.addClassName("freunde-challenge-hinweis");
                 bereich.add(hinweis);
             }
         }
@@ -228,26 +233,25 @@ public class FreundeChallengeView extends VerticalLayout {
                 : a.start().isAfter(heute) ? "Challenge noch nicht gestartet" : "Ziel noch offen";
         HorizontalLayout status = new HorizontalLayout();
         status.setAlignItems(Alignment.CENTER);
-        status.getStyle().set("gap", "6px").set("font-size", "0.9rem");
+        status.addClassName("freunde-challenge-zielstatus");
         if (f.zielErreicht()) {
             var icon = VaadinIcon.CHECK_CIRCLE.create();
             icon.setSize("16px"); icon.getElement().setAttribute("aria-hidden", "true");
             status.add(icon);
-            status.getStyle().set("color", "var(--lumo-success-text-color)").set("font-weight", "600");
+            status.addClassName("freunde-challenge-zielstatus-erreicht");
         } else {
-            status.getStyle().set("color", "var(--readly-text-sekundaer)");
+            status.addClassName("freunde-challenge-zielstatus-offen");
         }
         status.add(new Span(statusText));
         bereich.add(status);
-        bereich.getStyle().set("display", "flex").set("flex-direction", "column")
-                .set("gap", "8px").set("margin", "12px 0").set("min-width", "0");
+        bereich.addClassName("freunde-challenge-fortschrittsbereich");
         return bereich;
     }
 
     // Erstellt das Formular für Titel, Ziel, Zeitraum und bestätigte Freunde.
     private void oeffneFormular(Long id) {
         List<Freund> freunde = service.findeFreunde(id);
-        if (freunde.isEmpty()) { ChallengeView.zeigeFehler("Du brauchst mindestens einen bestätigten Freund."); return; }
+        if (freunde.isEmpty()) { ReadlyUi.zeigeFehler("Du brauchst mindestens einen bestätigten Freund."); return; }
         Dialog dialog = neuerDialog("Neue Freunde-Challenge");
         TextField titel = new TextField("Titel"); titel.setMaxLength(120); titel.setRequiredIndicatorVisible(true);
         TextArea beschreibung = new TextArea("Beschreibung (optional)"); beschreibung.setMaxLength(1000);
@@ -262,7 +266,7 @@ public class FreundeChallengeView extends VerticalLayout {
             else if (treffer.size() == 1) buch.setValue(treffer.get(0));
         }));
         HorizontalLayout suchleiste = new HorizontalLayout(suche, suchen); suchleiste.setWidthFull(); suchleiste.setAlignItems(Alignment.END); suche.setWidthFull();
-        suchleiste.getStyle().set("flex-wrap", "wrap");
+        suchleiste.addClassName("freunde-challenge-suchleiste");
         suchleiste.setVisible(false); buch.setVisible(false);
         typ.addValueChangeListener(e -> {
             boolean buchziel = e.getValue() == FreundeChallengeTyp.BUCH;
@@ -284,7 +288,7 @@ public class FreundeChallengeView extends VerticalLayout {
             service.erstellen(id, titel.getValue(), beschreibung.getValue(), typ.getValue(), buch.getValue() == null ? null : buch.getValue().id(),
                     ziel.getValue(), start.getValue(), ende.getValue(), auswahl.getValue().stream().map(Freund::id).collect(Collectors.toSet()));
             dialog.close(); modus = 0; seite = 0; neuLaden.run();
-            Notification.show("Challenge erstellt und Einladungen gesendet.").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+            ReadlyUi.zeigeErfolg("Challenge erstellt und Einladungen gesendet.");
         }));
         speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         dialog.getFooter().add(new Button("Abbrechen", e -> dialog.close()), speichern); dialog.open();
@@ -303,7 +307,7 @@ public class FreundeChallengeView extends VerticalLayout {
     // Öffnet Dialoge innerhalb der Hauptansicht und hält nur einen Dialog aktiv.
     private Dialog neuerDialog(String titel) {
         if (offenerDialog != null) offenerDialog.close();
-        Dialog dialog = new Dialog(); dialog.setHeaderTitle(titel); dialog.setWidth("min(720px, 94vw)");
+        Dialog dialog = new Dialog(); dialog.setHeaderTitle(titel); dialog.addClassName("freunde-challenge-dialog");
         offenerDialog = dialog; return dialog;
     }
 
@@ -317,6 +321,6 @@ public class FreundeChallengeView extends VerticalLayout {
 
     // Zeigt Fehler an, ohne die Eingaben des Benutzers zu verwerfen.
     private void aktion(Runnable ausfuehren) {
-        try { ausfuehren.run(); } catch (RuntimeException e) { ChallengeView.zeigeFehler(e.getMessage()); }
+        try { ausfuehren.run(); } catch (RuntimeException e) { ReadlyUi.zeigeFehler(e.getMessage()); }
     }
 }
