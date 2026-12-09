@@ -31,6 +31,7 @@ import com.vaadin.flow.router.Route;
 
 import jakarta.annotation.security.RolesAllowed;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
+import org.springframework.data.domain.Page;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -59,6 +60,12 @@ public class AdminChallengeView extends VerticalLayout {
     private final Button speichern = new Button();
     private final Button abbrechen = new Button("Abbrechen");
     private Long bearbeitungsId;
+    private int verwaltungsSeite = 0;
+    private final Span verwaltungsAnzahl = new Span();
+    private final ReadlySeitennavigation seitennavigation = new ReadlySeitennavigation(zielseite -> {
+        verwaltungsSeite = zielseite;
+        ladeAktiveChallenges();
+    });
 
 
     private static final DateTimeFormatter DATUM_FORMAT =
@@ -309,10 +316,13 @@ public class AdminChallengeView extends VerticalLayout {
 
         challengeGrid.setWidthFull();
         challengeGrid.setAllRowsVisible(true);
-        challengeGrid.addComponentColumn(challenge -> erstelleStatusSymbol(challenge.isGeloescht()
-                                ? VaadinIcon.TRASH : challenge.isAktiv() ? VaadinIcon.CHECK_CIRCLE : VaadinIcon.PAUSE,
-                        challenge.isGeloescht() ? "Gelöscht" : challenge.isAktiv() ? "Aktiv" : "Deaktiviert"))
-                .setHeader("Status");
+        challengeGrid.addComponentColumn(challenge -> {
+            boolean aktiv = challengeService.istVerfuegbar(challenge, LocalDate.now());
+            return erstelleStatusSymbol(challenge.isGeloescht()
+                            ? VaadinIcon.TRASH : aktiv ? VaadinIcon.CHECK_CIRCLE : VaadinIcon.PAUSE,
+                    challenge.isGeloescht() ? "Gelöscht" : aktiv ? "Aktiv"
+                            : istAbgelaufen(challenge) ? "Abgelaufen" : "Deaktiviert");
+        }).setHeader("Status");
 
 // Titel
         challengeGrid
@@ -391,8 +401,11 @@ public class AdminChallengeView extends VerticalLayout {
 
         challengeGrid.addComponentColumn(this::erstelleAktionen)
                 .setHeader("Aktionen").setWidth("240px").setFlexGrow(0);
-        statusTabs.addSelectedChangeListener(event -> ladeAktiveChallenges());
-        ladeAktiveChallenges();
+        statusTabs.addSelectedChangeListener(event -> {
+            verwaltungsSeite = 0;
+            ladeAktiveChallenges();
+        });
+        verwaltungsAnzahl.getStyle().set("color", "var(--readly-text-sekundaer)");
 
         Button aktualisieren = symbolButton(VaadinIcon.REFRESH,
                 "Liste aktualisieren",
@@ -406,19 +419,40 @@ public class AdminChallengeView extends VerticalLayout {
                 titel,
                 beschreibung,
                 statusTabs,
+                verwaltungsAnzahl,
                 challengeGrid,
+                seitennavigation,
                 aktualisieren
         );
 
         return karte;
     }
 
-    // Lädt die Challenges der ausgewählten Statusgruppe.
+    // Lädt die gewählte Seite und korrigiert die Seitennummer nach Statusänderungen.
     private void ladeAktiveChallenges() {
         try {
             Tab tab = statusTabs.getSelectedTab();
-            challengeGrid.setItems(challengeService.findeAdminChallenges(tab == aktivTab, tab == geloeschtTab));
-        } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
+            Page<Lesechallenge> seite = challengeService.findeAdminChallenges(
+                    tab == aktivTab, tab == geloeschtTab, verwaltungsSeite);
+            if (verwaltungsSeite >= Math.max(1, seite.getTotalPages())) {
+                verwaltungsSeite = Math.max(0, seite.getTotalPages() - 1);
+                seite = challengeService.findeAdminChallenges(
+                        tab == aktivTab, tab == geloeschtTab, verwaltungsSeite);
+            }
+            challengeGrid.setItems(seite.getContent());
+            verwaltungsAnzahl.setText(seite.getTotalElements() + (seite.getTotalElements() == 1 ? " Challenge" : " Challenges"));
+            seitennavigation.aktualisiere(verwaltungsSeite, seite.getTotalPages());
+        } catch (RuntimeException ex) {
+            challengeGrid.setItems(List.of());
+            seitennavigation.aktualisiere(0, 0);
+            verwaltungsAnzahl.setText("Liste konnte nicht geladen werden.");
+            zeigeFehler(ex.getMessage());
+        }
+    }
+
+    // Prüft, ob der letzte gültige Tag der Challenge bereits vergangen ist.
+    private boolean istAbgelaufen(Lesechallenge challenge) {
+        return challenge.getEnddatum() != null && challenge.getEnddatum().isBefore(LocalDate.now());
     }
 
     // Erstellt die zum Status passenden Aktionen.
@@ -432,12 +466,19 @@ public class AdminChallengeView extends VerticalLayout {
                     () -> challengeService.stelleChallengeWiederHer(c.getId()))));
         } else {
             aktionen.add(symbolButton(VaadinIcon.EDIT, "Bearbeiten", e -> ladeBearbeitung(c)));
-            String aktion = c.isAktiv() ? "Deaktivieren" : "Aktivieren";
-            aktionen.add(symbolButton(c.isAktiv() ? VaadinIcon.PAUSE : VaadinIcon.PLAY, aktion, e -> bestaetige(aktion, c,
-                    "Teilnahmen und Belohnungen bleiben erhalten.", () -> {
-                        if (c.isAktiv()) challengeService.deaktiviereChallenge(c.getId());
+            boolean aktiv = challengeService.istVerfuegbar(c, LocalDate.now());
+            String aktion = aktiv ? "Deaktivieren" : "Aktivieren";
+            Button aktivierung = symbolButton(aktiv ? VaadinIcon.PAUSE : VaadinIcon.PLAY, aktion,
+                    e -> bestaetige(aktion, c, "Teilnahmen und Belohnungen bleiben erhalten.", () -> {
+                        if (aktiv) challengeService.deaktiviereChallenge(c.getId());
                         else challengeService.aktiviereChallenge(c.getId());
-                    })));
+                    }));
+            if (istAbgelaufen(c)) {
+                aktivierung.setEnabled(false);
+                aktivierung.getElement().setAttribute("title", "Die Challenge ist bereits abgelaufen.");
+                aktivierung.getElement().setAttribute("aria-label", "Die Challenge ist bereits abgelaufen.");
+            }
+            aktionen.add(aktivierung);
             Button loeschen = symbolButton(VaadinIcon.TRASH, "Löschen", e -> bestaetige("Löschen", c,
                     "Die Challenge wird ausgeblendet. Teilnahmen und Belohnungen bleiben erhalten.",
                     () -> challengeService.loescheChallenge(c.getId())));

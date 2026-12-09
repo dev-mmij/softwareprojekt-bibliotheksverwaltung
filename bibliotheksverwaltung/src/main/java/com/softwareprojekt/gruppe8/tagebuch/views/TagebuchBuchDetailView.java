@@ -65,6 +65,8 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
     private final Button gelesenButton = new Button("Buch als gelesen markieren");
     private final Span gelesenHinweis = new Span("✓ Buch gelesen");
 
+    private VerticalLayout formular;
+    private boolean inBibliothek;
     private Long buchId;
     private Tagebucheintrag eintragInBearbeitung;
 
@@ -139,7 +141,7 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
         datum.setWidthFull();
         seiten.setWidthFull();
 
-        VerticalLayout formular = new VerticalLayout(
+        formular = new VerticalLayout(
                 formularTitel, formularFelder, notiz, formularAktionen);
         formular.setPadding(false);
         formular.setWidthFull();
@@ -223,6 +225,8 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
     // Aktualisiert Buchdetails, Lesefortschritt und Einträge.
     private void ladeInhalt() {
         eintragsListe.removeAll();
+        inBibliothek = false;
+        formular.setVisible(false);
         gelesenButton.setVisible(false);
         gelesenHinweis.setVisible(false);
         User benutzer = ermittleBenutzer();
@@ -249,6 +253,8 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
 
         var details = tagebuchService.ladeBuchdetails(benutzerId, buchId);
         Buch buch = details.buch();
+        inBibliothek = details.inBibliothek();
+        formular.setVisible(inBibliothek);
         angezeigterBenutzerId = benutzerId;
         buchTitel.setText(buch.getTitel() == null ? "Ohne Titel" : buch.getTitel());
         buchcover.setAlt("Buchcover: " + buchTitel.getText());
@@ -258,28 +264,36 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
         buchIsbn.setText("ISBN: " + (buch.getIsbn() == null || buch.getIsbn().isBlank()
                 ? "Unbekannt" : buch.getIsbn()));
 
-        int geleseneSeiten = details.geleseneSeiten();
+        int dokumentierteSeiten = details.geleseneSeiten();
         int heuteGelesen = details.heuteGelesen();
-
-        gesamt.setText(geleseneSeiten + " Seiten");
+        boolean bereitsGelesen = details.bereitsGelesen();
+        Integer seitenzahl = buch.getSeitenzahl();
+        // Der Bibliotheksstatus bestätigt den Abschluss auch ohne Tagebucheinträge.
+        // Die Tagessumme und die gespeicherten Einträge bleiben unverändert.
+        int geleseneSeiten = bereitsGelesen && seitenzahl != null && seitenzahl > 0
+                ? seitenzahl : dokumentierteSeiten;
+        gesamt.setText(bereitsGelesen && (seitenzahl == null || seitenzahl <= 0)
+                ? "Unbekannt" : geleseneSeiten + " Seiten");
         heute.setText(heuteGelesen + " Seiten");
 
-        Integer seitenzahl = buch.getSeitenzahl();
         buchSeiten.setText("Gesamtseiten: " + (seitenzahl != null && seitenzahl > 0 ? seitenzahl : "Unbekannt"));
         if (seitenzahl != null && seitenzahl > 0) {
             verbleibend.setText(tagebuchService.berechneRestseiten(geleseneSeiten, seitenzahl) + " Seiten");
             double prozent = tagebuchService.berechneLesefortschritt(geleseneSeiten, seitenzahl);
             fortschrittText.setText(String.format(Locale.GERMAN, "%d / %d Seiten · %.1f %% gelesen", geleseneSeiten, seitenzahl, prozent));
             fortschrittsBalken.getStyle().set("width", prozent + "%");
+        } else if (bereitsGelesen) {
+            fortschrittText.setText("100 % gelesen · Gesamtseiten unbekannt");
+            verbleibend.setText("0 Seiten");
+            fortschrittsBalken.getStyle().set("width", "100%");
         } else {
             fortschrittText.setText("Lesefortschritt nicht berechenbar");
             verbleibend.setText("Unbekannt");
             fortschrittsBalken.getStyle().set("width", "0%");
         }
 
-        boolean bereitsGelesen = details.bereitsGelesen();
-        boolean vollstaendig = tagebuchService.istVollstaendigGelesen(geleseneSeiten, seitenzahl);
-        gelesenButton.setVisible(vollstaendig && !bereitsGelesen);
+        boolean vollstaendig = tagebuchService.istVollstaendigGelesen(dokumentierteSeiten, seitenzahl);
+        gelesenButton.setVisible(inBibliothek && vollstaendig && !bereitsGelesen);
         gelesenHinweis.setVisible(bereitsGelesen);
 
         eintragsListe.removeAll();
@@ -363,6 +377,9 @@ public class TagebuchBuchDetailView extends VerticalLayout implements HasUrlPara
         if (eintrag.getNotiz() != null && !eintrag.getNotiz().isBlank()) {
             karte.add(new Paragraph(eintrag.getNotiz()));
         }
+
+        // Zeigt historische Einträge entfernter Bücher ohne Änderungsaktionen.
+        if (!inBibliothek) return karte;
 
         Button bearbeiten = new Button("Bearbeiten", event -> {
             pruefeAngezeigtenBenutzer();

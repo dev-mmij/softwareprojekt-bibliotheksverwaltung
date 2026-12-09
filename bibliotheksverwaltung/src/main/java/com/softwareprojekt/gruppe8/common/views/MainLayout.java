@@ -31,6 +31,14 @@ import java.io.ByteArrayInputStream;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Hauptlayout der Anwendung mit oberer Leiste (Logo, Einstellungen, Benutzermenü) und Seitenleiste.
+ * <p>
+ * Grundlage ist das von Vaadin generierte Layout.
+ *
+ * @author Niklas Prell
+ * @author Fabian Brandt
+ */
 @Layout
 @AnonymousAllowed
 @StyleSheet("styles/styles.css")
@@ -40,12 +48,19 @@ public class MainLayout extends AppLayout {
     private Avatar userAvatar;
     private Span userNameSpan;
 
+    /**
+     * Erzeugt das Layout mit Seitenleiste und oberer Leiste.
+     *
+     * @param authenticatedUser liefert den angemeldeten Benutzer für das Benutzermenü
+     * @param accessChecker     Prüfung der Zugriffsrechte (von Vaadin übergeben)
+     */
     public MainLayout(
             AuthenticatedUser authenticatedUser,
             com.vaadin.flow.server.auth.AccessAnnotationChecker accessChecker
     ) {
         this.authenticatedUser = authenticatedUser;
 
+        // Obere Leiste über die volle Breite, Seitenleiste darunter
         setPrimarySection(Section.NAVBAR);
         addDrawerContent();
         addHeaderContent();
@@ -55,6 +70,9 @@ public class MainLayout extends AppLayout {
     /**
      * Aktualisiert das Profilbild im Benutzermenü.
      * Diese Methode kann nach einem erfolgreichen Profilbild-Upload aufgerufen werden.
+     *
+     * @param profilbild  Bilddaten
+     * @param contentType Bildformat
      */
     public void aktualisiereProfilbild(byte[] profilbild, String contentType) {
         if (userAvatar == null || profilbild == null || profilbild.length == 0) {
@@ -86,6 +104,10 @@ public class MainLayout extends AppLayout {
         }
     }
 
+    /**
+     * Fügt den Button zum Ein- und Ausklappen der Seitenleiste, das Logo und das Benutzermenü
+     * in die obere Leiste ein.
+     */
     private void addHeaderContent() {
         DrawerToggle toggle = new DrawerToggle();
         toggle.setAriaLabel("Menu toggle");
@@ -93,10 +115,20 @@ public class MainLayout extends AppLayout {
         addToNavbar(toggle, createLogo(), createUserMenu());
     }
 
+    /**
+     * Fügt die Navigation in die Seitenleiste ein. Der Scroller sorgt dafür, dass sie bei vielen
+     * Einträgen scrollbar bleibt.
+     */
     private void addDrawerContent() {
         addToDrawer(new Scroller(createNavigation()));
     }
 
+    /**
+     * Baut die Seitenleiste aus allen Seiten mit {@code @Menu}-Annotation. Der Administrationsbereich
+     * wird nur angezeigt, wenn der Benutzer mindestens eine Admin-Seite sehen darf.
+     *
+     * @return Navigation mit allen Bereichen
+     */
     private Div createNavigation() {
         Div nav = new Div();
         nav.addClassName("navigation");
@@ -146,12 +178,14 @@ public class MainLayout extends AppLayout {
         return nav;
     }
 
+    /**
+     * Baut den rechten Teil der oberen Leiste für angemeldete Benutzer Einstellungen-Button und
+     * Benutzermenü mit Avatar, sonst Links zum Anmelden und Registrieren.
+     *
+     * @return Benutzermenü
+     */
     private Div createUserMenu() {
         Div layout = new Div();
-        layout.getStyle()
-                .set("display", "flex")
-                .set("align-items", "center")
-                .set("gap", "0.5rem");
 
         Optional<User> maybeUser = authenticatedUser.get();
 
@@ -183,11 +217,7 @@ public class MainLayout extends AppLayout {
             Button settingsButton = new Button(VaadinIcon.COG.create());
             settingsButton.setAriaLabel("Kontoeinstellungen");
             settingsButton.setTooltipText("Kontoeinstellungen");
-            settingsButton.getStyle()
-                    .set("background", "transparent")
-                    .set("color", "#82766f")
-                    .set("padding", "0.5rem")
-                    .set("min-width", "2.5rem");
+            settingsButton.addClassName("einstellungen-button");
 
             settingsButton.addClickListener(event ->
                     getUI().ifPresent(ui -> ui.navigate("konto-einstellungen"))
@@ -237,6 +267,11 @@ public class MainLayout extends AppLayout {
                 : anzeigename;
     }
 
+    /**
+     * Erzeugt das Logo aus Bild und Schriftzug.
+     *
+     * @return Logo
+     */
     private Component createLogo() {
         Image logoImage = new Image("icons/logo.png", "Readly Logo");
         logoImage.addClassName("logo-image");
@@ -250,6 +285,12 @@ public class MainLayout extends AppLayout {
         return logoDiv;
     }
 
+    /**
+     * Erzeugt einen leeren Navigationsbereich mit Überschrift.
+     *
+     * @param header Überschrift des Bereichs
+     * @return Navigationsbereich
+     */
     private SideNav createSideNavGroup(String header) {
         SideNav sideNav = new SideNav(header);
         sideNav.addClassName("seiten-navigation");

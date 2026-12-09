@@ -9,6 +9,9 @@ import java.util.List;
 public interface LeseserieBelohnungRepository extends JpaRepository<LeseserieBelohnung, Long> {
     // Lädt alle erreichten Meilensteine.
     List<LeseserieBelohnung> findByBenutzerId(Long benutzerId);
+
+    // Lädt nur Belohnungen im gewählten Zeitraum.
+    List<LeseserieBelohnung> findByBenutzerIdAndVergebenAmBetween(Long benutzerId, LocalDate start, LocalDate ende);
     // Lädt nur die bereits erhaltenen Stufennummern.
     @Query("select b.tage from LeseserieBelohnung b where b.benutzerId = :id")
     List<Integer> findeErhalteneStufen(@Param("id") Long benutzerId);

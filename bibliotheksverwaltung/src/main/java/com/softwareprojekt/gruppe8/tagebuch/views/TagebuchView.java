@@ -9,6 +9,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService;
+import com.softwareprojekt.gruppe8.tagebuch.service.BelohnungService;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
@@ -32,24 +33,28 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
 
     private final AuthenticatedUser authenticatedUser;
     private final TagebuchService tagebuchService;
+    private final BelohnungService belohnungService;
 
     private final LesestatistikService lesestatistikService;
     private final Tab tagebuchTab = new Tab("Mein Lesetagebuch");
     private final Tab statistikTab = new Tab("Meine Lesestatistik");
+    private final Tab kalenderTab = new Tab("Lesekalender");
+    private final Tab archivTab = new Tab("Bücherarchiv");
     private final VerticalLayout inhalt = new VerticalLayout();
     private final VerticalLayout buchListe = new VerticalLayout();
     private final Span heuteGesamt = new Span("—");
     private final Span aktiveBuecher = new Span("—");
 
-    // Initialisiert die Ansicht mit beiden Tabs.
+    // Initialisiert die Ansicht mit Tagebuch, Statistik, Kalender und Archiv.
     public TagebuchView(
             AuthenticatedUser authenticatedUser,
             TagebuchService tagebuchService,
-            LesestatistikService lesestatistikService) {
+            LesestatistikService lesestatistikService, BelohnungService belohnungService) {
 
         this.authenticatedUser = authenticatedUser;
         this.tagebuchService = tagebuchService;
         this.lesestatistikService = lesestatistikService;
+        this.belohnungService = belohnungService;
 
         VerticalLayout seitenContainer = erstelleSeitenContainer();
 
@@ -65,7 +70,7 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
                 .set("color", "var(--readly-text-sekundaer)")
                 .set("margin-top", "0");
 
-        Tabs tabs = new Tabs(tagebuchTab, statistikTab);
+        Tabs tabs = new Tabs(tagebuchTab, statistikTab, kalenderTab, archivTab);
         tabs.setWidthFull();
         tabs.addSelectedChangeListener(event -> ladeAktivenTab());
         inhalt.setWidthFull();
@@ -100,6 +105,10 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
             LesestatistikView statistik = new LesestatistikView(lesestatistikService, authenticatedUser);
             statistik.ladeStatistik();
             inhalt.add(statistik);
+        } else if (kalenderTab.isSelected()) {
+            inhalt.add(new LesekalenderView(tagebuchService, authenticatedUser, belohnungService));
+        } else if (archivTab.isSelected()) {
+            inhalt.add(new BuecherarchivView(tagebuchService, authenticatedUser));
         } else {
             zeigeTagebuch(benutzer);
         }
