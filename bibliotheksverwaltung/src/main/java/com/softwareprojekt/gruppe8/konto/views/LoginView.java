@@ -92,7 +92,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
         LoginI18n.Form form = new LoginI18n.Form();
         form.setTitle("");
-        form.setUsername("Benutzername / E-Mail");
+        form.setUsername("E-Mail");
         form.setPassword("Passwort");
         form.setSubmit("Anmelden");
         form.setForgotPassword("");
@@ -100,7 +100,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         LoginI18n.ErrorMessage errorMessage = new LoginI18n.ErrorMessage();
         errorMessage.setTitle("Anmeldung fehlgeschlagen");
         errorMessage.setMessage(
-                "Benutzername oder Passwort ist nicht korrekt."
+                "E-Mail Adresse oder Passwort ist nicht korrekt."
         );
 
         i18n.setForm(form);

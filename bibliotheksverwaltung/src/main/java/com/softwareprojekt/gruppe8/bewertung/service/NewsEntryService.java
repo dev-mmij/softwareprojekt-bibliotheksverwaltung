@@ -98,7 +98,7 @@ public class NewsEntryService {
     private NewsEntryDto toDto(NewsEntry entry) {
         return new NewsEntryDto(
                 entry.getId(), entry.getVersion(), entry.getTitle(), entry.getText(),
-                entry.getAuthor().getUsername(), entry.getCreatedAt(), entry.getUpdatedAt()
+                entry.getAuthor().getProfil().getAnzeigename(), entry.getCreatedAt(), entry.getUpdatedAt()
         );
     }
 }

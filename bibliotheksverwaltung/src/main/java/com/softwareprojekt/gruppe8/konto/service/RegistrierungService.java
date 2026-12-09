@@ -34,8 +34,7 @@ public class RegistrierungService {
             throw new IllegalArgumentException("Bitte gib eine E-Mail-Adresse ein.");
         }
 
-        if (userRepository.existsByUsername(bereinigteEmail)
-                || userRepository.existsByEmail(bereinigteEmail)) {
+        if (userRepository.existsByEmail(bereinigteEmail)) {
             throw new IllegalArgumentException(
                     "Für diese E-Mail-Adresse existiert bereits ein Konto."
             );
@@ -47,7 +46,6 @@ public class RegistrierungService {
                 ));
 
         User user = new User();
-        user.setUsername(bereinigteEmail);
         user.setEmail(bereinigteEmail);
         user.setHashedPassword(passwordEncoder.encode(passwort));
         user.setRolle(userRolle);

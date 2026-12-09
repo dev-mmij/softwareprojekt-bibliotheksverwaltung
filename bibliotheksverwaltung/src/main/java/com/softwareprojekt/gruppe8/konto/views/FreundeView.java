@@ -440,9 +440,14 @@ public class FreundeView extends VerticalLayout {
                 ? anfrage.getEmpfaenger()
                 : anfrage.getAbsender();
 
-        String nameText = angezeigterUser == null
+        String anzeigename = angezeigterUser == null
+                || angezeigterUser.getProfil() == null
+                ? null
+                : angezeigterUser.getProfil().getAnzeigename();
+
+        String nameText = anzeigename == null || anzeigename.isBlank()
                 ? "Unbekannter Nutzer"
-                : angezeigterUser.getUsername();
+                : anzeigename;
 
         Span name = new Span(nameText);
         name.getStyle().set("font-weight", "600");
@@ -524,16 +529,11 @@ public class FreundeView extends VerticalLayout {
 
         List<FreundAnzeige> passendeFreunde = alleFreunde.stream()
                 .filter(freund -> {
-                    String username = freund.username() == null
-                            ? ""
-                            : freund.username().toLowerCase(Locale.ROOT);
-
                     String anzeigename = freund.anzeigename() == null
                             ? ""
                             : freund.anzeigename().toLowerCase(Locale.ROOT);
 
-                    return username.contains(filter)
-                            || anzeigename.contains(filter);
+                    return anzeigename.contains(filter);
                 })
                 .toList();
 
@@ -557,11 +557,7 @@ public class FreundeView extends VerticalLayout {
         String name = freund.anzeigename() != null
                 && !freund.anzeigename().isBlank()
                 ? freund.anzeigename()
-                : freund.username();
-
-        if (name == null || name.isBlank()) {
-            name = "Unbekannter Nutzer";
-        }
+                : "Unbekannter Nutzer";
 
         final String nameFuerAnzeige = name;
 
@@ -746,7 +742,7 @@ public class FreundeView extends VerticalLayout {
 
             String titelName = !anzeigename.isBlank()
                     ? anzeigename
-                    : freund.getUsername();
+                    : "Nutzer";
 
             Dialog dialog = new Dialog();
             dialog.setHeaderTitle("Freundesprofil");
@@ -778,12 +774,7 @@ public class FreundeView extends VerticalLayout {
                     .set("color", text)
                     .set("margin", "0");
 
-            Span benutzername = new Span("@" + freund.getUsername());
-            benutzername.getStyle()
-                    .set("color", sekundaer)
-                    .set("font-size", "0.9rem");
-
-            VerticalLayout kopfText = new VerticalLayout(name, benutzername);
+            VerticalLayout kopfText = new VerticalLayout(name);
             kopfText.setPadding(false);
             kopfText.setSpacing(false);
 
@@ -1337,7 +1328,7 @@ public class FreundeView extends VerticalLayout {
         }
 
         return userService
-                .findeMitProfilNachUsername(authentication.getName())
+                .findeNachEmail(authentication.getName())
                 .orElseThrow(() ->
                         new IllegalStateException(
                                 "Angemeldeter Benutzer wurde nicht gefunden."

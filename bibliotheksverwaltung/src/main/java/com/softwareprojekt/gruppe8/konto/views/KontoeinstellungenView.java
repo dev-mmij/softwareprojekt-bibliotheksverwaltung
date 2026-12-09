@@ -37,7 +37,8 @@ public class KontoeinstellungenView extends VerticalLayout {
     private final AuthenticatedUser authenticatedUser;
     private final KontoeinstellungenService einstellungenService;
 
-    private final EmailField neueEmailField = new EmailField("Neue E-Mail-Adresse");
+    private final EmailField neueEmailField =
+            new EmailField("Neue E-Mail-Adresse");
     private final PasswordField altesPasswortField =
             new PasswordField("Aktuelles Passwort");
     private final PasswordField neuesPasswortField =
@@ -45,7 +46,8 @@ public class KontoeinstellungenView extends VerticalLayout {
     private final PasswordField wiederholtesPasswortField =
             new PasswordField("Neues Passwort wiederholen");
 
-    private final EmailField aktuelleEmailField = new EmailField("E-Mail-Adresse");
+    private final EmailField aktuelleEmailField =
+            new EmailField("E-Mail-Adresse");
 
     public KontoeinstellungenView(
             AuthenticatedUser authenticatedUser,
@@ -87,17 +89,20 @@ public class KontoeinstellungenView extends VerticalLayout {
 
         altesPasswortField.setWidthFull();
         altesPasswortField.setRevealButtonVisible(true);
-        altesPasswortField.getElement().setAttribute("autocomplete", "current-password");
+        altesPasswortField.getElement()
+                .setAttribute("autocomplete", "current-password");
         styleField(altesPasswortField);
 
         neuesPasswortField.setWidthFull();
         neuesPasswortField.setRevealButtonVisible(true);
-        neuesPasswortField.getElement().setAttribute("autocomplete", "new-password");
+        neuesPasswortField.getElement()
+                .setAttribute("autocomplete", "new-password");
         styleField(neuesPasswortField);
 
         wiederholtesPasswortField.setWidthFull();
         wiederholtesPasswortField.setRevealButtonVisible(true);
-        wiederholtesPasswortField.getElement().setAttribute("autocomplete", "new-password");
+        wiederholtesPasswortField.getElement()
+                .setAttribute("autocomplete", "new-password");
         styleField(wiederholtesPasswortField);
     }
 
@@ -154,7 +159,8 @@ public class KontoeinstellungenView extends VerticalLayout {
                 .set("color", SEKUNDAER)
                 .set("margin", "0 0 12px");
 
-        Button passwordButton = new Button("Passwort ändern", event -> changePassword());
+        Button passwordButton =
+                new Button("Passwort ändern", event -> changePassword());
         passwordButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         passwordButton.getStyle()
                 .set("background", BURGUNDER)
@@ -172,7 +178,8 @@ public class KontoeinstellungenView extends VerticalLayout {
         passwordFields.setSpacing(true);
         passwordFields.setWidthFull();
 
-        VerticalLayout card = new VerticalLayout(title, emailRow, separator, passwordFields);
+        VerticalLayout card =
+                new VerticalLayout(title, emailRow, separator, passwordFields);
         styleCard(card);
         return card;
     }
@@ -182,7 +189,8 @@ public class KontoeinstellungenView extends VerticalLayout {
         lockIcon.add(VaadinIcon.LOCK.create());
         lockIcon.getStyle().set("color", SEKUNDAER);
 
-        Span noteText = new Span("Deine Anmeldedaten sind nur für dich sichtbar.");
+        Span noteText =
+                new Span("Deine Anmeldedaten sind nur für dich sichtbar.");
         noteText.getStyle()
                 .set("font-size", "12px")
                 .set("color", SEKUNDAER);
@@ -195,10 +203,6 @@ public class KontoeinstellungenView extends VerticalLayout {
     }
 
     private void changeEmail() {
-        if (neueEmailField.isEmpty() || !neueEmailField.isInvalid()) {
-            // Vaadin EmailField kennzeichnet ungültige Eingaben über isInvalid().
-        }
-
         if (neueEmailField.isEmpty() || neueEmailField.isInvalid()) {
             Notification.show("Bitte gib eine gültige neue E-Mail-Adresse ein.");
             return;
@@ -210,11 +214,15 @@ public class KontoeinstellungenView extends VerticalLayout {
             return;
         }
 
-        String currentUsername = currentUser.get().getUsername();
+        String aktuelleEmail = currentUser.get().getEmail();
+        if (aktuelleEmail == null || aktuelleEmail.isBlank()) {
+            Notification.show("Für dein Benutzerkonto ist keine E-Mail hinterlegt.");
+            return;
+        }
 
         try {
             einstellungenService.emailAendern(
-                    currentUsername,
+                    aktuelleEmail,
                     neueEmailField.getValue()
             );
 
@@ -236,7 +244,8 @@ public class KontoeinstellungenView extends VerticalLayout {
             return;
         }
 
-        if (!neuesPasswortField.getValue().equals(wiederholtesPasswortField.getValue())) {
+        if (!neuesPasswortField.getValue()
+                .equals(wiederholtesPasswortField.getValue())) {
             Notification.show("Die neuen Passwörter stimmen nicht überein.");
             return;
         }
@@ -247,9 +256,15 @@ public class KontoeinstellungenView extends VerticalLayout {
             return;
         }
 
+        String email = currentUser.get().getEmail();
+        if (email == null || email.isBlank()) {
+            Notification.show("Für dein Benutzerkonto ist keine E-Mail hinterlegt.");
+            return;
+        }
+
         try {
             einstellungenService.passwortAendern(
-                    currentUser.get().getUsername(),
+                    email,
                     altesPasswortField.getValue(),
                     neuesPasswortField.getValue()
             );
@@ -316,7 +331,7 @@ public class KontoeinstellungenView extends VerticalLayout {
 
     private String getCurrentEmail() {
         return authenticatedUser.get()
-                .map(user -> user.getEmail() != null ? user.getEmail() : user.getUsername())
+                .map(User::getEmail)
                 .orElse("");
     }
 }

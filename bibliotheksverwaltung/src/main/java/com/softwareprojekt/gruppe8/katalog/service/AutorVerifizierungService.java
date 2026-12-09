@@ -66,7 +66,9 @@ public class AutorVerifizierungService {
 
         String autorName = (user.getAutorAntragName() != null && !user.getAutorAntragName().isBlank())
                 ? user.getAutorAntragName().trim()
-                : user.getUsername();
+                : user.getProfil() != null && user.getProfil().getAnzeigename() != null
+                ? user.getProfil().getAnzeigename()
+                : "";
 
         // Prüfen, ob ein Autor mit diesem Namen schon existiert, sonst neu anlegen
         Autor autor = autorRepository.findAll().stream()

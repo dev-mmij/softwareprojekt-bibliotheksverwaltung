@@ -23,49 +23,52 @@ public class KontoeinstellungenService {
     }
 
     @Transactional
-    public void emailAendern(String aktuellerUsername, String neueEmail) {
-        String bereinigteEmail = neueEmail == null
+    public void emailAendern(String aktuelleEmail, String neueEmail) {
+        String bereinigteAktuelleEmail = aktuelleEmail == null
+                ? ""
+                : aktuelleEmail.trim().toLowerCase(Locale.ROOT);
+
+        String bereinigteNeueEmail = neueEmail == null
                 ? ""
                 : neueEmail.trim().toLowerCase(Locale.ROOT);
 
-        if (bereinigteEmail.isBlank()) {
+        if (bereinigteAktuelleEmail.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Das Benutzerkonto wurde nicht gefunden."
+            );
+        }
+
+        if (bereinigteNeueEmail.isBlank()) {
             throw new IllegalArgumentException(
                     "Bitte gib eine gültige E-Mail-Adresse ein."
             );
         }
 
-        User user = userRepository.findByUsername(aktuellerUsername)
+        User user = userRepository
+                .findByEmailIgnoreCase(bereinigteAktuelleEmail)
                 .orElseThrow(() -> new IllegalStateException(
                         "Das Benutzerkonto wurde nicht gefunden."
                 ));
 
-        boolean emailGeaendert =
-                !bereinigteEmail.equalsIgnoreCase(user.getEmail());
-
-        if (!emailGeaendert) {
+        if (bereinigteNeueEmail.equalsIgnoreCase(user.getEmail())) {
             throw new IllegalArgumentException(
                     "Diese E-Mail-Adresse ist bereits mit deinem Konto verknüpft."
             );
         }
 
-        boolean usernameBelegt =
-                !bereinigteEmail.equalsIgnoreCase(user.getUsername())
-                        && userRepository.existsByUsername(bereinigteEmail);
-
-        if (userRepository.existsByEmail(bereinigteEmail) || usernameBelegt) {
+        if (userRepository.existsByEmail(bereinigteNeueEmail)) {
             throw new IllegalArgumentException(
                     "Diese E-Mail-Adresse wird bereits verwendet."
             );
         }
 
-        user.setEmail(bereinigteEmail);
-        user.setUsername(bereinigteEmail);
+        user.setEmail(bereinigteNeueEmail);
         userRepository.save(user);
     }
 
     @Transactional
     public void passwortAendern(
-            String username,
+            String email,
             String altesPasswort,
             String neuesPasswort
     ) {
@@ -81,7 +84,12 @@ public class KontoeinstellungenService {
             );
         }
 
-        User user = userRepository.findByUsername(username)
+        String bereinigteEmail = email == null
+                ? ""
+                : email.trim().toLowerCase(Locale.ROOT);
+
+        User user = userRepository
+                .findByEmailIgnoreCase(bereinigteEmail)
                 .orElseThrow(() -> new IllegalStateException(
                         "Das Benutzerkonto wurde nicht gefunden."
                 ));

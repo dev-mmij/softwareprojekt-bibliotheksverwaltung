@@ -21,11 +21,11 @@ import java.util.List;
 
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
-@Route(value = "admin/autoren", layout = MainLayout.class) 
+@Route(value = "admin/autoren", layout = MainLayout.class)
 @PageTitle("Autoren-Verifizierung")
 @Menu(order = 904, icon = LineAwesomeIconUrl.USER_CHECK_SOLID)
 @StyleSheet("./styles/katalog/admin-autoren.css")
-@RolesAllowed("ADMIN") 
+@RolesAllowed("ADMIN")
 public class AdminAutorenView extends Div {
 
     private final AutorVerifizierungService verifizierungService;
@@ -61,7 +61,10 @@ public class AdminAutorenView extends Div {
     }
 
     private void configureGrid() {
-        grid.addColumn(User::getUsername).setHeader("Benutzername").setAutoWidth(true);
+        grid.addColumn(u -> u.getProfil() != null
+                        && u.getProfil().getAnzeigename() != null
+                        ? u.getProfil().getAnzeigename() : "-")
+                .setHeader("Anzeigename").setAutoWidth(true);
         grid.addColumn(u -> u.getEmail() != null ? u.getEmail() : "-").setHeader("E-Mail").setAutoWidth(true);
         grid.addColumn(User::getAutorAntragName).setHeader("Beantragter Autorenname").setAutoWidth(true);
         grid.addColumn(u -> u.getAutorAntragBegruendung() != null && !u.getAutorAntragBegruendung().isBlank()
@@ -79,7 +82,12 @@ public class AdminAutorenView extends Div {
 
             Button ablehnenBtn = new Button("Ablehnen", e -> {
                 verifizierungService.antragAblehnen(user.getId());
-                Notification.show("Antrag von " + user.getUsername() + " wurde abgelehnt.",
+                Notification.show("Antrag von "
+                                        + (user.getProfil() != null
+                                        && user.getProfil().getAnzeigename() != null
+                                        ? user.getProfil().getAnzeigename()
+                                        : "Nutzer")
+                                        + " wurde abgelehnt.",
                                 3000, Notification.Position.TOP_CENTER)
                         .addThemeVariants(NotificationVariant.LUMO_CONTRAST);
                 refreshGrid();

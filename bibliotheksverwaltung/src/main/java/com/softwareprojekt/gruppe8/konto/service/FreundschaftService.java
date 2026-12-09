@@ -44,7 +44,7 @@ public class FreundschaftService {
             );
         }
 
-        if (absender.equals(empfaenger)) {
+        if (gleicherBenutzer(absender, empfaenger)) {
             throw new IllegalArgumentException(
                     "Du kannst dir selbst keine Anfrage senden."
             );
@@ -110,8 +110,10 @@ public class FreundschaftService {
         return freundschaftRepository.findByNutzer1OrNutzer2(user, user)
                 .stream()
                 .map(freundschaft -> {
-                    User freund = freundschaft.getNutzer1().getUsername()
-                            .equals(user.getUsername())
+                    User freund = gleicherBenutzer(
+                            freundschaft.getNutzer1(),
+                            user
+                    )
                             ? freundschaft.getNutzer2()
                             : freundschaft.getNutzer1();
 
@@ -137,7 +139,6 @@ public class FreundschaftService {
 
                     return new FreundAnzeige(
                             freund.getId(),
-                            freund.getUsername(),
                             anzeigename,
                             profilbild,
                             freundschaft.getSeit(),
@@ -203,14 +204,8 @@ public class FreundschaftService {
     private boolean gleicherBenutzer(User user1, User user2) {
         return user1 != null
                 && user2 != null
-                && userId(user1).equals(userId(user2));
-    }
-
-    private Long userId(User user) {
-        return userRepository.findByUsername(user.getUsername())
-                .orElseThrow(() ->
-                        new IllegalStateException("Benutzer wurde nicht gefunden."))
-                .getId();
+                && user1.getId() != null
+                && user1.getId().equals(user2.getId());
     }
 
     public void entferneFreund(Long eigenerUserId, Long freundId) {

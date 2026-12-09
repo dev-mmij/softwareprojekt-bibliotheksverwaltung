@@ -4,14 +4,15 @@ import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
@@ -39,11 +40,7 @@ public class AdminView extends VerticalLayout {
 
         add(new H3("Nutzerverwaltung"));
 
-        grid.addColumn(User::getUsername)
-                .setHeader("Benutzername")
-                .setAutoWidth(true);
-
-        grid.addColumn(User::getEmail)
+        grid.addColumn(user -> user.getEmail() == null ? "–" : user.getEmail())
                 .setHeader("E-Mail")
                 .setAutoWidth(true);
 
@@ -99,13 +96,11 @@ public class AdminView extends VerticalLayout {
         dialog.setHeaderTitle("Nutzerdetails");
 
         VerticalLayout inhalt = new VerticalLayout(
-                new com.vaadin.flow.component.html.Span(
-                        "Benutzername: " + user.getUsername()
+                new Span(
+                        "E-Mail: "
+                                + (user.getEmail() == null ? "–" : user.getEmail())
                 ),
-                new com.vaadin.flow.component.html.Span(
-                        "E-Mail: " + (user.getEmail() == null ? "–" : user.getEmail())
-                ),
-                new com.vaadin.flow.component.html.Span(
+                new Span(
                         "Timeout bis: " + (user.getGesperrtBis() == null
                                 ? "Kein Timeout"
                                 : user.getGesperrtBis())
@@ -122,8 +117,8 @@ public class AdminView extends VerticalLayout {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Passwort zurücksetzen?");
 
-        dialog.add("Für „" + user.getUsername()
-                + "“ soll ein Passwort-Reset ausgelöst werden.");
+        String email = user.getEmail() == null ? "dieser Nutzer" : user.getEmail();
+        dialog.add("Für „" + email + "“ soll ein Passwort-Reset ausgelöst werden.");
 
         Button abbrechen = new Button("Abbrechen", event -> dialog.close());
 
@@ -190,7 +185,8 @@ public class AdminView extends VerticalLayout {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Nutzer löschen?");
 
-        dialog.add("Soll der Nutzer „" + user.getUsername() + "“ wirklich gelöscht werden?");
+        String email = user.getEmail() == null ? "diesen Nutzer" : user.getEmail();
+        dialog.add("Soll der Nutzer „" + email + "“ wirklich gelöscht werden?");
 
         Button abbrechen = new Button("Abbrechen", event -> dialog.close());
         Button loeschen = new Button("Löschen", event -> {

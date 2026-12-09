@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.security;
 
-import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
@@ -25,23 +26,25 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
 
-        String login = username == null ? "" : username.trim();
+        String email = username == null
+                ? ""
+                : username.trim().toLowerCase(Locale.ROOT);
 
-        User user = userRepository.findByUsernameIgnoreCase(login)
+        User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() ->
                         new UsernameNotFoundException(
-                                "Kein Benutzer mit diesem Benutzernamen oder dieser E-Mail vorhanden."
+                                "Kein Benutzer mit dieser E-Mail-Adresse vorhanden."
                         )
                 );
 
         if (user.getRolle() == null) {
             throw new UsernameNotFoundException(
-                    "Für den Benutzer ist keine Rolle hinterlegt: " + username
+                    "Für das Benutzerkonto ist keine Rolle hinterlegt."
             );
         }
 
         return new org.springframework.security.core.userdetails.User(
-                user.getUsername(),
+                user.getEmail(),
                 user.getHashedPassword(),
                 List.of(
                         new SimpleGrantedAuthority(

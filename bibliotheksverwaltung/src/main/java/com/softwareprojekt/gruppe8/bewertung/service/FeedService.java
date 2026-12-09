@@ -118,9 +118,6 @@ public class FeedService {
             throw new IllegalStateException("Die Feed-Daten konnten nicht vollstaendig zugeordnet werden.");
         }
         String name = freund.anzeigename();
-        if (name == null || name.isBlank()) {
-            name = freund.username();
-        }
         return new Actor(freund.userId(), name, freund.profilbild());
     }
 
