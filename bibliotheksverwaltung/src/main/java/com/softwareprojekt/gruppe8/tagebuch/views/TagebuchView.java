@@ -10,6 +10,7 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.tagebuch.service.TagebuchService;
 import com.softwareprojekt.gruppe8.tagebuch.service.BelohnungService;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
@@ -29,6 +30,13 @@ import jakarta.annotation.security.PermitAll;
 @Route(value = "tagebuch", layout = MainLayout.class)
 @Menu(title = "Mein Lesetagebuch", order = 210)
 @PermitAll
+@StyleSheet("context://styles/tagebuch/tagebuch-common.css")
+@StyleSheet("context://styles/tagebuch/tagebuch.css")
+@StyleSheet("context://styles/tagebuch/lesestatistik.css")
+@StyleSheet("context://styles/tagebuch/lesekalender.css")
+@StyleSheet("context://styles/tagebuch/buecherarchiv.css")
+@StyleSheet("context://styles/tagebuch/tagebuch-seitennavigation.css")
+@StyleSheet("context://styles/tagebuch/abzeichen.css")
 public class TagebuchView extends VerticalLayout implements com.vaadin.flow.router.BeforeEnterObserver {
 
     private final AuthenticatedUser authenticatedUser;
@@ -56,19 +64,14 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         this.lesestatistikService = lesestatistikService;
         this.belohnungService = belohnungService;
 
-        VerticalLayout seitenContainer = erstelleSeitenContainer();
+        VerticalLayout seitenContainer = ReadlyUi.erstelleSeitenContainer(this, "tagebuch");
 
         H1 titel = new H1("Mein Lesetagebuch");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", "var(--readly-text)")
-                .set("margin-bottom", "0");
+        titel.addClassName("tagebuch-titel");
 
         Paragraph beschreibung = new Paragraph(
                 "Verfolge deinen Lesefortschritt für jedes Buch.");
-        beschreibung.getStyle()
-                .set("color", "var(--readly-text-sekundaer)")
-                .set("margin-top", "0");
+        beschreibung.addClassName("tagebuch-beschreibung");
 
         Tabs tabs = new Tabs(tagebuchTab, statistikTab, kalenderTab, archivTab);
         tabs.setWidthFull();
@@ -81,8 +84,7 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         kopf.setPadding(true);
         kopf.setSpacing(true);
         kopf.setAlignItems(Alignment.START);
-        kopf.getStyle().set("padding-bottom", "0").set("text-align", "left")
-                .set("box-sizing", "border-box");
+        kopf.addClassName("tagebuch-kopf");
         addComponentAtIndex(0, kopf);
         seitenContainer.add(tabs, inhalt);
     }
@@ -117,8 +119,7 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
     // Erstellt die Übersicht des Lesetagebuchs.
     private void zeigeTagebuch(User benutzer) {
         H2 bereichTitel = new H2("Aktuell lese ich");
-        bereichTitel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)");
+        bereichTitel.addClassName("tagebuch-bereichstitel");
 
         buchListe.setWidthFull();
         buchListe.setPadding(false);
@@ -128,7 +129,7 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         Div buecherKarte = erstelleStatistikKarte("Aktive Bücher", aktiveBuecher, "Bücher");
         HorizontalLayout statistik = new HorizontalLayout(tagesKarte, buecherKarte);
         statistik.setWidthFull();
-        konfiguriereKennzahlen(statistik);
+        ReadlyUi.konfiguriereKennzahlen(statistik, "tagebuch");
 
         inhalt.add(bereichTitel, buchListe, statistik);
         ladeTagebuch(benutzer);
@@ -171,22 +172,15 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
 
     // Erstellt eine klickbare Buchkarte mit Lesefortschritt
     private Div erstelleBuchKarte(Buch buch, int geleseneSeiten) {
-        Div karte = erstelleKarte();
-        karte.getStyle().set("cursor", "pointer");
+        Div karte = ReadlyUi.erstelleKarte("tagebuch-karte", true);
+        karte.addClassName("tagebuch-buchkarte");
 
         String coverUrl = buch.getCoverUrl();
         Image cover = new Image(
                 coverUrl == null || coverUrl.isBlank()
                         ? "/images/cover-placeholder.png" : coverUrl,
                 "Buchcover: " + (buch.getTitel() == null ? "Ohne Titel" : buch.getTitel()));
-        cover.getStyle()
-                .set("background", "var(--readly-hintergrund)")
-                .set("border-radius", "8px")
-                .set("width", "70px")
-                .set("height", "105px")
-                .set("min-width", "70px")
-                .set("flex-shrink", "0")
-                .set("object-fit", "contain");
+        cover.addClassName("tagebuch-cover");
         cover.getElement().setAttribute("onerror",
                 "this.onerror=null;this.src='/images/cover-placeholder.png';");
 
@@ -194,18 +188,13 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         information.setPadding(false);
         information.setSpacing(false);
         information.setWidthFull();
-        information.getStyle().set("min-width", "0").set("flex", "1 1 180px");
+        information.addClassName("tagebuch-buchinfo");
 
         H2 buchTitel = new H2(buch.getTitel() == null ? "Ohne Titel" : buch.getTitel());
-        buchTitel.getStyle()
-                .set("margin", "0")
-                .set("font-size", "1.25rem")
-                .set("font-family", "var(--readly-schrift-ueberschrift)");
+        buchTitel.addClassName("tagebuch-buchtitel");
 
         Span status = new Span(Lesestatus.LESE_ICH_GERADE.getAnzeigename());
-        status.getStyle()
-                .set("color", "var(--readly-text-sekundaer)")
-                .set("font-size", "14px");
+        status.addClassName("tagebuch-lesestatus");
         information.add(buchTitel, status);
 
         Integer gesamtseiten = buch.getSeitenzahl();
@@ -219,15 +208,12 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
         }
 
         Span pfeil = new Span("Buchdetails ›");
-        pfeil.getStyle()
-                .set("font-size", "14px")
-                .set("color", "var(--readly-primaer)");
+        pfeil.addClassName("tagebuch-buchdetails");
 
         HorizontalLayout inhalt = new HorizontalLayout(cover, information, pfeil);
         inhalt.setWidthFull();
         inhalt.setAlignItems(Alignment.CENTER);
-        inhalt.getStyle().set("flex-wrap", "wrap").set("min-width", "0");
-        inhalt.setFlexGrow(1, information);
+        inhalt.addClassName("tagebuch-buchzeile");
         karte.add(inhalt);
 
         // Buchdetails über die Buch-ID öffnen
@@ -239,82 +225,25 @@ public class TagebuchView extends VerticalLayout implements com.vaadin.flow.rout
     // Erstellt einen Balken für den prozentualen Lesefortschritt
     private Div erstelleFortschrittsbalken(int prozent) {
         Div balken = new Div();
-        balken.getStyle()
-                .set("height", "7px")
-                .set("width", "100%")
-                .set("background", "var(--readly-rahmen)")
-                .set("border-radius", "8px")
-                .set("overflow", "hidden")
-                .set("margin-top", "8px");
+        balken.addClassName("tagebuch-fortschrittsbalken");
 
         Div fuellung = new Div();
-        fuellung.getStyle()
-                .set("height", "100%")
-                .set("width", prozent + "%")
-                .set("background", "var(--readly-primaer)");
+        fuellung.addClassName("tagebuch-fortschrittsfuellung");
+        fuellung.getElement().getStyle().set("--tagebuch-fortschritt", prozent + "%");
         balken.add(fuellung);
         return balken;
     }
 
     // Erstellt eine Karte für eine Kennzahl
     private Div erstelleStatistikKarte(String bezeichnung, Span wert, String einheit) {
-        Div karte = erstelleKarte();
-        karte.getStyle().set("flex", "1");
+        Div karte = ReadlyUi.erstelleKarte("tagebuch-karte", true);
+        karte.addClassName("tagebuch-kennzahl");
 
         Span label = new Span(bezeichnung);
-        label.getStyle()
-                .set("display", "block")
-                .set("color", "var(--readly-text-sekundaer)");
-        wert.getStyle()
-                .set("font-size", "30px")
-                .set("font-weight", "600")
-                .set("color", "var(--readly-text)");
+        label.addClassName("tagebuch-kennzahl-label");
+        wert.addClassName("tagebuch-kennzahl-wert");
 
         karte.add(label, wert, new Span(" " + einheit));
         return karte;
-    }
-
-    private Div erstelleKarte() {
-        Div karte = new Div();
-        karte.setWidthFull();
-        karte.getStyle()
-                .set("background", "var(--readly-flaeche)")
-                .set("border", "1px solid var(--readly-rahmen)")
-                .set("border-radius", "16px")
-                .set("padding", "20px")
-                .set("box-sizing", "border-box")
-                .set("min-width", "0")
-                .set("overflow-wrap", "anywhere");
-        return karte;
-    }
-
-    // Erstellt den zentrierten, responsiven Seitencontainer.
-    private VerticalLayout erstelleSeitenContainer() {
-        setWidthFull();
-        setPadding(false);
-        setSpacing(false);
-        getStyle().set("min-width", "0").set("box-sizing", "border-box");
-
-        VerticalLayout container = new VerticalLayout();
-        container.setWidthFull();
-        container.setMaxWidth("1100px");
-        container.setPadding(true);
-        container.setSpacing(true);
-        container.getStyle()
-                .set("margin", "0 auto")
-                .set("min-width", "0")
-                .set("box-sizing", "border-box")
-                .set("overflow-wrap", "anywhere");
-        add(container);
-        return container;
-    }
-    // Ordnet Kennzahlen bei wenig Platz automatisch untereinander an.
-    private void konfiguriereKennzahlen(HorizontalLayout zeile) {
-        zeile.setWidthFull();
-        zeile.getStyle().set("flex-wrap", "wrap").set("min-width", "0");
-        zeile.getChildren().forEach(komponente -> komponente.getElement().getStyle()
-                .set("flex", "1 1 200px")
-                .set("min-width", "0")
-                .set("max-width", "100%"));
     }
 }

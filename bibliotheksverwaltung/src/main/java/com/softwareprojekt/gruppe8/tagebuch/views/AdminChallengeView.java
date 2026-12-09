@@ -7,6 +7,7 @@ import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTyp;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Lesechallenge;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;
 
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.ClickEvent;
@@ -20,7 +21,6 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.textfield.IntegerField;
@@ -41,11 +41,14 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTeilnahme;
+import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService.AdminTeilnahmeAnzeige;
 
 @Route(value = "admin/challenges/new", layout = MainLayout.class)
 @Menu(title = "Challenge erstellen", order = 910, icon = LineAwesomeIconUrl.PLUS_CIRCLE_SOLID)
 @RolesAllowed("ADMIN")
+@StyleSheet("context://styles/tagebuch/tagebuch-common.css")
+@StyleSheet("context://styles/tagebuch/challenge-admin.css")
+@StyleSheet("context://styles/tagebuch/tagebuch-seitennavigation.css")
 public class AdminChallengeView extends VerticalLayout {
 
     private final ChallengeService challengeService;
@@ -104,24 +107,18 @@ public class AdminChallengeView extends VerticalLayout {
 
         this.challengeService = challengeService;
 
-        VerticalLayout seitenContainer = erstelleSeitenContainer();
+        VerticalLayout seitenContainer = ReadlyUi.erstelleSeitenContainer(this, "challenge-admin");
 
         H1 titel = new H1("Challenge-Verwaltung");
 
-        titel.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)")
-                .set("color", "var(--readly-text)")
-                .set("margin-bottom", "0");
+        titel.addClassName("challenge-admin-titel");
 
         Paragraph beschreibung = new Paragraph(
                 "Erstelle neue Lesechallenges und " +
                         "verwalte bestehende Challenges."
         );
 
-        beschreibung.getStyle()
-                .set("color", "var(--readly-text-sekundaer)")
-                .set("margin-top", "0");
+        beschreibung.addClassName("challenge-admin-beschreibung");
 
         hauptTabs.setWidthFull();
         statusTabs.setWidthFull();
@@ -140,8 +137,7 @@ public class AdminChallengeView extends VerticalLayout {
         kopf.setPadding(true);
         kopf.setSpacing(true);
         kopf.setAlignItems(Alignment.START);
-        kopf.getStyle().set("padding-bottom", "0").set("text-align", "left")
-                .set("box-sizing", "border-box");
+        kopf.addClassName("challenge-admin-kopf");
         addComponentAtIndex(0, kopf);
         seitenContainer.add(hauptTabs, formular, verwaltung);
     }
@@ -166,7 +162,7 @@ public class AdminChallengeView extends VerticalLayout {
     // Erstellt das gemeinsame Formular.
     private Div erstelleFormularKarte() {
 
-        Div karte = erstelleKarte();
+        Div karte = ReadlyUi.erstelleKarte("challenge-admin-karte", true);
 
         typ.setLabel("Challenge-Typ");
         typ.setItems(ChallengeTyp.values());
@@ -274,22 +270,17 @@ public class AdminChallengeView extends VerticalLayout {
             hauptTabs.setSelectedTab(verwaltenTab);
         });
 
-        speichern.getStyle()
-                .set("background", "var(--readly-primaer)")
-                .set("color", "white")
-                .set("border-radius", "8px");
+        speichern.addClassName("challenge-admin-speichern");
 
 
         Paragraph hinweis = new Paragraph(
                 "Gelöschte Challenges können wiederhergestellt werden. Teilnahmen und Belohnungen bleiben erhalten."
         );
 
-        hinweis.getStyle()
-                .set("color", "var(--readly-text-sekundaer)")
-                .set("font-size", "0.875rem");
+        hinweis.addClassName("challenge-admin-hinweis");
 
         HorizontalLayout aktionen = new HorizontalLayout(speichern, abbrechen);
-        aktionen.getStyle().set("flex-wrap", "wrap");
+        aktionen.addClassName("challenge-admin-formularaktionen");
         karte.add(formular, aktionen, hinweis);
 
         return karte;
@@ -298,21 +289,17 @@ public class AdminChallengeView extends VerticalLayout {
     // Erstellt die Verwaltung mit Statusfiltern.
     private Div erstelleVerwaltungsKarte() {
 
-        Div karte = erstelleKarte();
+        Div karte = ReadlyUi.erstelleKarte("challenge-admin-karte", true);
 
         H2 titel = new H2("Challenges verwalten");
 
-        titel.getStyle()
-                .set("font-family",
-                        "var(--readly-schrift-ueberschrift)")
-                .set("color", "var(--readly-text)");
+        titel.addClassName("challenge-admin-verwaltungstitel");
 
         Paragraph beschreibung = new Paragraph(
                 "Hier kannst du Challenges bearbeiten und verwalten."
         );
 
-        beschreibung.getStyle()
-                .set("color", "var(--readly-text-sekundaer)");
+        beschreibung.addClassName("challenge-admin-verwaltungsbeschreibung");
 
         challengeGrid.setWidthFull();
         challengeGrid.setAllRowsVisible(true);
@@ -405,15 +392,14 @@ public class AdminChallengeView extends VerticalLayout {
             verwaltungsSeite = 0;
             ladeAktiveChallenges();
         });
-        verwaltungsAnzahl.getStyle().set("color", "var(--readly-text-sekundaer)");
+        verwaltungsAnzahl.addClassName("challenge-admin-verwaltungs-anzahl");
 
         Button aktualisieren = symbolButton(VaadinIcon.REFRESH,
                 "Liste aktualisieren",
                 event -> ladeAktiveChallenges()
         );
 
-        aktualisieren.getStyle()
-                .set("color", "var(--readly-primaer)");
+        aktualisieren.addClassName("challenge-admin-aktualisieren");
 
         karte.add(
                 titel,
@@ -446,7 +432,7 @@ public class AdminChallengeView extends VerticalLayout {
             challengeGrid.setItems(List.of());
             seitennavigation.aktualisiere(0, 0);
             verwaltungsAnzahl.setText("Liste konnte nicht geladen werden.");
-            zeigeFehler(ex.getMessage());
+            ReadlyUi.zeigeFehler(ex.getMessage());
         }
     }
 
@@ -458,7 +444,7 @@ public class AdminChallengeView extends VerticalLayout {
     // Erstellt die zum Status passenden Aktionen.
     private HorizontalLayout erstelleAktionen(Lesechallenge c) {
         HorizontalLayout aktionen = new HorizontalLayout();
-        aktionen.getStyle().set("flex-wrap", "nowrap").set("gap", "4px");
+        aktionen.addClassName("challenge-admin-tabellenaktionen");
         aktionen.add(symbolButton(VaadinIcon.USERS, "Teilnehmer", e -> zeigeTeilnehmer(c)));
         if (c.isGeloescht()) {
             aktionen.add(symbolButton(VaadinIcon.REFRESH, "Wiederherstellen", e -> bestaetige("Wiederherstellen", c,
@@ -482,7 +468,7 @@ public class AdminChallengeView extends VerticalLayout {
             Button loeschen = symbolButton(VaadinIcon.TRASH, "Löschen", e -> bestaetige("Löschen", c,
                     "Die Challenge wird ausgeblendet. Teilnahmen und Belohnungen bleiben erhalten.",
                     () -> challengeService.loescheChallenge(c.getId())));
-            loeschen.getStyle().set("color", "#B42318");
+            loeschen.addClassName("challenge-admin-loeschen");
             aktionen.add(loeschen);
         }
         return aktionen;
@@ -502,8 +488,8 @@ public class AdminChallengeView extends VerticalLayout {
         status.getElement().setAttribute("title", text);
         status.getElement().setAttribute("role", "img");
         status.getElement().setAttribute("aria-label", text);
-        status.getStyle().set("color", "Aktiv".equals(text) ? "var(--lumo-success-text-color)"
-                : "Gelöscht".equals(text) ? "var(--lumo-error-text-color)" : "var(--lumo-secondary-text-color)");
+        status.addClassName("Aktiv".equals(text) ? "challenge-admin-status-aktiv"
+                : "Gelöscht".equals(text) ? "challenge-admin-status-geloescht" : "challenge-admin-status-inaktiv");
         return status;
     }
 
@@ -519,9 +505,9 @@ public class AdminChallengeView extends VerticalLayout {
         dialog.addConfirmListener(e -> {
             try {
                 operation.run();
-                zeigeErfolg("Änderung erfolgreich gespeichert.");
+                ReadlyUi.zeigeErfolg("Änderung erfolgreich gespeichert.");
                 ladeAktiveChallenges();
-            } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
+            } catch (RuntimeException ex) { ReadlyUi.zeigeFehler(ex.getMessage()); }
         });
         dialog.open();
     }
@@ -529,19 +515,23 @@ public class AdminChallengeView extends VerticalLayout {
     // Zeigt die gespeicherten Teilnahmen einer Challenge an.
     private void zeigeTeilnehmer(Lesechallenge c) {
         try {
-            Grid<ChallengeTeilnahme> grid = new Grid<>(ChallengeTeilnahme.class, false);
-            grid.addColumn(ChallengeTeilnahme::getBenutzerId).setHeader("Benutzer-ID");
-            grid.addColumn(t -> formatiereDatum(t.getBeitrittsdatum())).setHeader("Beitritt");
-            grid.addColumn(ChallengeTeilnahme::getStatus).setHeader("Status");
-            grid.setItems(challengeService.findeChallengeTeilnahmen(c.getId()));
+            Grid<AdminTeilnahmeAnzeige> grid = new Grid<>(AdminTeilnahmeAnzeige.class, false);
+            grid.addClassName("challenge-admin-teilnehmer-grid");
+            grid.setWidthFull();
+            grid.addColumn(AdminTeilnahmeAnzeige::benutzerId).setHeader("Benutzer-ID")
+                    .setWidth("110px").setFlexGrow(1);
+            grid.addColumn(t -> formatiereDatum(t.beitrittsdatum())).setHeader("Beitritt")
+                    .setWidth("120px").setFlexGrow(1);
+            grid.addColumn(AdminTeilnahmeAnzeige::status).setHeader("Status")
+                    .setWidth("230px").setFlexGrow(2);
+            grid.setItems(challengeService.findeAdminTeilnahmeAnzeigen(c.getId()));
             Dialog dialog = new Dialog();
             dialog.setHeaderTitle("Teilnehmer: " + c.getTitel());
-            dialog.setWidth("700px");
-            dialog.setMaxWidth("95vw");
+            dialog.addClassName("challenge-admin-dialog");
             dialog.add(grid);
             dialog.getFooter().add(new Button("Schließen", e -> dialog.close()));
             dialog.open();
-        } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
+        } catch (RuntimeException ex) { ReadlyUi.zeigeFehler(ex.getMessage()); }
     }
 
     // Lädt eine Challenge in das gemeinsame Erstellungs- und Bearbeitungsformular.
@@ -565,7 +555,7 @@ public class AdminChallengeView extends VerticalLayout {
             speichern.setText("Änderungen speichern");
             abbrechen.setVisible(true);
             hauptTabs.setSelectedTab(erstellenTab);
-        } catch (RuntimeException ex) { zeigeFehler(ex.getMessage()); }
+        } catch (RuntimeException ex) { ReadlyUi.zeigeFehler(ex.getMessage()); }
     }
 
     // Sperrt Bedingungen, sobald eine Teilnahme oder Belohnung existiert.
@@ -595,7 +585,7 @@ public class AdminChallengeView extends VerticalLayout {
                 || zielWert.isEmpty()
                 || belohnungPunkte.isEmpty()) {
 
-            zeigeFehler(
+            ReadlyUi.zeigeFehler(
                     "Bitte alle Pflichtfelder ausfüllen."
             );
 
@@ -607,7 +597,7 @@ public class AdminChallengeView extends VerticalLayout {
 
         if (ende.isBefore(start)) {
 
-            zeigeFehler(
+            ReadlyUi.zeigeFehler(
                     "Das Enddatum darf nicht vor " +
                             "dem Startdatum liegen."
             );
@@ -617,7 +607,7 @@ public class AdminChallengeView extends VerticalLayout {
 
         if (zielWert.getValue() <= 0) {
 
-            zeigeFehler(
+            ReadlyUi.zeigeFehler(
                     "Der Zielwert muss größer als null sein."
             );
 
@@ -626,7 +616,7 @@ public class AdminChallengeView extends VerticalLayout {
 
         if (belohnungPunkte.getValue() < 0) {
 
-            zeigeFehler(
+            ReadlyUi.zeigeFehler(
                     "Belohnungspunkte dürfen nicht negativ sein."
             );
 
@@ -644,14 +634,14 @@ public class AdminChallengeView extends VerticalLayout {
                 challengeService.erstelleChallenge(challengeTitel.getValue(), challengeBeschreibung.getValue(),
                         typ.getValue(), start, ende, zielWert.getValue(), belohnungPunkte.getValue(), abzeichenName.getValue());
             }
-            zeigeErfolg(bearbeiten ? "Änderungen gespeichert." : "Challenge wurde erfolgreich erstellt!");
+            ReadlyUi.zeigeErfolg(bearbeiten ? "Änderungen gespeichert." : "Challenge wurde erfolgreich erstellt!");
             formularZuruecksetzen();
             if (bearbeiten) hauptTabs.setSelectedTab(verwaltenTab);
             ladeAktiveChallenges();
 
         } catch (RuntimeException exception) {
 
-            zeigeFehler(
+            ReadlyUi.zeigeFehler(
                     "Speichern fehlgeschlagen: " +
                             exception.getMessage()
             );
@@ -693,53 +683,5 @@ public class AdminChallengeView extends VerticalLayout {
         }
 
         return datum.format(DATUM_FORMAT);
-    }
-
-    // Erstellt eine Karte im Readly-Design.
-    private Div erstelleKarte() {
-
-        Div karte = new Div();
-
-        karte.setWidthFull();
-
-        karte.getStyle()
-                .set("background", "var(--readly-flaeche)")
-                .set("border",
-                        "1px solid var(--readly-rahmen)")
-                .set("border-radius", "16px")
-                .set("padding", "24px")
-                .set("box-sizing", "border-box");
-
-        return karte;
-    }
-    // Zeigt eine grüne Erfolgsmeldung an.
-    private void zeigeErfolg(String nachricht) {
-        Notification.show(nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_SUCCESS);
-    }
-
-    // Zeigt eine rote Fehlermeldung an.
-    private void zeigeFehler(String nachricht) {
-        Notification.show(nachricht == null ? "Ein Fehler ist aufgetreten." : nachricht).addThemeVariants(com.vaadin.flow.component.notification.NotificationVariant.LUMO_ERROR);
-    }
-
-    // Erstellt den zentrierten, responsiven Seitencontainer.
-    private VerticalLayout erstelleSeitenContainer() {
-        setWidthFull();
-        setPadding(false);
-        setSpacing(false);
-        getStyle().set("min-width", "0").set("box-sizing", "border-box");
-
-        VerticalLayout container = new VerticalLayout();
-        container.setWidthFull();
-        container.setMaxWidth("1100px");
-        container.setPadding(true);
-        container.setSpacing(true);
-        container.getStyle()
-                .set("margin", "0 auto")
-                .set("min-width", "0")
-                .set("box-sizing", "border-box")
-                .set("overflow-wrap", "anywhere");
-        add(container);
-        return container;
     }
 }
