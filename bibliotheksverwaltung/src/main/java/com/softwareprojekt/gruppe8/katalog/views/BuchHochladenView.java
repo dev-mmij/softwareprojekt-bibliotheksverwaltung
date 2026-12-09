@@ -26,7 +26,7 @@ import java.util.List;
 @Route(value = "buch-hochladen", layout = MainLayout.class)
 @PageTitle("Buch hochladen | Readly")
 @StyleSheet("styles/katalog/buch-erstellen.css")
-@PermitAll
+@RolesAllowed({"AUTHOR", "ADMIN"})
 public class BuchHochladenView extends Div {
 
     private final BuchService buchService;
