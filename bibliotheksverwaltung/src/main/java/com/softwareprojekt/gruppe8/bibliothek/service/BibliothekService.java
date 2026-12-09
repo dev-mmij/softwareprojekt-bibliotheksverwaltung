@@ -78,10 +78,18 @@ public class BibliothekService {
     }
 
     //Hinzufuegen
-
     public Bibliothekseintrag buchHinzufuegen(User benutzer, Buch buch, Lesestatus lesestatus) {
+        // ohne Datum: "Gelesen am" wird wie bisher auf heute gesetzt
+        return buchHinzufuegen(benutzer, buch, lesestatus, null);
+    }
+
+    // wie oben, zusätzlich kann man bei "Gelesen" das Datum selbst wählen (auch in der Vergangenheit)
+    public Bibliothekseintrag buchHinzufuegen(User benutzer, Buch buch, Lesestatus lesestatus, LocalDate gelesenAm) {
         if (eintragRepository.existsByBenutzerAndBuch(benutzer, buch)) {
             throw new IllegalStateException("Dieses Buch ist bereits in deiner Bibliothek.");
+        }
+        if (gelesenAm != null && gelesenAm.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Das Datum darf nicht in der Zukunft liegen.");
         }
 
         // Ein Buch steht entweder auf der Wunschliste oder in der Bibliothek
@@ -93,11 +101,15 @@ public class BibliothekService {
         eintrag.setHinzugefuegtAm(LocalDate.now());
         statusAnwenden(eintrag, lesestatus);
 
+        // statusAnwenden setzt "beendet am" auf heute, hier mit dem gewählten Datum überschreiben
+        if (lesestatus == Lesestatus.GELESEN && gelesenAm != null) {
+            eintrag.setBeendetAm(gelesenAm);
+        }
+
         return eintragRepository.save(eintrag);
     }
 
     //Lesestatus
-
     public Bibliothekseintrag lesestatusAendern(User benutzer, Long eintragId, Lesestatus neuerStatus) {
         Bibliothekseintrag eintrag = eintragDesBenutzersLaden(benutzer, eintragId);
         Lesestatus alterStatus = eintrag.getLesestatus();
@@ -143,7 +155,6 @@ public class BibliothekService {
     }
 
     //Entfernen
-
     public void buchEntfernen(User benutzer, Long eintragId) {
         Bibliothekseintrag eintrag = eintragDesBenutzersLaden(benutzer, eintragId);
         boolean warAufReadlist = eintrag.getLesestatus() == Lesestatus.MOECHTE_ICH_LESEN;
@@ -168,7 +179,6 @@ public class BibliothekService {
     }
 
     //Hilfsmethoden
-
     // lädt den Eintrag und prüft ob er wirklich dem eingeloggten Benutzer gehört
     // public weil der RegalService die Methode auch braucht
     public Bibliothekseintrag eintragDesBenutzersLaden(User benutzer, Long eintragId) {
