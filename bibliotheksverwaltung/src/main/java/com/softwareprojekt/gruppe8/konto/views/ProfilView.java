@@ -311,7 +311,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         }
 
         aktuellerUser = userService
-                .findeMitProfilNachUsername(authentication.getName())
+                .findeMitProfilNachEmail(authentication.getName())
                 .orElseThrow(() ->
                         new IllegalStateException(
                                 "Angemeldeter Benutzer wurde nicht gefunden."
@@ -402,6 +402,15 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
         aktuellerUser.setProfil(aktuellesProfil);
         userService.save(aktuellerUser);
+
+        Component parent = getParent().orElse(null);
+        while (parent != null && !(parent instanceof MainLayout)) {
+            parent = parent.getParent().orElse(null);
+        }
+
+        if (parent instanceof MainLayout layout) {
+            layout.aktualisiereAnzeigename(anzeigenameWert);
+        }
 
         aktualisiereProfilkarte();
         Notification.show("Profil wurde gespeichert.");

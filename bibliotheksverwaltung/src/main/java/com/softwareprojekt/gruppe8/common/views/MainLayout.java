@@ -39,7 +39,6 @@ import java.util.Optional;
  * @author Niklas Prell
  * @author Fabian Brandt
  */
-
 @Layout
 @AnonymousAllowed
 @StyleSheet("styles/styles.css")
@@ -47,6 +46,7 @@ public class MainLayout extends AppLayout {
 
     private final AuthenticatedUser authenticatedUser;
     private Avatar userAvatar;
+    private Span userNameSpan;
 
     /**
      * Erzeugt das Layout mit Seitenleiste und oberer Leiste.
@@ -93,6 +93,15 @@ public class MainLayout extends AppLayout {
         );
 
         userAvatar.setImageHandler(imageHandler);
+    }
+
+    public void aktualisiereAnzeigename(String anzeigename) {
+        if (userNameSpan != null) {
+            userNameSpan.setText(anzeigename);
+        }
+        if (userAvatar != null) {
+            userAvatar.setName(anzeigename);
+        }
     }
 
     /**
@@ -182,8 +191,9 @@ public class MainLayout extends AppLayout {
 
         if (maybeUser.isPresent()) {
             User user = maybeUser.get();
+            String anzeigename = profilAnzeigename(user);
 
-            userAvatar = new Avatar(user.getUsername());
+            userAvatar = new Avatar(anzeigename);
 
             byte[] profilbild = user.getProfil() != null
                     ? user.getProfil().getProfilbild()
@@ -220,7 +230,8 @@ public class MainLayout extends AppLayout {
 
             Div userDisplay = new Div();
             userDisplay.add(userAvatar);
-            userDisplay.add(user.getUsername());
+            userNameSpan = new Span(anzeigename);
+            userDisplay.add(userNameSpan);
             userDisplay.add(new Icon("lumo", "dropdown"));
             userDisplay.addClassName("benutzer-anzeige");
 
@@ -243,6 +254,17 @@ public class MainLayout extends AppLayout {
 
         layout.addClassName("benutzer-menue");
         return layout;
+    }
+
+    private String profilAnzeigename(User user) {
+        if (user.getProfil() == null) {
+            return "Nutzer";
+        }
+
+        String anzeigename = user.getProfil().getAnzeigename();
+        return anzeigename == null || anzeigename.isBlank()
+                ? "Nutzer"
+                : anzeigename;
     }
 
     /**

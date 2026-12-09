@@ -21,20 +21,26 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
-@PageTitle ("Mein Marktplatz")
+@PageTitle("Mein Marktplatz")
 @Route(value = "marktplatz/mein-marktplatz", layout = MainLayout.class)
-@Menu (title = "Mein Marktplatz", order = 320)
+@Menu(title = "Mein Marktplatz", order = 320)
 @PermitAll
-
 public class MeinMarktplatzView extends VerticalLayout {
+
     private final MarktplatzService marktplatzService;
     private final User user;
 
-    private final Grid<Angebot> angeboteGrid = new Grid<>(Angebot.class, false);
-    private final Grid<Kauf> kauefeGrid = new Grid<>(Kauf.class, false);
-    private final Grid<Kauf> verkaufeGrid = new Grid<>(Kauf.class, false);
+    private final Grid<Angebot> angeboteGrid =
+            new Grid<>(Angebot.class, false);
+    private final Grid<Kauf> kauefeGrid =
+            new Grid<>(Kauf.class, false);
+    private final Grid<Kauf> verkaufeGrid =
+            new Grid<>(Kauf.class, false);
 
-    public MeinMarktplatzView(MarktplatzService marktplatzService, AuthenticatedUser authenticatedUser) {
+    public MeinMarktplatzView(
+            MarktplatzService marktplatzService,
+            AuthenticatedUser authenticatedUser
+    ) {
         this.marktplatzService = marktplatzService;
         this.user = authenticatedUser.get().orElse(null);
 
@@ -48,39 +54,60 @@ public class MeinMarktplatzView extends VerticalLayout {
         reiter.add("Meine Käufe", kauefeGrid);
         reiter.add("Meine Verkäufe", verkaufeGrid);
         reiter.setSizeFull();
+
         add(new H2("Mein Marktplatz"), reiter);
         ladeDaten();
     }
 
     private void baueAngeboteTabelle() {
         angeboteGrid.setSizeFull();
-        angeboteGrid.addColumn(angebot -> angebot.getBuch().getTitel()).setHeader("Titel");
-        angeboteGrid.addColumn(angebot -> angebot.getZustand()).setHeader("Zustand");
-        angeboteGrid.addColumn(angebot -> angebot.getPreis()+" €").setHeader("Preis");
-        angeboteGrid.addColumn(angebot->angebot.getStatus()).setHeader("Status");
+        angeboteGrid.addColumn(angebot -> angebot.getBuch().getTitel())
+                .setHeader("Titel");
+        angeboteGrid.addColumn(Angebot::getZustand)
+                .setHeader("Zustand");
+        angeboteGrid.addColumn(angebot -> angebot.getPreis() + " €")
+                .setHeader("Preis");
+        angeboteGrid.addColumn(Angebot::getStatus)
+                .setHeader("Status");
+
         angeboteGrid.addComponentColumn(angebot -> {
-            Button loeschenButton = new Button("Löschen", event -> {try {
-                marktplatzService.AngebotLöschen(user, angebot.getId());
-                Notification.show("Angebot gelöscht");
-                ladeDaten();} 
-                catch (IllegalStateException fehler) {
-                Notification.show(fehler.getMessage());}
+            Button loeschenButton = new Button("Löschen", event -> {
+                try {
+                    marktplatzService.AngebotLöschen(user, angebot.getId());
+                    Notification.show("Angebot gelöscht");
+                    ladeDaten();
+                } catch (IllegalStateException fehler) {
+                    Notification.show(fehler.getMessage());
+                }
+            });
+
+            loeschenButton.addThemeVariants(ButtonVariant.LUMO_ERROR);
+            loeschenButton.setEnabled(
+                    angebot.getStatus() != Angebot.Status.Verkauft
+            );
+            return loeschenButton;
         });
-    loeschenButton.addThemeVariants(ButtonVariant.LUMO_ERROR);
-    loeschenButton.setEnabled(angebot.getStatus() != Angebot.Status.Verkauft);
-    return loeschenButton;});
     }
 
     private void baueKaeufeTabelle() {
-        kauefeGrid.addColumn(kauf -> kauf.getAngebot().getBuch().getTitel()).setHeader("Titel");
-        kauefeGrid.addColumn(kauf -> kauf.getEndpreis()+" €").setHeader("Preis");
-        kauefeGrid.addColumn(kauf -> kauf.getAngebot().getVerkaeufer().getUsername()).setHeader("Verkäufer");
-        kauefeGrid.addColumn(kauf -> kauf.getZahlungsart()).setHeader("Zahlungsart");
+        kauefeGrid.addColumn(kauf -> kauf.getAngebot().getBuch().getTitel())
+                .setHeader("Titel");
+        kauefeGrid.addColumn(kauf -> kauf.getEndpreis() + " €")
+                .setHeader("Preis");
+        kauefeGrid.addColumn(kauf ->
+                        profilAnzeigename(kauf.getAngebot().getVerkaeufer()))
+                .setHeader("Verkäufer");
+        kauefeGrid.addColumn(kauf -> kauf.getZahlungsart())
+                .setHeader("Zahlungsart");
 
         kauefeGrid.addComponentColumn(kauf -> {
-            Button bewertenButton = new Button("Bewerten", event -> oeffneBewertungDialog(kauf));
+            Button bewertenButton = new Button(
+                    "Bewerten",
+                    event -> oeffneBewertungDialog(kauf)
+            );
             bewertenButton.setEnabled(!marktplatzService.hatBewertet(kauf));
-            return bewertenButton;});
+            return bewertenButton;
+        });
     }
 
     private void oeffneBewertungDialog(Kauf kauf) {
@@ -95,14 +122,23 @@ public class MeinMarktplatzView extends VerticalLayout {
         TextArea kommentarFeld = new TextArea("Kommentar");
         dialog.add(new VerticalLayout(sterne, kommentarFeld));
 
-        Button abbrechenButton = new Button("Abbrechen", event -> dialog.close());
+        Button abbrechenButton = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
         Button speichernButton = new Button("Speichern", event -> {
             if (sterne.getValue() == null) {
                 Notification.show("Bitte eine Bewertung auswählen.");
                 return;
             }
+
             try {
-                marktplatzService.bewertungErstellen(user, kauf.getId(), sterne.getValue(), kommentarFeld.getValue());
+                marktplatzService.bewertungErstellen(
+                        user,
+                        kauf.getId(),
+                        sterne.getValue(),
+                        kommentarFeld.getValue()
+                );
                 Notification.show("Danke für deine Bewertung!");
                 dialog.close();
                 ladeDaten();
@@ -113,17 +149,39 @@ public class MeinMarktplatzView extends VerticalLayout {
         speichernButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
         dialog.getFooter().add(abbrechenButton, speichernButton);
-        dialog.open();        
-    } 
+        dialog.open();
+    }
 
     private void baueVerkaeufeTabelle() {
-        verkaufeGrid.addColumn(kauf -> kauf.getAngebot().getBuch().getTitel()).setHeader("Titel");
-        verkaufeGrid.addColumn(kauf -> kauf.getEndpreis()+" €").setHeader("Preis");
-        verkaufeGrid.addColumn(kauf -> kauf.getKaeufer().getUsername()).setHeader("Käufer");
-        verkaufeGrid.addColumn(kauf -> kauf.getZahlungsart()).setHeader("Zahlungsart");
+        verkaufeGrid.addColumn(kauf -> kauf.getAngebot().getBuch().getTitel())
+                .setHeader("Titel");
+        verkaufeGrid.addColumn(kauf -> kauf.getEndpreis() + " €")
+                .setHeader("Preis");
+        verkaufeGrid.addColumn(kauf ->
+                        profilAnzeigename(kauf.getKaeufer()))
+                .setHeader("Käufer");
+        verkaufeGrid.addColumn(kauf -> kauf.getZahlungsart())
+                .setHeader("Zahlungsart");
+    }
+
+    private String profilAnzeigename(User user) {
+        if (user == null || user.getProfil() == null) {
+            return "Unbekannter Nutzer";
+        }
+
+        String anzeigename = user.getProfil().getAnzeigename();
+
+        return anzeigename == null || anzeigename.isBlank()
+                ? "Unbekannter Nutzer"
+                : anzeigename;
     }
 
     private void ladeDaten() {
+        if (user == null) {
+            Notification.show("Dein Benutzerkonto wurde nicht gefunden.");
+            return;
+        }
+
         angeboteGrid.setItems(marktplatzService.getMeineAngebote(user));
         kauefeGrid.setItems(marktplatzService.getMeineKaeufe(user));
         verkaufeGrid.setItems(marktplatzService.getMeineVerkaeufe(user));

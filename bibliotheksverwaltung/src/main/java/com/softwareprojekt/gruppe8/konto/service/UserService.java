@@ -1,5 +1,6 @@
 package com.softwareprojekt.gruppe8.konto.service;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -24,9 +25,17 @@ public class UserService {
         return repository.findById(id);
     }
 
+    /**
+     * Sucht anhand der E-Mail-Adresse. Das zugehörige Profil muss im Repository
+     * mitgeladen werden, z. B. per @EntityGraph(attributePaths = "profil").
+     */
     @Transactional(readOnly = true)
-    public Optional<User> findeMitProfilNachUsername(String username) {
-        return repository.findByUsername(username);
+    public Optional<User> findeMitProfilNachEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+
+        return repository.findByEmailIgnoreCase(email.trim());
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +64,51 @@ public class UserService {
         return repository.findAll(filter, pageable);
     }
 
+    @Transactional(readOnly = true)
+    public void passwortZuruecksetzen(Long userId) {
+        if (!repository.existsById(userId)) {
+            throw new IllegalArgumentException("Nutzer nicht gefunden");
+        }
+
+        throw new UnsupportedOperationException(
+                "Der Passwort-Reset-Ablauf ist noch nicht implementiert."
+        );
+    }
+
     public int count() {
         return (int) repository.count();
+    }
+
+    @Transactional
+    public void timeout(Long userId, Instant bis) {
+        User user = repository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Nutzer nicht gefunden"));
+
+        if (bis == null || !bis.isAfter(Instant.now())) {
+            throw new IllegalArgumentException(
+                    "Das Timeout muss in der Zukunft liegen"
+            );
+        }
+
+        user.setGesperrtBis(bis);
+    }
+
+    @Transactional
+    public void timeoutAufheben(Long userId) {
+        User user = repository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Nutzer nicht gefunden"));
+
+        user.setGesperrtBis(null);
+    }
+
+    @Transactional
+    public void loeschen(Long userId) {
+        if (!repository.existsById(userId)) {
+            throw new IllegalArgumentException("Nutzer nicht gefunden");
+        }
+
+        repository.deleteById(userId);
     }
 }

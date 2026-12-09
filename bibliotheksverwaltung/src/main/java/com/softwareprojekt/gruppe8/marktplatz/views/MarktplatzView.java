@@ -45,11 +45,16 @@ public class MarktplatzView extends VerticalLayout {
         grid.addColumn(angebot -> angebot.getBuch().getTitel()).setHeader("Titel").setSortable(true);
         grid.addColumn(Angebot::getZustand).setHeader("Zustand");
         grid.addColumn(angebot -> angebot.getPreis()+" €").setHeader("Preis").setComparator(Angebot::getPreis);
-        grid.addColumn(angebot -> angebot.getVerkaeufer().getUsername()).setHeader("Verkäufer");
+        grid.addColumn(angebot -> {
+            var profil = angebot.getVerkaeufer().getProfil();
+            return profil != null && profil.getAnzeigename() != null
+                    ? profil.getAnzeigename()
+                    : "-";
+        }).setHeader("Verkäufer");
         grid.getColumns().forEach(col -> col.setAutoWidth(true));
 
         grid.addItemClickListener(event -> {
-        getUI().ifPresent(ui -> ui.navigate("marktplatz/angebot/" + event.getItem().getId()));
+            getUI().ifPresent(ui -> ui.navigate("marktplatz/angebot/" + event.getItem().getId()));
         });
     }
 
@@ -59,6 +64,4 @@ public class MarktplatzView extends VerticalLayout {
         leerHinweis.setVisible(angebote.isEmpty());
         grid.setVisible(!angebote.isEmpty());
     }
-
-    
 }

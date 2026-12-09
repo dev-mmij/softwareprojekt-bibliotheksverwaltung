@@ -4,8 +4,20 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.softwareprojekt.gruppe8.data.AbstractEntity;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -13,10 +25,7 @@ import java.util.Set;
 @Table(name = "application_user")
 public class User extends AbstractEntity {
 
-    @Column(nullable = false, unique = true)
-    private String username;
-
-    @Column(name = "email")
+    @Column(name = "email", nullable = false, unique = true)
     private String email;
 
     @JsonIgnore
@@ -52,7 +61,8 @@ public class User extends AbstractEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "autor_verifizierung_status", nullable = false)
-    private AutorVerifizierungStatus autorVerifizierungStatus = AutorVerifizierungStatus.NONE;
+    private AutorVerifizierungStatus autorVerifizierungStatus =
+            AutorVerifizierungStatus.NONE;
 
     @Column(name = "autor_antrag_name")
     private String autorAntragName;
@@ -64,13 +74,12 @@ public class User extends AbstractEntity {
     @JoinColumn(name = "autor_id")
     private Autor autor;
 
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
+    /**
+     * Zeitpunkt, bis zu dem der Nutzer für die Anmeldung gesperrt ist.
+     * null bedeutet: kein Timeout.
+     */
+    @Column(name = "gesperrt_bis")
+    private Instant gesperrtBis;
 
     public String getEmail() {
         return email;
@@ -127,10 +136,14 @@ public class User extends AbstractEntity {
     }
 
     public AutorVerifizierungStatus getAutorVerifizierungStatus() {
-        return autorVerifizierungStatus == null ? AutorVerifizierungStatus.NONE : autorVerifizierungStatus;
+        return autorVerifizierungStatus == null
+                ? AutorVerifizierungStatus.NONE
+                : autorVerifizierungStatus;
     }
 
-    public void setAutorVerifizierungStatus(AutorVerifizierungStatus autorVerifizierungStatus) {
+    public void setAutorVerifizierungStatus(
+            AutorVerifizierungStatus autorVerifizierungStatus
+    ) {
         this.autorVerifizierungStatus = autorVerifizierungStatus;
     }
 
@@ -157,5 +170,16 @@ public class User extends AbstractEntity {
     public void setAutor(Autor autor) {
         this.autor = autor;
     }
-}
 
+    public Instant getGesperrtBis() {
+        return gesperrtBis;
+    }
+
+    public void setGesperrtBis(Instant gesperrtBis) {
+        this.gesperrtBis = gesperrtBis;
+    }
+
+    public boolean istAktuellGesperrt() {
+        return gesperrtBis != null && gesperrtBis.isAfter(Instant.now());
+    }
+}

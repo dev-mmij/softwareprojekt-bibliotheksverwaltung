@@ -11,23 +11,21 @@ import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.BeforeEvent;
 import com.vaadin.flow.router.HasUrlParameter;
-import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.OptionalParameter;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.util.Base64;
 import java.util.Locale;
 
 @PermitAll
+@Route(value = "freunde-profil", layout = MainLayout.class)
 public class FreundeProfilView extends VerticalLayout
         implements HasUrlParameter<Long> {
 
@@ -149,17 +147,19 @@ public class FreundeProfilView extends VerticalLayout
 
         Image profilbild = erstelleProfilbild(profil, vorname, nachname);
 
-        H2 name = new H2(
-                anzeigename.isBlank()
-                        ? freund.getUsername()
-                        : anzeigename
-        );
+        String angezeigterName = anzeigename.isBlank()
+                ? "Nutzer"
+                : anzeigename;
+
+        H2 name = new H2(angezeigterName);
         name.getStyle()
                 .set("font-family", "var(--readly-schrift-ueberschrift)")
                 .set("color", TEXT)
                 .set("margin", "0");
 
         VerticalLayout identitaet = new VerticalLayout(name);
+        identitaet.setPadding(false);
+        identitaet.setSpacing(false);
 
         String vollstaendigerName = (vorname + " " + nachname).trim();
         if (!vollstaendigerName.isBlank()) {
@@ -273,7 +273,7 @@ public class FreundeProfilView extends VerticalLayout
             throw new IllegalStateException("Du musst angemeldet sein.");
         }
 
-        return userRepository.findByUsername(authentication.getName())
+        return userRepository.findByEmailIgnoreCase(authentication.getName())
                 .orElseThrow(() ->
                         new IllegalStateException(
                                 "Angemeldeter Benutzer wurde nicht gefunden."
