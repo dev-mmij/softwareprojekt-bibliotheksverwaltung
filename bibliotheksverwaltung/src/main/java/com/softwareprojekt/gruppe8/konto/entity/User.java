@@ -45,14 +45,6 @@ public class User extends AbstractEntity {
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-            name = "user_autoren",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "autor_id")
-    )
-    private Set<Autor> gefolgteAutoren = new HashSet<>();
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
             name = "user_lieblingsgenre",
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "genre_id")
@@ -111,24 +103,6 @@ public class User extends AbstractEntity {
 
     public void setProfil(Profil profil) {
         this.profil = profil;
-    }
-
-    public Set<Autor> getGefolgteAutoren() {
-        return gefolgteAutoren;
-    }
-
-    public void setGefolgteAutoren(Set<Autor> gefolgteAutoren) {
-        this.gefolgteAutoren = gefolgteAutoren;
-    }
-
-    public void autorFolgen(Autor autor) {
-        gefolgteAutoren.add(autor);
-        autor.getFollower().add(this);
-    }
-
-    public void autorNichtMehrFolgen(Autor autor) {
-        gefolgteAutoren.remove(autor);
-        autor.getFollower().remove(this);
     }
 
     public Set<Genre> getLieblingsgenres() {
