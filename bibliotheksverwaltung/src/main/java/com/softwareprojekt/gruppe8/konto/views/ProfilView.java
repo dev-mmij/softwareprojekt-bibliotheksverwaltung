@@ -6,10 +6,10 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.softwareprojekt.gruppe8.katalog.service.AutorVerifizierungService;
 import com.softwareprojekt.gruppe8.katalog.views.components.autor.AutorAntragCard;
-import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
@@ -35,6 +35,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.Base64;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
@@ -73,8 +80,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     private boolean profilMeldungWirdAngezeigt;
     private Notification profilMeldung;
 
-    public ProfilView(UserService userService,
-                      AutorVerifizierungService autorVerifizierungService) {
+    public ProfilView(
+            UserService userService,
+            AutorVerifizierungService autorVerifizierungService
+    ) {
         this.userService = userService;
         this.autorVerifizierungService = autorVerifizierungService;
 
@@ -139,7 +148,8 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     }
 
     private Component erstelleProfilbereich() {
-        AutorAntragCard autorAntragCard = new AutorAntragCard(autorVerifizierungService);
+        AutorAntragCard autorAntragCard =
+                new AutorAntragCard(autorVerifizierungService);
         autorAntragCard.setWidthFull();
         autorAntragCard.getStyle().set("box-sizing", "border-box");
 
@@ -235,19 +245,32 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                         return;
                     }
 
-                    aktuellesProfil.setProfilbild(bild);
-                    userService.save(aktuellerUser);
+                    try {
+                        byte[] verkleinert = verkleinereBild(bild);
+                        String contentType = ermittleContentType(verkleinert);
 
-                    zeigeProfilbild(bild, metadata.contentType());
-                    aktualisiereProfilbildImLayout(bild, metadata.contentType());
+                        aktuellesProfil.setProfilbild(verkleinert);
+                        userService.save(aktuellerUser);
 
-                    Notification.show("Profilbild wurde gespeichert.");
+                        zeigeProfilbild(verkleinert, contentType);
+                        aktualisiereProfilbildImLayout(
+                                verkleinert,
+                                contentType
+                        );
+
+                        Notification.show("Profilbild wurde gespeichert.");
+                    } catch (IOException e) {
+                        Notification.show(
+                                "Das Profilbild konnte nicht verarbeitet werden. "
+                                        + "Bitte lade ein PNG- oder JPEG-Bild hoch."
+                        );
+                    }
                 })
         );
 
         profilbildUpload.setUploadButton(profilbildVorschau);
         profilbildUpload.setAcceptedFileTypes(
-                "image/png", "image/jpeg", "image/webp"
+                "image/png", "image/jpeg"
         );
         profilbildUpload.setMaxFileSize(5 * 1024 * 1024);
         profilbildUpload.setDropAllowed(false);
@@ -324,6 +347,66 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         styleKarte(karte);
 
         return karte;
+    }
+
+    /**
+     * Verkleinert ein unterstütztes Bild auf exakt 256 × 256 Pixel.
+     * Nicht-quadratische Bilder werden dabei auf das Quadrat verzerrt.
+     */
+    private byte[] verkleinereBild(byte[] original) throws IOException {
+        BufferedImage quelle = ImageIO.read(
+                new ByteArrayInputStream(original)
+        );
+
+        if (quelle == null) {
+            throw new IOException("Nicht unterstütztes Bildformat.");
+        }
+
+        boolean hatTransparenz = quelle.getColorModel().hasAlpha();
+        int bildTyp = hatTransparenz
+                ? BufferedImage.TYPE_INT_ARGB
+                : BufferedImage.TYPE_INT_RGB;
+
+        BufferedImage ziel = new BufferedImage(256, 256, bildTyp);
+        Graphics2D g = ziel.createGraphics();
+
+        try {
+            g.setRenderingHint(
+                    RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC
+            );
+            g.setRenderingHint(
+                    RenderingHints.KEY_RENDERING,
+                    RenderingHints.VALUE_RENDER_QUALITY
+            );
+            g.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+            );
+            g.drawImage(quelle, 0, 0, 256, 256, null);
+        } finally {
+            g.dispose();
+        }
+
+        String format = hatTransparenz ? "png" : "jpg";
+
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            if (!ImageIO.write(ziel, format, out)) {
+                throw new IOException("Bildformat kann nicht geschrieben werden.");
+            }
+            return out.toByteArray();
+        }
+    }
+
+    private String ermittleContentType(byte[] bild) throws IOException {
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(bild));
+        if (image == null) {
+            throw new IOException("Bild konnte nicht gelesen werden.");
+        }
+
+        return image.getColorModel().hasAlpha()
+                ? "image/png"
+                : "image/jpeg";
     }
 
     private void ladeProfilFuerAngemeldetenBenutzer() {
@@ -486,7 +569,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         );
     }
 
-    private void aktualisiereProfilbildImLayout(byte[] bild, String contentType) {
+    private void aktualisiereProfilbildImLayout(
+            byte[] bild,
+            String contentType
+    ) {
         getParent()
                 .filter(MainLayout.class::isInstance)
                 .map(MainLayout.class::cast)
