@@ -18,7 +18,7 @@ import jakarta.persistence.UniqueConstraint;
  * Das Feedback gilt pro Buch und nicht pro einzelner Empfehlung: Wird dasselbe Buch
  * erneut empfohlen, bleibt das Feedback erhalten. Gespeichert werden nur
  * {@code LIKE} und {@code DISLIKE}. Nimmt der Benutzer sein Feedback zurück, wird der Eintrag gelöscht.
- * Die Position gibt an, bei welcher Empfehlung das Feedback zuletzt gegeben oder geändert wurde.
+ * Die Position ist die neueste Position im Verlauf des Benutzers zum Zeitpunkt der Bewertung.
  * Ab dort zählt die Halbwertszeit, mit der das Feedback im Interessenprofil an Gewicht verliert.
  *
  * @author Niklas Prell
@@ -56,7 +56,7 @@ public class Empfehlungsfeedback {
      * @param benutzer Benutzer, der das Feedback gibt
      * @param buch     bewertetes Buch
      * @param feedback {@code LIKE} oder {@code DISLIKE}
-     * @param position Position der Empfehlung, bei der das Feedback gegeben wurde
+     * @param position neueste Position im Verlauf des Benutzers zum Zeitpunkt der Bewertung
      */
     public Empfehlungsfeedback(User benutzer, Buch buch, Feedback feedback, int position) {
         this.benutzer = benutzer;
