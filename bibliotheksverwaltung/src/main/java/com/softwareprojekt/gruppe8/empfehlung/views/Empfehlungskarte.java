@@ -76,6 +76,7 @@ public class Empfehlungskarte extends Div {
         speichernButton.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY);
         speichernButton.addClassName("speichern-button");
         speichernButton.setTooltipText("Zu meiner Bibliothek hinzufügen");
+        speichernButton.setAriaLabel("Zu meiner Bibliothek hinzufügen"); // Barrierefreiheit
         speichernButton.addClickListener(e -> speichernKlick());
         Div titelZeile = new Div(buchTitel, speichernButton);
         titelZeile.addClassName("titel-zeile");
@@ -171,8 +172,12 @@ public class Empfehlungskarte extends Div {
      * Markiert den Daumen, der dem aktuellen Feedback entspricht.
      */
     private void aktualisiereFeedbackButtons() {
-        daumenHoch.setClassName("ausgewaehlt", aktuellesFeedback == Feedback.LIKE);
-        daumenRunter.setClassName("ausgewaehlt", aktuellesFeedback == Feedback.DISLIKE);
+        boolean like = aktuellesFeedback == Feedback.LIKE;
+        boolean dislike = aktuellesFeedback == Feedback.DISLIKE;
+        daumenHoch.setClassName("ausgewaehlt", like);
+        daumenRunter.setClassName("ausgewaehlt", dislike);
+        daumenHoch.getElement().setAttribute("aria-pressed", String.valueOf(like)); // Barrierefreiheit
+        daumenRunter.getElement().setAttribute("aria-pressed", String.valueOf(dislike)); // Barrierefreiheit
     }
 
     /**
@@ -180,8 +185,10 @@ public class Empfehlungskarte extends Div {
      */
     private void aktualisiereSpeichernButton() {
         speichernButton.setIcon(istGespeichert ? new Icon(VaadinIcon.BOOKMARK) : new Icon(VaadinIcon.BOOKMARK_O));
-        String tooltipText = istGespeichert ? "In Bibliothek gespeichert" : "Zu meiner Bibliothek hinzufügen";
-        speichernButton.setTooltipText(tooltipText);
+        String beschriftung = istGespeichert ? "In Bibliothek gespeichert" : "Zu meiner Bibliothek hinzufügen";
+        speichernButton.setTooltipText(beschriftung);
+        speichernButton.setAriaLabel(beschriftung); // Barrierefreiheit
+        speichernButton.getElement().setAttribute("aria-pressed", String.valueOf(istGespeichert)); // Barrierefreiheit
     }
 
     /**

@@ -105,6 +105,7 @@ public class EmpfehlungView extends VerticalLayout {
             lieblingsgenresAendern.addClickListener(e -> oeffneLieblingsgenreAenderung());
             Button verlaufZuruecksetzen = new Button(new Icon(VaadinIcon.TIME_BACKWARD));
             verlaufZuruecksetzen.setTooltipText("Verlauf zurücksetzen");
+            verlaufZuruecksetzen.setAriaLabel("Vrelauf zurücksetzen"); // Barrierefreiheit
             verlaufZuruecksetzen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
             verlaufZuruecksetzen.addClickListener(e -> oeffneVerlaufZuruecksetzen());
             Div seitenkopfButtons = new Div(lieblingsgenresAendern, verlaufZuruecksetzen);
@@ -122,12 +123,14 @@ public class EmpfehlungView extends VerticalLayout {
             scrollNachOben.addThemeVariants(ButtonVariant.LUMO_ICON);
             scrollNachOben.addClassName("navigation-button");
             scrollNachOben.setTooltipText("Vorheriges Buch");
+            scrollNachOben.setAriaLabel("Vorheriges Buch"); // Barrierefreiheit
             scrolltBeiKlick(scrollNachOben, -1);
 
             Button scrollNachUnten = new Button(new Icon(VaadinIcon.CHEVRON_DOWN));
             scrollNachUnten.addThemeVariants(ButtonVariant.LUMO_ICON);
             scrollNachUnten.addClassName("navigation-button");
             scrollNachUnten.setTooltipText("Nächstes Buch");
+            scrollNachUnten.setAriaLabel("Nachstes Buch"); // Barrierefreiheit
             scrolltBeiKlick(scrollNachUnten, 1);
 
             Div navigationsleiste = new Div(scrollNachOben, scrollNachUnten);
@@ -183,6 +186,7 @@ public class EmpfehlungView extends VerticalLayout {
             String anzeigeText = kartenbereich.getComponentCount() == 0 ? "Aktuell gibt es keine Empfehlungen für dich." : "Keine weiteren Empfehlungen verfügbar.";
             Paragraph hinweis = new Paragraph(anzeigeText);
             hinweis.addClassName("empfehlungen-hinweis");
+            hinweis.getElement().setAttribute("role", "status"); // Barrierefreiheit: Screenreader liest Hinweis, sobald dieser sichtbar ist
             kartenbereich.add(hinweis);
         }
     }
