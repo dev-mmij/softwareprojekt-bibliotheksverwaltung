@@ -49,7 +49,7 @@ import java.util.Set;
 public class EmpfehlungService {
 
     /**
-     * Protokolliert Ereignisse bei der Erzeugung von Empfehlungen
+     * Protokolliert Ereignisse bei der Erzeugung von Empfehlungen.
      */
     private static final Logger LOG = LoggerFactory.getLogger(EmpfehlungService.class);
 
@@ -123,7 +123,7 @@ public class EmpfehlungService {
     }
 
     /**
-     * Speichert das Feedback eines Benutzers zum Buch einer Empfehlung. Das Feedback wird für das Buch und
+     * Speichert das Feedback eines Benutzers zum Buch einer Empfehlung. Das Feedback gilt für das Buch und
      * bleibt daher auch erhalten, wenn das Buch später erneut empfohlen wird. Bei {@code Feedback.NICHT_BEWERTET}
      * wird ein vorhandenes Feedback gelöscht.
      *
@@ -239,7 +239,7 @@ public class EmpfehlungService {
      * Wandelt eine Empfehlung-Entity in einen {@link VerlaufEintrag} für den Verlauf um.
      *
      * @param empfehlung umzuwandelnde Empfehlung
-     * @return VerlaufEintrag mit Buch-ID, Position der Empfehlung
+     * @return VerlaufEintrag mit Buch-ID und Position der Empfehlung
      */
     private VerlaufEintrag zuVerlaufEintrag(Empfehlung empfehlung) {
         return new VerlaufEintrag(empfehlung.getBuch().getId(), empfehlung.getPosition());
