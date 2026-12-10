@@ -16,7 +16,6 @@ import java.time.Instant;
  *
  * @author Moritz Rohla
  */
-
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     // Lädt alle sichtbaren Kommentare eines Buches, die neuesten zuerst.
@@ -36,10 +35,11 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
     Optional<Comment> findByIdForUpdate(@Param("commentId") Long commentId);
 
     // Beschreibt die Werte, die die SQL-Abfrage pro Kommentar zurückliefert.
+    // Der Name des Autors wird nicht in SQL gelesen, der Service löst ihn über die ID auf.
     interface CommentDisplayRow {
         Long getCommentId();
         String getText();
-        String getAuthorName();
+        Long getAuthorId();
         Instant getCreatedAt();
         Long getLikeCount();
         Boolean getLikedByCurrentUser();
@@ -50,7 +50,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             value = """
                     SELECT c.id AS "commentId",
                            c.text AS "text",
-                           COALESCE(p.anzeigename, u.email) AS "authorName",
+                           c.benutzer_id AS "authorId",
                            c.erstellt_am AS "createdAt",
                            COUNT(l.id) AS "likeCount",
                            COALESCE(BOOL_OR(l.benutzer_id = :currentUserId), FALSE)
@@ -58,11 +58,9 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
                            COALESCE(c.benutzer_id = :currentUserId, FALSE)
                                AS "ownComment"
                     FROM buchkommentar c
-                    JOIN application_user u ON u.id = c.benutzer_id
-                    LEFT JOIN profil p ON p.profil_id = u.profil_profil_id
                     LEFT JOIN kommentar_gefaellt_mir l ON l.kommentar_id = c.id
                     WHERE c.buch_id = :buchId AND c.status = 'VISIBLE'
-                    GROUP BY c.id, p.anzeigename, u.email, c.benutzer_id
+                    GROUP BY c.id, c.benutzer_id
                     ORDER BY c.erstellt_am DESC, c.id DESC
                     """,
             countQuery = "SELECT COUNT(*) FROM buchkommentar WHERE buch_id = :buchId AND status = 'VISIBLE'",
