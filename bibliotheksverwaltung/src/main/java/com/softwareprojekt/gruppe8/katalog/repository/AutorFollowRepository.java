@@ -11,6 +11,7 @@ public interface AutorFollowRepository extends JpaRepository<AutorFollow, Long> 
     boolean existsByUserIdAndAutorId(Long userId, Long autorId);
     long countByAutorId(Long autorId);
     void deleteByUserIdAndAutorId(Long userId, Long autorId);
+    void deleteAllByUser_Id(Long userId);
 
     @Query("SELECT af.autor.id FROM AutorFollow af WHERE af.user.id = :userId")
     Set<Long> findAutorIdsByUserId(@Param("userId") Long userId);
