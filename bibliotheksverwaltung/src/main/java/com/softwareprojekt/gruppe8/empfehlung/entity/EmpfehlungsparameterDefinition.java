@@ -4,7 +4,9 @@ package com.softwareprojekt.gruppe8.empfehlung.entity;
  * Alle einstellbaren Parameter des Empfehlungsalgorithmus mit ihren Grenzen, ihrer Schrittweite,
  * ihrem Standardwert und einer Beschreibung für den Admin-Bereich.
  * <p>
- * Neue Parameter werden hier ergänzt und beim Start der Anwendung automatisch in der Datenbank angelegt.
+ * Neue Parameter werden hier ergänzt. Fehlende Parameter legt die Anwendung beim Start in der Datenbank an.
+ * Da Hibernate für Enum-Spalten eine Check-Constraint mit den bekannten Werten erzeugt und
+ * {@code ddl-auto=update} diese nicht anpasst, muss die Constraint bei einem neuen Wert zusätzlich erweitert werden.
  *
  * @author Niklas Prell
  */
@@ -24,7 +26,7 @@ public enum EmpfehlungsparameterDefinition {
     BONUS_NEU(0.0, 1.0, 0.01, 0.2, "Bonus für Bücher, die dem Benutzer noch nie gezeigt wurden."),
     ABZUG_UEBERSPRUNGENE(0.0, 1.0, 0.01, 0.1, "Abzug für bereits gezeigte Bücher, die der Benutzer nicht bewertet hat."),
     ABZUG_GELIKED(0.0, 1.0, 0.01, 0.5, "Abzug für bereits mit Daumen hoch bewertete Bücher, damit sie nicht ständig wiederkommen."),
-    HALBWERTSZEIT_BEWERTUNG(20.0, 500.0, 10.0, 100.0, "Anzahl Karten, nach denen eine Bewertung nur noch halb so stark zählt (Je höher, desto länger wirken alte Bewertungen)."),
+    HALBWERTSZEIT_BEWERTUNG(20.0, 500.0, 10.0, 100.0, "Anzahl Karten seit der letzten Anzeige eines bewerteten Buches, nach denen seine Bewertung nur noch halb so stark zählt. Höher = Bewertungen wirken länger."),
     MAX_BUECHER_PRO_AUTOR(1.0, 5.0, 1.0, 2.0, "Höchstanzahl an Büchern desselben Autors pro 10 Karten."),
     MAX_BUECHER_PRO_GENRE(1.0, 10.0, 1.0, 3.0, "Höchstanzahl an Büchern desselben Genres pro 10 Karten.");
 

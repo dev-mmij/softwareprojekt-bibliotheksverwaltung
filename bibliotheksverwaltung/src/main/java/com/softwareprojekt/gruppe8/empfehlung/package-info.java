@@ -14,7 +14,7 @@
  *     <li><b>Profil wird nicht gespeichert:</b> Das Interessenprofil wird für jede Runde neu aus dem Verlauf berechnet.
  *     So ist es nie veraltet, und geänderte Parameter wirken ab der nächsten Runde.</li>
  *     <li><b>Verfall in Karten statt in Tagen:</b> Ältere Bewertungen zählen nach {@code HALBWERTSZEIT_BEWERTUNG} Karten
- *     nur noch halb so stark. Entscheidend ist, wie viele Empfehlungen seitdem gezeigt wurden, nicht wie viel Zeit vergangen ist.</li>
+ *     nur noch halb so stark. Entscheidend ist, wie viele Empfehlungen seit der letzten Anzeige des bewerteten Buches gezeigt wurden.</li>
  *     <li><b>Entdeckungsplätze:</b> Pro Runde werden Plätze für Bücher aus unbekannten Genres oder von unbekannten Autoren
  *     reserviert, damit der Benutzer nicht nur Bekanntes sieht.</li>
  *     <li><b>Vielfalt mit weichen Grenzen:</b> Pro Runde gibt es Höchstgrenzen je Autor und je Genre. Bei Genres zählt nur
@@ -27,7 +27,8 @@
  *     <li><b>Bewertung gilt für das Buch:</b> Wird ein Buch bewertet, wird die Bewertung auf alle Empfehlungen desselben
  *     Buches übertragen, damit es im Verlauf nur eine aktuelle Bewertung pro Buch gibt.</li>
  *     <li><b>Einstellbare Parameter:</b> Alle Stellschrauben sind als Enum mit Grenzen und Schrittweite definiert und von
- *     Admins ohne Neustart änderbar. Neue Parameter werden beim Start automatisch angelegt.</li>
+ *     Admins ohne Neustart änderbar. Fehlende Parameter werden beim Start automatisch angelegt. Bei neuen Enum-Werten ist
+ *     eine Anpassung der von Hibernate erzeugten Check-Constraint nötig.</li>
  * </ul>
  *
  * @author Niklas Prell

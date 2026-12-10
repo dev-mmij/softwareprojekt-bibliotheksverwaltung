@@ -125,3 +125,10 @@ body {
 .readly-layout .benutzer-anzeige vaadin-avatar {
     --vaadin-avatar-size: 32px;
 }
+
+/* Auf schmalen Bildschirmen nur den Avatar zeigen, damit die obere Leiste nicht abgeschnitten wird */
+@media (max-width: 500px) {
+    .readly-layout .benutzer-anzeige > span {
+        display: none;
+    }
+}
