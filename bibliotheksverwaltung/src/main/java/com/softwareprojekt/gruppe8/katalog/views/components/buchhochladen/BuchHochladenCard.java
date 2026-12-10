@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog.views.components;
+package com.softwareprojekt.gruppe8.katalog.views.components.buchhochladen;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Div;

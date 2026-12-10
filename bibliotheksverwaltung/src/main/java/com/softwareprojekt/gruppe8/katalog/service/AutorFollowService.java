@@ -24,9 +24,9 @@ public class AutorFollowService {
     private final AuthenticatedUser authenticatedUser; // deinen bestehenden Import beibehalten
 
     public AutorFollowService(AutorRepository autorRepository,
-                              BuchRepository buchRepository,
-                              AutorFollowRepository autorFollowRepository,
-                              AuthenticatedUser authenticatedUser) {
+                            BuchRepository buchRepository,
+                            AutorFollowRepository autorFollowRepository,
+                            AuthenticatedUser authenticatedUser) {
         this.autorRepository = autorRepository;
         this.buchRepository = buchRepository;
         this.autorFollowRepository = autorFollowRepository;

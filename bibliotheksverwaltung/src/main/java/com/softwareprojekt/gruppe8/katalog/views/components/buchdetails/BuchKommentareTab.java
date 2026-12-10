@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog.views.components;
+package com.softwareprojekt.gruppe8.katalog.views.components.buchdetails;
 
 import com.softwareprojekt.gruppe8.bewertung.dto.CommentDto;
 import com.softwareprojekt.gruppe8.bewertung.service.CommentLikeService;

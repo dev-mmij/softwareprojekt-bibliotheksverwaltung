@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog.views.components;
+package com.softwareprojekt.gruppe8.katalog.views.components.buchdetails;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
