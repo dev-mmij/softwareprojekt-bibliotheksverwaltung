@@ -46,6 +46,9 @@ import java.util.Locale;
 @PermitAll
 public class FreundeView extends VerticalLayout {
 
+    /** Breite des zentrierten Inhaltsbereichs unter der Überschrift. */
+    private static final String INHALT_MAX_BREITE = "1200px";
+
     private final String burgunder = "#7A2E3A";
     private final String text = "var(--readly-text)";
     private final String sekundaer = "var(--readly-text-sekundaer)";
@@ -99,21 +102,43 @@ public class FreundeView extends VerticalLayout {
         this.userRepository = userRepository;
 
         setWidthFull();
-        setPadding(true);
+        setPadding(false);
         setSpacing(true);
 
         getStyle()
-                .set("max-width", "1200px")
-                .set("margin", "0 auto")
-                .set("box-sizing", "border-box");
+                .set("box-sizing", "border-box")
+                .set("width", "100%")
+                .set("max-width", "none")
+                .set("margin", "0")
+                .set("padding", "24px 24px 32px 24px");
 
         add(
                 erstelleKopfbereich(),
-                erstelleAnfragen(),
-                erstelleHauptbereich()
+                erstelleInhalt()
         );
 
         ladeDaten();
+    }
+
+    /**
+     * Fasst Anfragen und den Hauptbereich in einem eigenen, zentrierten Block
+     * zusammen. Die Überschrift bleibt davon unberührt und beginnt links.
+     *
+     * @return zentrierter Inhaltsbereich
+     */
+    private Component erstelleInhalt() {
+        VerticalLayout inhalt = new VerticalLayout(
+                erstelleAnfragen(),
+                erstelleHauptbereich()
+        );
+        inhalt.setWidthFull();
+        inhalt.setPadding(false);
+        inhalt.setSpacing(true);
+        inhalt.getStyle()
+                .set("box-sizing", "border-box")
+                .set("max-width", INHALT_MAX_BREITE)
+                .set("margin", "0 auto");
+        return inhalt;
     }
 
     private Component erstelleKopfbereich() {
@@ -121,18 +146,23 @@ public class FreundeView extends VerticalLayout {
         titel.getStyle()
                 .set("font-family", "var(--readly-schrift-ueberschrift)")
                 .set("color", text)
-                .set("margin", "0");
+                .set("margin", "0")
+                .set("text-align", "left");
 
         Paragraph beschreibung = new Paragraph(
                 "Verbinde dich mit anderen und tausche dich über Bücher aus."
         );
         beschreibung.getStyle()
                 .set("color", sekundaer)
-                .set("margin", "0");
+                .set("margin", "0")
+                .set("text-align", "left");
 
         VerticalLayout ueberschrift = new VerticalLayout(titel, beschreibung);
+        ueberschrift.setWidthFull();
         ueberschrift.setPadding(false);
         ueberschrift.setSpacing(false);
+        ueberschrift.setAlignItems(Alignment.START);
+        ueberschrift.getStyle().set("text-align", "left");
 
         emailFeld = new TextField("Freunde per E-Mail einladen");
         emailFeld.setPlaceholder("E-Mail-Adresse");
