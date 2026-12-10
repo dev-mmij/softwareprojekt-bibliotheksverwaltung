@@ -110,7 +110,8 @@ class EmpfehlungsalgorithmusTest {
     void schliesstNichtGemochteUndAusgeschlosseneBuecherAus() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste),
-                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1, Feedback.DISLIKE))),
+                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1)),
+                        List.of(new FeedbackEintrag(HOBBIT_ID, Feedback.DISLIKE, 1))),
                 Set.of(),
                 Set.of(),
                 Set.of(ES_ID), //Ausgeschlossenes Buch
@@ -125,8 +126,9 @@ class EmpfehlungsalgorithmusTest {
     void klasseEntscheidetBeiAehnlicherPassung() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(harryPotter, es, wennSieWuesste),
-                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1, Feedback.LIKE),
-                        new VerlaufEintrag(ES_ID, 2, Feedback.NICHT_BEWERTET))),
+                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1),
+                        new VerlaufEintrag(ES_ID, 2)),
+                        List.of(new FeedbackEintrag(HARRY_POTTER_ID, Feedback.LIKE, 1))),
                 Set.of(),
                 Set.of(),
                 Set.of(),
@@ -142,7 +144,7 @@ class EmpfehlungsalgorithmusTest {
     void sortiertInnerhalbEinerKlasseNachScore() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(es, hungerGames),
-                new Verlauf(List.of()),
+                new Verlauf(List.of(), List.of()),
                 Set.of(DYSTOPIE),
                 Set.of(),
                 Set.of(),
@@ -158,7 +160,7 @@ class EmpfehlungsalgorithmusTest {
     void vergibtPositionenAbNaechsterPosition() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste),
-                new Verlauf(List.of()),
+                new Verlauf(List.of(), List.of()),
                 Set.of(),
                 Set.of(),
                 Set.of(),
@@ -175,7 +177,8 @@ class EmpfehlungsalgorithmusTest {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo, christine),
-                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE))),
+                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1)),
+                        List.of(new FeedbackEintrag(HOBBIT_ID, Feedback.LIKE, 1))),
                 Set.of(),
                 Set.of(),
                 Set.of(),
@@ -195,11 +198,16 @@ class EmpfehlungsalgorithmusTest {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo, christine),
-                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE),
-                        new VerlaufEintrag(ES_ID, 2, Feedback.LIKE),
-                        new VerlaufEintrag(HUNGER_GAMES_ID, 3, Feedback.LIKE),
-                        new VerlaufEintrag(HARRY_POTTER_ID, 4, Feedback.LIKE),
-                        new VerlaufEintrag(WENN_SIE_WUESSTE_ID, 5, Feedback.LIKE))),
+                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1),
+                        new VerlaufEintrag(ES_ID, 2),
+                        new VerlaufEintrag(HUNGER_GAMES_ID, 3),
+                        new VerlaufEintrag(HARRY_POTTER_ID, 4),
+                        new VerlaufEintrag(WENN_SIE_WUESSTE_ID, 5)),
+                        List.of(new FeedbackEintrag(HOBBIT_ID, Feedback.LIKE, 1),
+                                new FeedbackEintrag(ES_ID, Feedback.LIKE, 2),
+                                new FeedbackEintrag(HUNGER_GAMES_ID, Feedback.LIKE, 3),
+                                new FeedbackEintrag(HARRY_POTTER_ID, Feedback.LIKE, 4),
+                                new FeedbackEintrag(WENN_SIE_WUESSTE_ID, Feedback.LIKE, 5))),
                 Set.of(),
                 Set.of(),
                 Set.of(),
@@ -219,7 +227,8 @@ class EmpfehlungsalgorithmusTest {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo, christine),
-                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE))),
+                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1)),
+                        List.of(new FeedbackEintrag(HOBBIT_ID, Feedback.LIKE, 1))),
                 Set.of(),
                 Set.of(),
                 Set.of(),
@@ -237,7 +246,8 @@ class EmpfehlungsalgorithmusTest {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo),
-                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE))),
+                new Verlauf(List.of(new VerlaufEintrag(HOBBIT_ID, 1)),
+                        List.of(new FeedbackEintrag(HOBBIT_ID, Feedback.LIKE, 1))),
                 Set.of(),
                 Set.of(),
                 Set.of(),
@@ -255,7 +265,7 @@ class EmpfehlungsalgorithmusTest {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo, christine),
-                new Verlauf(List.of()),
+                new Verlauf(List.of(), List.of()),
                 Set.of(),
                 Set.of(),
                 Set.of(),
@@ -271,7 +281,7 @@ class EmpfehlungsalgorithmusTest {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(hobbit, es, hungerGames, harryPotter, wennSieWuesste, friedhofDerKuscheltiere, shining, carrie,
                         revival, cujo, christine),
-                new Verlauf(List.of()),
+                new Verlauf(List.of(), List.of()),
                 Set.of(),
                 Set.of(),
                 Set.of(HOBBIT_ID, ES_ID, HUNGER_GAMES_ID, HARRY_POTTER_ID, WENN_SIE_WUESSTE_ID, FRIEDHOF_DER_KUSCHELTIERE_ID,
@@ -287,11 +297,15 @@ class EmpfehlungsalgorithmusTest {
     void passendesBekanntesBuchSchlaegtUnpassendesNeues() {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(harryPotter, es, friedhofDerKuscheltiere, shining, carrie, revival),
-                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1, Feedback.NICHT_BEWERTET),
-                        new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2, Feedback.DISLIKE),
-                        new VerlaufEintrag(SHINING_ID, 3, Feedback.DISLIKE),
-                        new VerlaufEintrag(CARRIE_ID, 4, Feedback.DISLIKE),
-                        new VerlaufEintrag(REVIVAL_ID, 5, Feedback.DISLIKE))),
+                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1),
+                        new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2),
+                        new VerlaufEintrag(SHINING_ID, 3),
+                        new VerlaufEintrag(CARRIE_ID, 4),
+                        new VerlaufEintrag(REVIVAL_ID, 5)),
+                        List.of(new FeedbackEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, Feedback.DISLIKE, 2),
+                                new FeedbackEintrag(SHINING_ID, Feedback.DISLIKE, 3),
+                                new FeedbackEintrag(CARRIE_ID, Feedback.DISLIKE, 4),
+                                new FeedbackEintrag(REVIVAL_ID, Feedback.DISLIKE, 5))),
                 Set.of(FANTASY),
                 Set.of(),
                 Set.of(),
@@ -309,12 +323,16 @@ class EmpfehlungsalgorithmusTest {
         parameter.put(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE, 2.0);
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(harryPotter, es, friedhofDerKuscheltiere, shining, carrie, revival, wennSieWuesste, cujo, christine),
-                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1, Feedback.NICHT_BEWERTET),
-                        new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2, Feedback.DISLIKE),
-                        new VerlaufEintrag(SHINING_ID, 3, Feedback.DISLIKE),
-                        new VerlaufEintrag(CARRIE_ID, 4, Feedback.DISLIKE),
-                        new VerlaufEintrag(REVIVAL_ID, 5, Feedback.DISLIKE),
-                        new VerlaufEintrag(WENN_SIE_WUESSTE_ID, 6, Feedback.NICHT_BEWERTET))),
+                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_ID, 1),
+                        new VerlaufEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, 2),
+                        new VerlaufEintrag(SHINING_ID, 3),
+                        new VerlaufEintrag(CARRIE_ID, 4),
+                        new VerlaufEintrag(REVIVAL_ID, 5),
+                        new VerlaufEintrag(WENN_SIE_WUESSTE_ID, 6)),
+                        List.of(new FeedbackEintrag(FRIEDHOF_DER_KUSCHELTIERE_ID, Feedback.DISLIKE, 2),
+                                new FeedbackEintrag(SHINING_ID, Feedback.DISLIKE, 3),
+                                new FeedbackEintrag(CARRIE_ID, Feedback.DISLIKE, 4),
+                                new FeedbackEintrag(REVIVAL_ID, Feedback.DISLIKE, 5))),
                 Set.of(),
                 Set.of(),
                 Set.of(),
@@ -334,8 +352,9 @@ class EmpfehlungsalgorithmusTest {
                         revival, cujo, christine,   // 9 neue, nicht gesperrte Bücher
                         es, harryPotter),           // 2 gesperrte Bücher
                 new Verlauf(List.of(
-                        new VerlaufEintrag(ES_ID, 12, Feedback.NICHT_BEWERTET),             // Älter gesperrt
-                        new VerlaufEintrag(HARRY_POTTER_ID, 18, Feedback.NICHT_BEWERTET))), // Jünger gesperrt
+                        new VerlaufEintrag(ES_ID, 12),            // Älter gesperrt
+                        new VerlaufEintrag(HARRY_POTTER_ID, 18)), // Jünger gesperrt
+                        List.of()),
                 Set.of(FANTASY),
                 Set.of(),
                 Set.of(),
@@ -353,7 +372,7 @@ class EmpfehlungsalgorithmusTest {
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(es, shining, carrie, revival, cujo, christine, friedhofDerKuscheltiere,   // 7 Bücher von Stephen King
                         hobbit, hungerGames, wennSieWuesste, harryPotter),
-                new Verlauf(List.of()),
+                new Verlauf(List.of(), List.of()),
                 Set.of(HORROR),    // Bücher von Stephen King sollten am besten passen
                 Set.of(),
                 Set.of(),
@@ -372,7 +391,7 @@ class EmpfehlungsalgorithmusTest {
         parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_GENRE, 1.0);
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(es, shining, carrie, wennSieWuesste),
-                new Verlauf(List.of()),
+                new Verlauf(List.of(), List.of()),
                 Set.of(HORROR),
                 Set.of(),
                 Set.of(),
@@ -390,7 +409,7 @@ class EmpfehlungsalgorithmusTest {
         parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR, 1.0);
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(harryPotter, hobbit, hungerGames, es, shining, wennSieWuesste),
-                new Verlauf(List.of()),
+                new Verlauf(List.of(), List.of()),
                 Set.of(FANTASY),
                 Set.of(),
                 Set.of(),
