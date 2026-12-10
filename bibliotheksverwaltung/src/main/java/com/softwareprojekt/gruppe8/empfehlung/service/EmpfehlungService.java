@@ -166,7 +166,7 @@ public class EmpfehlungService {
     @Transactional
     public List<EmpfehlungDto> ladeLetzteEmpfehlungen(User benutzer) {
         Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
-        Map<Long, Empfehlungsfeedback> feedbackNachBuchId = ladeFeedbackNachBuchId(benutzer);
+        Map<Long, Feedback> feedbackNachBuchId = ladeFeedbackNachBuchId(benutzer);
         List<Empfehlung> letzteEmpfehlungen = empfehlungRepository.findTop10ByBenutzerOrderByPositionDesc(benutzer).reversed();
         return letzteEmpfehlungen.stream()
                 .filter(empfehlung -> !ausgeschlosseneBuchIds.contains(empfehlung.getBuch().getId()))
