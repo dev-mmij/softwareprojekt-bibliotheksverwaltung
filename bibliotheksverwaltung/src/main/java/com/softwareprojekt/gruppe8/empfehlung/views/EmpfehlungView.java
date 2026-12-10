@@ -414,6 +414,8 @@ public class EmpfehlungView extends VerticalLayout {
         kartenbereich.removeAll();
         kartenZuBuch.clear();
         zeigeEmpfehlungen();
+        // Zurückscrollen zur ersten Position in der neuen Runde nach dem Zurücksetzen des Verlaufs
+        kartenbereich.getElement().executeJs("this.scrollTo({top: 0, behavior: 'instant'})");
     }
 
     /**
