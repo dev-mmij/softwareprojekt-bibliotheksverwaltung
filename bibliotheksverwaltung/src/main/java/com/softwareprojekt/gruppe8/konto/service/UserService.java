@@ -1,7 +1,13 @@
 package com.softwareprojekt.gruppe8.konto.service;
 
+import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
+import com.softwareprojekt.gruppe8.katalog.repository.AutorFollowRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
+import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
+import com.softwareprojekt.gruppe8.konto.repository.PasswortResetCodeRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
+import com.softwareprojekt.gruppe8.marktplatz.repository.AngebotRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -15,18 +21,38 @@ import java.util.Optional;
 public class UserService {
 
     private final UserRepository repository;
+    private final PasswortResetService passwortResetService;
+    private final EmpfehlungRepository empfehlungRepository;
+    private final AutorFollowRepository autorFollowRepository;
+    private final PasswortResetCodeRepository passwortResetCodeRepository;
+    private final FreundschaftRepository freundschaftRepository;
+    private final FreundschaftsanfrageRepository freundschaftsanfrageRepository;
+    private final AngebotRepository angebotRepository;
 
-    public UserService(UserRepository repository) {
+    public UserService(
+            UserRepository repository,
+            PasswortResetService passwortResetService,
+            EmpfehlungRepository empfehlungRepository,
+            AutorFollowRepository autorFollowRepository,
+            PasswortResetCodeRepository passwortResetCodeRepository,
+            FreundschaftRepository freundschaftRepository,
+            FreundschaftsanfrageRepository freundschaftsanfrageRepository,
+            AngebotRepository angebotRepository
+    ) {
         this.repository = repository;
+        this.passwortResetService = passwortResetService;
+        this.empfehlungRepository = empfehlungRepository;
+        this.autorFollowRepository = autorFollowRepository;
+        this.passwortResetCodeRepository = passwortResetCodeRepository;
+        this.freundschaftRepository = freundschaftRepository;
+        this.freundschaftsanfrageRepository = freundschaftsanfrageRepository;
+        this.angebotRepository = angebotRepository;
     }
 
     public Optional<User> get(Long id) {
         return repository.findById(id);
     }
 
-    /**
-     * Sucht einen Nutzer anhand seiner E-Mail-Adresse.
-     */
     @Transactional(readOnly = true)
     public Optional<User> findeMitProfilNachEmail(String email) {
         if (email == null || email.isBlank()) {
@@ -50,6 +76,11 @@ public class UserService {
         return repository.save(entity);
     }
 
+    /**
+     * Einstiegspunkt für die Löschung. Die Transaktion umfasst das Entfernen
+     * der abhängigen Datensätze und anschließend des Nutzers.
+     */
+    @Transactional
     public void delete(Long id) {
         loeschen(id);
     }
@@ -58,24 +89,24 @@ public class UserService {
         return repository.findAll(pageable);
     }
 
-    public Page<User> list(Pageable pageable, Specification<User> filter) {
+    public Page<User> list(
+            Pageable pageable,
+            Specification<User> filter
+    ) {
         return repository.findAll(filter, pageable);
     }
 
-    /**
-     * Löst den Passwort-Reset für einen Nutzer aus.
-     *
-     * Der eigentliche Reset-Ablauf ist noch nicht implementiert.
-     */
-    @Transactional(readOnly = true)
+    @Transactional
     public void passwortZuruecksetzen(Long userId) {
-        if (userId == null || !repository.existsById(userId)) {
+        if (userId == null) {
             throw new IllegalArgumentException("Nutzer nicht gefunden");
         }
 
-        throw new UnsupportedOperationException(
-                "Der Passwort-Reset-Ablauf ist noch nicht implementiert."
-        );
+        User user = repository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Nutzer nicht gefunden"));
+
+        passwortResetService.codeAnfordern(user.getEmail());
     }
 
     public int count() {
@@ -108,10 +139,22 @@ public class UserService {
 
     @Transactional
     public void loeschen(Long userId) {
-        if (userId == null || !repository.existsById(userId)) {
+        if (userId == null) {
             throw new IllegalArgumentException("Nutzer nicht gefunden");
         }
 
-        repository.deleteById(userId);
+        User user = repository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Nutzer nicht gefunden"));
+
+        empfehlungRepository.deleteAllByBenutzer(user);
+        autorFollowRepository.deleteAllByUser_Id(userId);
+        passwortResetCodeRepository.loescheAlleVon(user);
+        freundschaftRepository.loescheAlleVonNutzer(userId);
+        freundschaftsanfrageRepository.loescheAlleVonNutzer(userId);
+        angebotRepository.loescheAlleVonVerkaeufer(userId);
+
+        // Das Profil wird durch CascadeType.ALL und orphanRemoval mitgelöscht.
+        repository.delete(user);
     }
 }

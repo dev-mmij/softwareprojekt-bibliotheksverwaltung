@@ -4,10 +4,12 @@ import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.KontoeinstellungenService;
 import com.softwareprojekt.gruppe8.konto.service.PasswortResetService;
+import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
@@ -44,6 +46,7 @@ public class KontoeinstellungenView extends VerticalLayout {
     private final AuthenticatedUser authenticatedUser;
     private final KontoeinstellungenService einstellungenService;
     private final PasswortResetService resetService;
+    private final UserService userService;
 
     private final EmailField neueEmailField =
             new EmailField("Neue E-Mail-Adresse");
@@ -67,15 +70,19 @@ public class KontoeinstellungenView extends VerticalLayout {
             new Button("Code bestätigen");
     private final Button passwortSpeichernButton =
             new Button("Passwort ändern");
+    private final Button kontoLoeschenButton =
+            new Button("Konto löschen");
 
     public KontoeinstellungenView(
             AuthenticatedUser authenticatedUser,
             KontoeinstellungenService einstellungenService,
-            PasswortResetService resetService
+            PasswortResetService resetService,
+            UserService userService
     ) {
         this.authenticatedUser = authenticatedUser;
         this.einstellungenService = einstellungenService;
         this.resetService = resetService;
+        this.userService = userService;
 
         setWidthFull();
         setPadding(false);
@@ -92,10 +99,7 @@ public class KontoeinstellungenView extends VerticalLayout {
 
         configureFields();
 
-        add(
-                createHeader(),
-                createInhalt()
-        );
+        add(createHeader(), createInhalt());
     }
 
     /**
@@ -179,6 +183,12 @@ public class KontoeinstellungenView extends VerticalLayout {
         stylePrimaryButton(passwortSpeichernButton);
         passwortSpeichernButton.addClickListener(event -> changePassword());
 
+        kontoLoeschenButton.setWidthFull();
+        kontoLoeschenButton.addThemeVariants(ButtonVariant.LUMO_ERROR);
+        kontoLoeschenButton.addClickListener(
+                event -> bestaetigeKontoLoeschen()
+        );
+
         styleReadonlyValue();
     }
 
@@ -217,7 +227,8 @@ public class KontoeinstellungenView extends VerticalLayout {
                 createCurrentEmailBlock(),
                 createDivider("Neue E-Mail-Adresse"),
                 neueEmailField,
-                emailSpeichernButton
+                emailSpeichernButton,
+                kontoLoeschenButton
         );
         styleCard(card);
         return card;
@@ -426,6 +437,52 @@ public class KontoeinstellungenView extends VerticalLayout {
         }
     }
 
+    private void bestaetigeKontoLoeschen() {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Konto dauerhaft löschen?");
+
+        dialog.add(new Paragraph(
+                "Dein Konto und zugehörige Daten werden gelöscht. "
+                        + "Diese Aktion kann nicht rückgängig gemacht werden."
+        ));
+
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
+
+        Button bestaetigen = new Button(
+                "Konto endgültig löschen",
+                event -> {
+                    Optional<User> aktuellerNutzer = authenticatedUser.get();
+
+                    if (aktuellerNutzer.isEmpty()) {
+                        dialog.close();
+                        Notification.show(
+                                "Dein Benutzerkonto wurde nicht gefunden."
+                        );
+                        return;
+                    }
+
+                    try {
+                        userService.delete(aktuellerNutzer.get().getId());
+                        dialog.close();
+                        authenticatedUser.logout();
+                        getUI().ifPresent(ui -> ui.navigate("login"));
+                    } catch (RuntimeException exception) {
+                        exception.printStackTrace(); // vorübergehend zur Fehlersuche
+                        Notification.show(
+                                "Das Konto konnte nicht gelöscht werden."
+                        );
+                    }
+                }
+        );
+
+        bestaetigen.addThemeVariants(ButtonVariant.LUMO_ERROR);
+        dialog.getFooter().add(abbrechen, bestaetigen);
+        dialog.open();
+    }
+
     private H2 createSectionTitle(String text) {
         H2 title = new H2(text);
         title.getStyle()
@@ -466,10 +523,12 @@ public class KontoeinstellungenView extends VerticalLayout {
     }
 
     private void styleReadonlyValue() {
+        String currentEmail = getCurrentEmail();
+
         aktuelleEmailAnzeige.setText(
-                getCurrentEmail().isBlank()
+                currentEmail.isBlank()
                         ? "Keine E-Mail hinterlegt"
-                        : getCurrentEmail()
+                        : currentEmail
         );
         aktuelleEmailAnzeige.getStyle()
                 .set("box-sizing", "border-box")
