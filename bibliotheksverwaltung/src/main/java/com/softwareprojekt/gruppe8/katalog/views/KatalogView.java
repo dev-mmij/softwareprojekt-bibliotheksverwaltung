@@ -9,9 +9,8 @@ import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
 import com.softwareprojekt.gruppe8.bewertung.dto.RatingSummaryDto;
 import com.softwareprojekt.gruppe8.katalog.util.KatalogFilterHelper;
-import com.softwareprojekt.gruppe8.katalog.views.components.BuchCard;
-import com.softwareprojekt.gruppe8.katalog.views.components.KatalogFilterSidebar;
-
+import com.softwareprojekt.gruppe8.katalog.views.components.katalog.BuchCard;
+import com.softwareprojekt.gruppe8.katalog.views.components.katalog.KatalogFilterSidebar;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;

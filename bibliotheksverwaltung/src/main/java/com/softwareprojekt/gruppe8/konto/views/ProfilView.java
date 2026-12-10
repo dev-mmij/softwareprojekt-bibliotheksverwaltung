@@ -5,7 +5,7 @@ import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.softwareprojekt.gruppe8.katalog.service.AutorVerifizierungService;
-import com.softwareprojekt.gruppe8.katalog.views.components.AutorAntragCard;
+import com.softwareprojekt.gruppe8.katalog.views.components.autor.AutorAntragCard;
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;

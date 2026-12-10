@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog.views.components;
+package com.softwareprojekt.gruppe8.katalog.views.components.autor;
 
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.vaadin.flow.component.Component;

@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog.views.components;
+package com.softwareprojekt.gruppe8.katalog.views.components.buchdetails;
 
 import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
 import com.vaadin.flow.component.button.Button;

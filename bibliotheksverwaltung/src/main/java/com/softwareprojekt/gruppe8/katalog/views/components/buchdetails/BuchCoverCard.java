@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog.views.components;
+package com.softwareprojekt.gruppe8.katalog.views.components.buchdetails;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
