@@ -5,15 +5,18 @@ import com.softwareprojekt.gruppe8.bewertung.dto.CommentDto;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository.CommentDisplayRow;
 import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Verwaltet die Kommentare zu Büchern: Angemeldete Nutzer können Kommentare erstellen,
@@ -28,15 +31,18 @@ public class CommentService {
     private final CommentLikeRepository commentLikeRepository;
     private final AuthenticatedUser authenticatedUser;
     private final BuchRepository buchRepository;
+    private final UserRepository userRepository;
 
     public CommentService(CommentRepository commentRepository,
                           CommentLikeRepository commentLikeRepository,
                           AuthenticatedUser authenticatedUser,
-                          BuchRepository buchRepository) {
+                          BuchRepository buchRepository,
+                          UserRepository userRepository) {
         this.commentRepository = commentRepository;
         this.commentLikeRepository = commentLikeRepository;
         this.authenticatedUser = authenticatedUser;
         this.buchRepository = buchRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
@@ -73,12 +79,15 @@ public class CommentService {
 
         Long currentUserId = authenticatedUser.get().map(User::getId).orElse(null);
 
-        return commentRepository.findVisibleForDisplay(
-                buchId, currentUserId, PageRequest.of(page, pageSize)
-        ).map(row -> new CommentDto(
+        Page<CommentDisplayRow> seite = commentRepository.findVisibleForDisplay(
+                buchId, currentUserId, PageRequest.of(page, pageSize));
+        Map<Long, String> namen = Anzeigename.fuerIds(userRepository,
+                seite.getContent().stream().map(CommentDisplayRow::getAuthorId).toList());
+
+        return seite.map(row -> new CommentDto(
                 row.getCommentId(),
                 row.getText(),
-                row.getAuthorName(),
+                namen.getOrDefault(row.getAuthorId(), Anzeigename.UNBEKANNT),
                 row.getCreatedAt(),
                 row.getLikeCount(),
                 row.getLikedByCurrentUser(),

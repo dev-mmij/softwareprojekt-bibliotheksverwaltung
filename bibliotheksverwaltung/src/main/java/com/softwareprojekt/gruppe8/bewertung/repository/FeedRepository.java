@@ -23,7 +23,7 @@ public interface FeedRepository extends Repository<Rating, Long> {
      * der Rest ist null:
      *   RATING        -> stars
      *   COMMENT       -> commentId, commentText
-     *   COMMENT_LIKE  -> commentId, commentText, commentAuthorName
+     *   COMMENT_LIKE  -> commentId, commentText, commentAuthorId
      *   ANNOUNCEMENT  -> announcementTitle, announcementText
      * activityId ist nur zusammen mit activityType eindeutig, weil jede Tabelle ihre
      * eigenen IDs hat.
@@ -36,7 +36,7 @@ public interface FeedRepository extends Repository<Rating, Long> {
         Long getBuchId();
         Integer getStars();
         String getCommentText();
-        String getCommentAuthorName();
+        Long getCommentAuthorId();
         Instant getCreatedAt();
         String getAnnouncementTitle();
         String getAnnouncementText();
@@ -49,7 +49,7 @@ public interface FeedRepository extends Repository<Rating, Long> {
      * gemeinsame Liste herauskommt, die nach Zeit sortiert ist:
      *   1. Bewertungen der Freunde
      *   2. Kommentare der Freunde
-     *   3. Likes der Freunde auf Kommentare, mit dem Namen des Kommentarautors
+     *   3. Likes der Freunde auf Kommentare, mit der ID des Kommentarautors
      *   4. Ankündigungen
      *
      * Wichtig bei UNION ALL: Alle vier SELECTs brauchen gleich viele Spalten in
@@ -58,7 +58,8 @@ public interface FeedRepository extends Repository<Rating, Long> {
      * NULL. Der CAST ist nötig, damit die Datenbank den Typ der Spalte kennt.
      *
      * Die countQuery zählt dieselben vier Quellen einzeln und addiert sie, damit Spring
-     * "Seite x von y" berechnen kann.
+     * "Seite x von y" berechnen kann. Wenn oben eine Bedingung geändert wird, muss sie
+     * dort auch geändert werden.
      */
     @Query(
             value = """
@@ -69,7 +70,7 @@ public interface FeedRepository extends Repository<Rating, Long> {
                            a.stars AS "stars",
                            a.comment_id AS "commentId",
                            a.comment_text AS "commentText",
-                           a.comment_author_name AS "commentAuthorName",
+                           a.comment_author_id AS "commentAuthorId",
                            a.created_at AS "createdAt",
                            a.announcement_title AS "announcementTitle",
                            a.announcement_text AS "announcementText"
@@ -78,7 +79,7 @@ public interface FeedRepository extends Repository<Rating, Long> {
                                r.benutzer_id AS actor_id, r.buch_id, r.sterne AS stars,
                                CAST(NULL AS BIGINT) AS comment_id,
                                CAST(NULL AS TEXT) AS comment_text,
-                               CAST(NULL AS TEXT) AS comment_author_name,
+                               CAST(NULL AS BIGINT) AS comment_author_id,
                                r.erstellt_am AS created_at,
                                CAST(NULL AS TEXT) AS announcement_title,
                                CAST(NULL AS TEXT) AS announcement_text
@@ -89,7 +90,7 @@ public interface FeedRepository extends Repository<Rating, Long> {
 
                         SELECT c.id, 'COMMENT', c.benutzer_id, c.buch_id,
                                CAST(NULL AS INTEGER), c.id, c.text,
-                               CAST(NULL AS TEXT), c.erstellt_am,
+                               CAST(NULL AS BIGINT), c.erstellt_am,
                                CAST(NULL AS TEXT), CAST(NULL AS TEXT)
                         FROM buchkommentar c
                         WHERE c.benutzer_id IN (:friendIds)
@@ -98,18 +99,17 @@ public interface FeedRepository extends Repository<Rating, Long> {
 
                         SELECT l.id, 'COMMENT_LIKE', l.benutzer_id, c.buch_id,
                                CAST(NULL AS INTEGER), c.id, c.text,
-                               u.username, l.erstellt_am,
+                               c.benutzer_id, l.erstellt_am,
                                CAST(NULL AS TEXT), CAST(NULL AS TEXT)
                         FROM kommentar_gefaellt_mir l
                         JOIN buchkommentar c ON c.id = l.kommentar_id
-                        JOIN application_user u ON u.id = c.benutzer_id
                         WHERE l.benutzer_id IN (:friendIds)
 
                         UNION ALL
 
                         SELECT n.id, 'ANNOUNCEMENT', n.erstellt_von_id,
                                CAST(NULL AS BIGINT), CAST(NULL AS INTEGER), CAST(NULL AS BIGINT),
-                               CAST(NULL AS TEXT), CAST(NULL AS TEXT), n.erstellt_am,
+                               CAST(NULL AS TEXT), CAST(NULL AS BIGINT), n.erstellt_am,
                                n.titel, n.inhalt
                         FROM ankuendigung n
                     ) a
@@ -125,7 +125,6 @@ public interface FeedRepository extends Repository<Rating, Long> {
                         +
                         (SELECT COUNT(*) FROM kommentar_gefaellt_mir l
                          JOIN buchkommentar c ON c.id = l.kommentar_id
-                         JOIN application_user u ON u.id = c.benutzer_id
                          WHERE l.benutzer_id IN (:friendIds))
                         +
                         (SELECT COUNT(*) FROM ankuendigung)
