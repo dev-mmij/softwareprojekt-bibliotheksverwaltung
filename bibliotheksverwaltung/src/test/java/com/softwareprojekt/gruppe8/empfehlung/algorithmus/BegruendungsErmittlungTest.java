@@ -4,9 +4,13 @@ import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinit
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import org.junit.jupiter.api.Test;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Testet, welche Begründung die {@link BegruendungsErmittlung} für einen Kandidaten liefert.
@@ -250,5 +254,29 @@ class BegruendungsErmittlungTest {
                 Set.of());
 
         assertEquals(Begruendungsart.ALLGEMEIN, begruendung.art());
+    }
+
+    @Test
+    void fastVergessenerAutorVerdraengtLieblingsgenreNicht() {
+        // Like liegt 300 Karten zurück, also bei den Standardwerten drei Halbwertszeiten
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(harryPotter2, harryPotter),
+                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_2_ID, 1, Feedback.LIKE))),
+                Set.of(FANTASY),
+                Set.of(),
+                Set.of(),
+                301);
+
+        Map<EmpfehlungsparameterDefinition, Double> parameter = standardparameter();
+        Interessenprofil profil = new Interessenprofil(input, parameter);
+
+        BegruendungsErmittlung ermittlung = new BegruendungsErmittlung(profil, input,
+                parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR));
+
+        Begruendung begruendung = ermittlung.bestimme(new Kandidat(harryPotter, Kandidatenklasse.NEU, 0.0), false);
+
+        // Autorenwert von J.K. Rowling sollte bei circa 0.02 liegen, also unter dem nötigen Schwellenwert
+        assertEquals(Begruendungsart.LIEBLINGSGENRE, begruendung.art());
+        assertEquals("Fantasy", begruendung.bezug());
     }
 }

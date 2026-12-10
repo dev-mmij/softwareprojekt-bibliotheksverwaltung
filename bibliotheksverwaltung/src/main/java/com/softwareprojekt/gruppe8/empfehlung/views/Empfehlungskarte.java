@@ -1,10 +1,14 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.*;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -72,11 +76,12 @@ public class Empfehlungskarte extends Div {
         speichernButton.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY);
         speichernButton.addClassName("speichern-button");
         speichernButton.setTooltipText("Zu meiner Bibliothek hinzufügen");
+        speichernButton.setAriaLabel("Zu meiner Bibliothek hinzufügen"); // Barrierefreiheit
         speichernButton.addClickListener(e -> speichernKlick());
         Div titelZeile = new Div(buchTitel, speichernButton);
         titelZeile.addClassName("titel-zeile");
 
-        // Autoren udn Genres
+        // Autoren und Genres
         HorizontalLayout autorLeiste = new HorizontalLayout();
         for (String autor : empfehlungsdaten.autoren()) {
             Span autorSpan = new Span(autor);
@@ -123,8 +128,8 @@ public class Empfehlungskarte extends Div {
     }
 
     /**
-     * Setzt das angezeigte Feedback. Wird verwendet, wenn dasselbe Buch
-     * auf einer anderen Karte bewertet wurde.
+     * Setzt das angezeigte Feedback. Wird von der View aufgerufen, nachdem die Bewertung
+     * gespeichert wurde, und für alle Karten desselben Buches übernommen.
      *
      * @param feedback neues Feedback
      */
@@ -134,8 +139,8 @@ public class Empfehlungskarte extends Div {
     }
 
     /**
-     * Setzt den angezeigten Speicherstatus. Wird verwendet, wenn dasselbe
-     * Buch auf einer anderen Karte gespeichert oder entfernt wurde.
+     * Setzt den angezeigten Speicherstatus. Wird von der View aufgerufen, nachdem das Buch
+     * gespeichert oder entfernt wurde, und für alle Karten desselben Buches übernommen.
      *
      * @param istGespeichert {@code true}, wenn das Buch in der Bibliothek gespeichert ist
      */
@@ -145,24 +150,34 @@ public class Empfehlungskarte extends Div {
     }
 
     /**
-     * Verarbeitet einen Klick auf einen der beiden Bewertungsbuttons.
-     * Ein erneuter Klick auf denselben Daumen nimmt die
-     * Bewertung zurück.
+     * Verarbeitet einen Klick auf einen der beiden Bewertungsbuttons und meldet das neue Feedback an die View.
+     * Ein erneuter Klick auf denselben Daumen nimmt die Bewertung zurück. Die Anzeige ändert sich erst,
+     * wenn die View das Speichern über {@link #setzeFeedback(Feedback)} bestätigt.
      *
      * @param geklickt Feedback des geklickten Buttons
      */
     private void feedbackKlick(Feedback geklickt) {
-        aktuellesFeedback = naechstesFeedback(aktuellesFeedback, geklickt);
-        aktualisiereFeedbackButtons();
-        beiFeedback.accept(aktuellesFeedback);
+        beiFeedback.accept(naechstesFeedback(aktuellesFeedback, geklickt));
+    }
+
+    /**
+     * Verarbeitet einen Klick auf den Speichern-Button und meldet den gewünschten Speicherstatus an die View.
+     * Die Anzeige ändert sich erst, wenn die View das Speichern über {@link #setzeGespeichert(boolean)} bestätigt.
+     */
+    private void speichernKlick() {
+        beiSpeichern.accept(!istGespeichert);
     }
 
     /**
      * Markiert den Daumen, der dem aktuellen Feedback entspricht.
      */
     private void aktualisiereFeedbackButtons() {
-        daumenHoch.setClassName("ausgewaehlt", aktuellesFeedback == Feedback.LIKE);
-        daumenRunter.setClassName("ausgewaehlt", aktuellesFeedback == Feedback.DISLIKE);
+        boolean like = aktuellesFeedback == Feedback.LIKE;
+        boolean dislike = aktuellesFeedback == Feedback.DISLIKE;
+        daumenHoch.setClassName("ausgewaehlt", like);
+        daumenRunter.setClassName("ausgewaehlt", dislike);
+        daumenHoch.getElement().setAttribute("aria-pressed", String.valueOf(like)); // Barrierefreiheit
+        daumenRunter.getElement().setAttribute("aria-pressed", String.valueOf(dislike)); // Barrierefreiheit
     }
 
     /**
@@ -170,18 +185,10 @@ public class Empfehlungskarte extends Div {
      */
     private void aktualisiereSpeichernButton() {
         speichernButton.setIcon(istGespeichert ? new Icon(VaadinIcon.BOOKMARK) : new Icon(VaadinIcon.BOOKMARK_O));
-        String tooltipText = istGespeichert ? "In Bibliothek gespeichert" : "Zu meiner Bibliothek hinzufügen";
-        speichernButton.setTooltipText(tooltipText);
-    }
-
-    /**
-     * Verarbeitet einen Klick auf den Speichern-Button. Dafür wird der Speicherstatus gewechselt und
-     * der Button aktualisiert. Anschließend wird der neue Status an die umliegende View gemeldet.
-     */
-    private void speichernKlick() {
-        istGespeichert = !istGespeichert;
-        aktualisiereSpeichernButton();
-        beiSpeichern.accept(istGespeichert);
+        String beschriftung = istGespeichert ? "In Bibliothek gespeichert" : "Zu meiner Bibliothek hinzufügen";
+        speichernButton.setTooltipText(beschriftung);
+        speichernButton.setAriaLabel(beschriftung); // Barrierefreiheit
+        speichernButton.getElement().setAttribute("aria-pressed", String.valueOf(istGespeichert)); // Barrierefreiheit
     }
 
     /**

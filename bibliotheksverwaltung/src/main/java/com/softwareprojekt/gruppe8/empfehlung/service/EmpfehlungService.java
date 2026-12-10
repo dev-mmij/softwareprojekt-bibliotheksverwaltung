@@ -2,7 +2,12 @@ package com.softwareprojekt.gruppe8.empfehlung.service;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
-import com.softwareprojekt.gruppe8.empfehlung.algorithmus.*;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.AlgorithmusInput;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.BuchInfo;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Empfehlungsalgorithmus;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Verlauf;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.VerlaufEintrag;
+import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Vorschlag;
 import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Empfehlung;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
@@ -10,13 +15,22 @@ import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
+import com.softwareprojekt.gruppe8.katalog.service.AutorFollowService;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Random;
+import java.util.Set;
 
 /**
  * Verbindet den Empfehlungsalgorithmus mit Datenbank und Oberfläche. Der Service lädt die benötigten Daten,
@@ -30,11 +44,17 @@ import java.util.*;
 @Service
 public class EmpfehlungService {
 
+    /**
+     * Protokolliert Ereignisse bei der Erzeugung von Empfehlungen
+     */
+    private static final Logger LOG = LoggerFactory.getLogger(EmpfehlungService.class);
+
     private final BuchService buchService;
     private final EmpfehlungRepository empfehlungRepository;
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final LieblingsgenreService lieblingsgenreService;
     private final BibliothekService bibliothekService;
+    private final AutorFollowService autorFollowService;
     private final BegruendungsFormulierer begruendungsFormulierer;
     private final Empfehlungsalgorithmus algorithmus;
 
@@ -46,15 +66,18 @@ public class EmpfehlungService {
      * @param empfehlungsparameterService liefert die aktuellen Parameterwerte
      * @param lieblingsgenreService       liefert die Lieblingsgenres eines Benutzers
      * @param bibliothekService           liefert und ändert die Bücher in Bibliothek und Wunschliste
+     * @param autorFollowService          liefert die Autoren, denen ein Benutzer folgt
      * @param begruendungsFormulierer     erzeugt die Begründungstexte der Empfehlungen
      */
     public EmpfehlungService(BuchService buchService, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService,
-                             LieblingsgenreService lieblingsgenreService, BibliothekService bibliothekService, BegruendungsFormulierer begruendungsFormulierer) {
+                             LieblingsgenreService lieblingsgenreService, BibliothekService bibliothekService,
+                             AutorFollowService autorFollowService, BegruendungsFormulierer begruendungsFormulierer) {
         this.buchService = buchService;
         this.empfehlungRepository = empfehlungRepository;
         this.empfehlungsparameterService = empfehlungsparameterService;
         this.lieblingsgenreService = lieblingsgenreService;
         this.bibliothekService = bibliothekService;
+        this.autorFollowService = autorFollowService;
         this.begruendungsFormulierer = begruendungsFormulierer;
         algorithmus = new Empfehlungsalgorithmus(new Random());
     }
@@ -70,6 +93,7 @@ public class EmpfehlungService {
         Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurückübersetzen in Bücher
         Verlauf verlauf = ladeVerlauf(benutzer);
         Set<Long> lieblingsgenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer);
+        Set<Long> gefolgteAutoren = autorFollowService.ladeGefolgteAutorIds(benutzer.getId());
         Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
         int naechstePosition = ermittleNaechstePosition(benutzer);
 
@@ -77,12 +101,15 @@ public class EmpfehlungService {
                 buecherNachId.values().stream().map(this::zuBuchInfo).toList(),
                 verlauf,
                 lieblingsgenres,
-                Set.of(),
+                gefolgteAutoren,
                 ausgeschlosseneBuchIds,
                 naechstePosition);
 
         List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, empfehlungsparameterService.getAktuelleWerte());
         List<Empfehlung> empfehlungen = speichereVorschlaege(benutzer, verlauf, buecherNachId, empfehlungsvorschlaege);
+        if (empfehlungen.isEmpty()) {
+            LOG.info("Es sind keine neuen Empfehlungen für Benutzer {} verfügbar.", benutzer.getId());
+        }
         return empfehlungen.stream().map(this::zuEmpfehlungDto).toList();
     }
 
@@ -112,8 +139,8 @@ public class EmpfehlungService {
     }
 
     /**
-     * Lädt die letzte Empfehlungsrunde eines Benutzers.
-     * Bücher, die inzwischen in Bibliothek oder Wunschliste stehen, werden ausgelassen.
+     * Lädt die zehn zuletzt erzeugten Empfehlungen eines Benutzers. Das ist die zuletzt angezeigte
+     * Empfehlungsrunde, sofern sie vollständig ist. War sie kleiner, erscheinen auch Karten der vorherigen Runde.
      *
      * @param benutzer Benutzer, dessen Empfehlungen geladen werden
      * @return Empfehlungen in aufsteigender Reihenfolge ihrer Position (leer, wenn es noch keine gibt)
@@ -148,7 +175,7 @@ public class EmpfehlungService {
      */
     @Transactional
     public void speichereInBibliothek(User benutzer, Long buchId) {
-        if (!bibliothekService.ladeBuchIds(benutzer).contains(buchId)) {
+        if (!bibliothekService.ladeBuchIdsInBibliothek(benutzer).contains(buchId)) {
             Buch buch = buchService.findById(buchId).orElseThrow();
             bibliothekService.buchHinzufuegen(benutzer, buch, Lesestatus.MOECHTE_ICH_LESEN);
         }

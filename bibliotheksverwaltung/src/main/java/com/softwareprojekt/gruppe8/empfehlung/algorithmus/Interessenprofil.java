@@ -3,7 +3,11 @@ package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 import com.softwareprojekt.gruppe8.empfehlung.entity.EmpfehlungsparameterDefinition;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
-import java.util.*;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Beschreibt anhand von Gewichten für Genres und Autoren, wie stark ein Benutzer diese bevorzugt.
@@ -14,7 +18,8 @@ import java.util.*;
  *     <li>Like: + {@code DAUMEN_HOCH_GENRE} für jedes Genre und + {@code DAUMEN_HOCH_AUTOR} für jeden Autor des Buches</li>
  *     <li>Dislike: − {@code DAUMEN_RUNTER_GENRE} für jedes Genre und − {@code DAUMEN_RUNTER_AUTOR} für jeden Autor des Buches</li>
  *     <li>Gefolgte Autoren: + {@code BONUS_GEFOLGTER_AUTOR}</li>
- *     <li>Ältere Bewertungen verlieren an Gewicht: Nach {@code HALBWERTSZEIT_BEWERTUNG} Karten zählen sie nur noch halb so stark.</li>
+ *     <li>Ältere Bewertungen verlieren an Gewicht: Nach {@code HALBWERTSZEIT_BEWERTUNG} Karten seit der letzten Anzeige
+ *     des Buches zählen sie nur noch halb so stark.</li>
  *     <li>Übersprungene Bücher haben keinen Einfluss.</li>
  * </ul>
  * Jedes Gewicht wird am Ende auf den Bereich zwischen {@code GEWICHT_MIN} und {@code GEWICHT_MAX} begrenzt.

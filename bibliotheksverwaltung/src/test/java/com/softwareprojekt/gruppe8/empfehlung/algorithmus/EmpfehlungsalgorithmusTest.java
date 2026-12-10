@@ -5,9 +5,16 @@ import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Testet den Empfehlungsalgorithmus durch Unit-Tests mit fest definierten Testdaten, damit die Ergebnisse
@@ -375,5 +382,25 @@ class EmpfehlungsalgorithmusTest {
 
         // Ohne Grenze stünden alle Horror-Bücher vorne
         assertEquals(WENN_SIE_WUESSTE_ID, vorschlaege.get(1).buchId());
+    }
+
+    @Test
+    void entdeckungsplaetzeBevorzugenVerschiedeneAutoren() {
+        parameter.put(EmpfehlungsparameterDefinition.ENTDECKUNGSPLAETZE, 5.0);
+        parameter.put(EmpfehlungsparameterDefinition.MAX_BUECHER_PRO_AUTOR, 1.0);
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(harryPotter, hobbit, hungerGames, es, shining, wennSieWuesste),
+                new Verlauf(List.of()),
+                Set.of(FANTASY),
+                Set.of(),
+                Set.of(),
+                1);
+
+        List<Long> entdeckungsIds = algorithmus.generiereNaechsteEmpfehlungsrunde(input, parameter)
+                .stream().filter(Vorschlag::istExploration).map(Vorschlag::buchId).toList();
+
+        // Nach ES wird statt Shining zuerst McFadden entdeckt, da King die Grenze bereits erreicht hat.
+        // Shining kommt trotzdem auf den letzten Entdeckungsplatz, weil kein anderer unbekannter Kandidat übrig ist
+        assertEquals(List.of(ES_ID, WENN_SIE_WUESSTE_ID, SHINING_ID), entdeckungsIds);
     }
 }

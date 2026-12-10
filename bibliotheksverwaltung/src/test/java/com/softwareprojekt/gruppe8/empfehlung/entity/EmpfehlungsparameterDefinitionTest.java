@@ -2,7 +2,9 @@ package com.softwareprojekt.gruppe8.empfehlung.entity;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Testet das Runden und Begrenzen von Parameterwerten sowie die Gültigkeit aller Standardwerte.

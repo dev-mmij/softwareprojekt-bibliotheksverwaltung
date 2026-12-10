@@ -2,7 +2,9 @@ package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Verlauf der bisherigen Empfehlungen eines Benutzers.
