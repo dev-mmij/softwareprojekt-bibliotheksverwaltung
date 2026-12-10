@@ -58,7 +58,7 @@ public class Interessenprofil {
             } else {
                 continue; //Übersprungene Bücher oder nie empfohlene Bücher
             }
-            int alterBewertung = input.naechstePosition() - input.verlauf().letztePosition(buch.id());
+            int alterBewertung = input.naechstePosition() - input.verlauf().bewertungsPosition(buch.id());
             double verfallFaktor = Math.pow(0.5, alterBewertung / parameter.get(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG));
             genreWert *= verfallFaktor;
             autorWert *= verfallFaktor;
