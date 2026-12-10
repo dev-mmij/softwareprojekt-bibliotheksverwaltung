@@ -1,7 +1,10 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
 import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Empfehlung;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
+import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsfeedbackRepository;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
@@ -29,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet den {@link EmpfehlungService} zusammen mit der Datenbank
+ * Testet den {@link EmpfehlungService} zusammen mit der Datenbank.
  *
  * @author Niklas Prell
  */
@@ -38,6 +41,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EmpfehlungServiceTest {
     @Autowired
     private EmpfehlungService empfehlungService;
+    @Autowired
+    private EmpfehlungRepository empfehlungRepository;
+    @Autowired
+    private EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository;
     @Autowired
     private BuchRepository buchRepository;
     @Autowired
@@ -89,7 +96,7 @@ class EmpfehlungServiceTest {
         User neuerBenutzer = new User();
         neuerBenutzer.setEmail(name + "@test.de");
         neuerBenutzer.setHashedPassword("test");
-        neuerBenutzer.setRolle(rolleRepository.findAll().getFirst());
+        neuerBenutzer.setRolle(rolle);
         return userRepository.save(neuerBenutzer);
     }
 
@@ -143,11 +150,42 @@ class EmpfehlungServiceTest {
 
     @Test
     void zuruecksetzenLoeschtAlleEmpfehlungen() {
-        empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer);
+        EmpfehlungDto empfehlung = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer).getFirst();
+        empfehlungService.speichereFeedback(empfehlung.empfehlungId(), Feedback.LIKE, benutzer);
 
         empfehlungService.setzeVerlaufZurueck(benutzer);
 
-        // Nach dem Zurücksetzen gibt es keine alte Runde mehr, die beim Öffnen angezeigt werden könnte
+        // Nach dem Zurücksetzen gibt es weder eine alte Runde noch Feedback
         assertTrue(empfehlungService.ladeLetzteEmpfehlungen(benutzer).isEmpty());
+        assertTrue(empfehlungsfeedbackRepository.findAllByBenutzer(benutzer).isEmpty());
+    }
+
+    @Test
+    void feedbackBleibtBeiErneuterEmpfehlungErhalten() {
+        EmpfehlungDto ersteEmpfehlung = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer).getFirst();
+        empfehlungService.speichereFeedback(ersteEmpfehlung.empfehlungId(), Feedback.LIKE, benutzer);
+
+        // Dasselbe Buch wird später erneut empfohlen
+        Buch buch = buchRepository.findById(ersteEmpfehlung.buchId()).orElseThrow();
+        Empfehlung erneuteEmpfehlung = empfehlungRepository.save(new Empfehlung(benutzer, buch, "Test", 0.0, 100, false));
+
+        EmpfehlungDto geladen = empfehlungService.ladeLetzteEmpfehlungen(benutzer).stream()
+                .filter(e -> e.empfehlungId().equals(erneuteEmpfehlung.getEmpfehlungId()))
+                .findFirst().orElseThrow();
+
+        // Das Feedback gilt für das Buch und wird deshalb auch bei der neuen Empfehlung angezeigt
+        assertEquals(Feedback.LIKE, geladen.feedback());
+    }
+
+    @Test
+    void zurueckgenommenesFeedbackWirdGeloescht() {
+        EmpfehlungDto empfehlung = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer).getFirst();
+        Buch buch = buchRepository.findById(empfehlung.buchId()).orElseThrow();
+
+        empfehlungService.speichereFeedback(empfehlung.empfehlungId(), Feedback.LIKE, benutzer);
+        empfehlungService.speichereFeedback(empfehlung.empfehlungId(), Feedback.NICHT_BEWERTET, benutzer);
+
+        // Ein zurückgenommenes Feedback wird nicht als NICHT_BEWERTET gespeichert, sondern gelöscht
+        assertTrue(empfehlungsfeedbackRepository.findByBenutzerAndBuch(benutzer, buch).isEmpty());
     }
 }
