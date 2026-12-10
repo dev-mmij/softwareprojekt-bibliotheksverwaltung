@@ -60,7 +60,7 @@ public class EmpfehlungView extends VerticalLayout {
      */
     private static final Logger LOG = LoggerFactory.getLogger(EmpfehlungView.class);
     /**
-     * Anzahl der Karten vor dem Ende einer Runde, ab der die nächste Runde nachgeladen wird
+     * Abstand zum Ende einer Runde für das Nachladen.
      */
     private static final int NEULADE_POSITION_VOR_ENDE = 2;
 

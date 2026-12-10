@@ -139,8 +139,8 @@ public class EmpfehlungService {
     }
 
     /**
-     * Lädt die letzte Empfehlungsrunde eines Benutzers.
-     * Bücher, die inzwischen in Bibliothek oder Wunschliste stehen, werden ausgelassen.
+     * Lädt die zehn zuletzt erzeugten Empfehlungen eines Benutzers. Das ist die zuletzt angezeigte
+     * Empfehlungsrunde, sofern sie vollständig ist. War sie kleiner, erscheinen auch Karten der vorherigen Runde.
      *
      * @param benutzer Benutzer, dessen Empfehlungen geladen werden
      * @return Empfehlungen in aufsteigender Reihenfolge ihrer Position (leer, wenn es noch keine gibt)
@@ -175,7 +175,7 @@ public class EmpfehlungService {
      */
     @Transactional
     public void speichereInBibliothek(User benutzer, Long buchId) {
-        if (!bibliothekService.ladeBuchIds(benutzer).contains(buchId)) {
+        if (!bibliothekService.ladeBuchIdsInBibliothek(benutzer).contains(buchId)) {
             Buch buch = buchService.findById(buchId).orElseThrow();
             bibliothekService.buchHinzufuegen(benutzer, buch, Lesestatus.MOECHTE_ICH_LESEN);
         }

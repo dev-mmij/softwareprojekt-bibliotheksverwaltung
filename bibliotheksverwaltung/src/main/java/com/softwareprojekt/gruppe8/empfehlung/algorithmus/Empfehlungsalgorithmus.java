@@ -193,7 +193,7 @@ public class Empfehlungsalgorithmus {
      * Die Runde wird in {@code anzahl + 1} gleich große Abschnitte geteilt, sodass die Entdeckungsplätze
      * gleichmäßig verteilt sind:
      * <p>
-     * Position_i = i × KARTEN_PRO_RUNDE / (anzahl + 1) für i = 1 … anzahl
+     * Position_i = i × KARTEN_PRO_RUNDE / (anzahl + 1) für i = 1 … anzahl (aufgerundet)
      *
      * @param anzahl Anzahl der Entdeckungsplätze pro Runde
      * @return Positionen der Entdeckungsplätze innerhalb der Runde, beginnend bei 1
