@@ -25,6 +25,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.select.Select;
 import com.vaadin.flow.component.tabs.TabSheet;
+import com.vaadin.flow.component.textfield.BigDecimalField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
@@ -35,7 +36,7 @@ import jakarta.annotation.security.PermitAll;
 @Route(value = "marktplatz/mein-marktplatz", layout = MainLayout.class)
 @Menu(title = "Mein Marktplatz", order = 320, icon = LineAwesomeIconUrl.SHOPPING_BAG_SOLID)
 @PermitAll
-@StyleSheet ("styles/marktplatz/marktplatz.css")
+@StyleSheet("styles/marktplatz/marktplatz.css")
 
 public class MeinMarktplatzView extends VerticalLayout {
 
@@ -86,34 +87,78 @@ public class MeinMarktplatzView extends VerticalLayout {
         return container;
     }
 
-    private Div erstelleAngebotKachel(Angebot angebot){
-        Div kachel = erstelleKachel(angebot.getBuch(), angebot.getPreis() + " €", angebot.getZustand() + " - " + angebot.getStatus());
+    private Div erstelleAngebotKachel(Angebot angebot) {
+        Div kachel = erstelleKachel(angebot.getBuch(), angebot.getPreis() + " €",
+                angebot.getZustand() + " - " + angebot.getStatus());
         Button loescheButton = new Button("Löschen", event -> {
-                try {
-                        marktplatzService.angebotLoeschen(user,angebot.getId());
-                        Notification.show("Angebot gelöscht").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-                        ladeDaten();
-                }
-                catch (IllegalStateException fehler){
-                        Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
-                }
+            try {
+                marktplatzService.angebotLoeschen(user, angebot.getId());
+                Notification.show("Angebot gelöscht").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                ladeDaten();
+            } catch (IllegalStateException fehler) {
+                Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
+            }
         });
         loescheButton.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
         if (angebot.getStatus() == Angebot.Status.Verkauft) {
-                loescheButton.setEnabled(false);
+            loescheButton.setEnabled(false);
         }
-        kachel.add(loescheButton);
+        Button bearbeitenButton = new Button("Bearbeiten", event -> oeffneBearbeitenDialog(angebot));
+        bearbeitenButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        bearbeitenButton.setEnabled(angebot.getStatus() != Angebot.Status.Verkauft);
+        kachel.add(bearbeitenButton, loescheButton);
         return kachel;
     }
 
-    private Div erstelleKaufKachel(Kauf kauf){
-        Div kachel = erstelleKachel(kauf.getAngebot().getBuch(), kauf.getEndpreis() + " €", "von " + profilAnzeigename(kauf.getAngebot().getVerkaeufer()));
+    private void oeffneBearbeitenDialog(Angebot angebot) {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Angebot bearbeiten");
+
+        BigDecimalField preisFeld = new BigDecimalField("Preis in €");
+        preisFeld.setValue(angebot.getPreis());
+
+        Select<Angebot.zustand> zustandFeld = new Select<>();
+        zustandFeld.setLabel("Zustand");
+        zustandFeld.setItems(Angebot.zustand.values());
+        zustandFeld
+                .setItemLabelGenerator(z -> z.toString().replace("WieNeu", "Wie neu").replace("SehrGut", "Sehr gut"));
+        zustandFeld.setValue(angebot.getZustand());
+
+        TextArea beschreibungsFeld = new TextArea("Beschreibung");
+        if (angebot.getBeschreibung() != null) {
+            beschreibungsFeld.setValue(angebot.getBeschreibung());
+        }
+
+        dialog.add(new VerticalLayout(preisFeld, zustandFeld, beschreibungsFeld));
+
+        Button abbrechenButton = new Button("Abbrechen", event -> dialog.close());
+        Button speichernButton = new Button("Speichern", event -> {
+            try {
+                marktplatzService.angebotBearbeiten(user, angebot.getId(), preisFeld.getValue(),
+                        beschreibungsFeld.getValue(), zustandFeld.getValue());
+                Notification.show("Angebot gespeichert").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                dialog.close();
+                ladeDaten();
+            } catch (IllegalStateException fehler) {
+                Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
+            }
+        });
+        speichernButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        dialog.getFooter().add(abbrechenButton, speichernButton);
+        dialog.open();
+
+    }
+
+    private Div erstelleKaufKachel(Kauf kauf) {
+        Div kachel = erstelleKachel(kauf.getAngebot().getBuch(), kauf.getEndpreis() + " €",
+                "von " + profilAnzeigename(kauf.getAngebot().getVerkaeufer()));
 
         Button bewertenButton = new Button("Bewerten", event -> oeffneBewertungDialog(kauf));
         bewertenButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
-        if (marktplatzService.hatBewertet(kauf)){
-                bewertenButton.setText("Bewertet");
-                bewertenButton.setEnabled(false);
+        if (marktplatzService.hatBewertet(kauf)) {
+            bewertenButton.setText("Bewertet");
+            bewertenButton.setEnabled(false);
         }
         kachel.add(bewertenButton);
         return kachel;
@@ -133,8 +178,7 @@ public class MeinMarktplatzView extends VerticalLayout {
 
         Button abbrechenButton = new Button(
                 "Abbrechen",
-                event -> dialog.close()
-        );
+                event -> dialog.close());
         Button speichernButton = new Button("Speichern", event -> {
             if (sterne.getValue() == null) {
                 Notification.show("Bitte eine Bewertung auswählen.").addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -146,8 +190,7 @@ public class MeinMarktplatzView extends VerticalLayout {
                         user,
                         kauf.getId(),
                         sterne.getValue(),
-                        kommentarFeld.getValue()
-                );
+                        kommentarFeld.getValue());
                 Notification.show("Danke für deine Bewertung!").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
                 dialog.close();
                 ladeDaten();
@@ -161,14 +204,16 @@ public class MeinMarktplatzView extends VerticalLayout {
         dialog.open();
     }
 
-    private Div erstelleVerkaufKachel(Kauf kauf){
-        return erstelleKachel(kauf.getAngebot().getBuch(), kauf.getEndpreis()+ " €", "an " + profilAnzeigename(kauf.getKaeufer()) + " - " + kauf.getZahlungsart().toString().replace("BarzahlungBeiAbholung", "Barzahlung bei Abholung"));
+    private Div erstelleVerkaufKachel(Kauf kauf) {
+        return erstelleKachel(kauf.getAngebot().getBuch(), kauf.getEndpreis() + " €",
+                "an " + profilAnzeigename(kauf.getKaeufer()) + " - "
+                        + kauf.getZahlungsart().toString().replace("BarzahlungBeiAbholung", "Barzahlung bei Abholung"));
     }
 
-    private Div erstelleKachel(Buch buch, String preisText, String infoText){
+    private Div erstelleKachel(Buch buch, String preisText, String infoText) {
         Image cover = new Image(buch.getCoverUrl(), "Cover");
         cover.addClassName("angebot-cover");
-        cover.getElement().setAttribute("onerror","this.src='/images/cover-placeholder.png'");
+        cover.getElement().setAttribute("onerror", "this.src='/images/cover-placeholder.png'");
 
         Span titel = new Span(buch.getTitel());
         titel.addClassName("angebot-titel");
@@ -200,35 +245,36 @@ public class MeinMarktplatzView extends VerticalLayout {
 
     private void ladeDaten() {
         if (user == null) {
-            Notification.show("Dein Benutzerkonto wurde nicht gefunden.").addThemeVariants(NotificationVariant.LUMO_ERROR);
+            Notification.show("Dein Benutzerkonto wurde nicht gefunden.")
+                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
             return;
         }
 
         angeboteListe.removeAll();
         List<Angebot> angebote = marktplatzService.getMeineAngebote(user);
-        for (Angebot angebot : angebote){
-                angeboteListe.add(erstelleAngebotKachel(angebot));
+        for (Angebot angebot : angebote) {
+            angeboteListe.add(erstelleAngebotKachel(angebot));
         }
-        if (angebote.isEmpty()){
-                angeboteListe.add(new Paragraph("Du hast noch keine Bücher angeboten."));
+        if (angebote.isEmpty()) {
+            angeboteListe.add(new Paragraph("Du hast noch keine Bücher angeboten."));
         }
 
         kaeufeListe.removeAll();
         List<Kauf> kaeufe = marktplatzService.getMeineKaeufe(user);
-        for (Kauf kauf : kaeufe){
-                kaeufeListe.add(erstelleKaufKachel(kauf));
+        for (Kauf kauf : kaeufe) {
+            kaeufeListe.add(erstelleKaufKachel(kauf));
         }
-        if (kaeufe.isEmpty()){
-                kaeufeListe.add(new Paragraph("Du hast noch nichts gekauft."));
+        if (kaeufe.isEmpty()) {
+            kaeufeListe.add(new Paragraph("Du hast noch nichts gekauft."));
         }
 
         verkaeufeListe.removeAll();
         List<Kauf> verkaeufe = marktplatzService.getMeineVerkaeufe(user);
-        for (Kauf kauf : verkaeufe){
-                verkaeufeListe.add(erstelleVerkaufKachel(kauf));
+        for (Kauf kauf : verkaeufe) {
+            verkaeufeListe.add(erstelleVerkaufKachel(kauf));
         }
-        if (verkaeufe.isEmpty()){
-                verkaeufeListe.add(new Paragraph("Du hast noch nichts verkauft."));
+        if (verkaeufe.isEmpty()) {
+            verkaeufeListe.add(new Paragraph("Du hast noch nichts verkauft."));
         }
-    }  
+    }
 }

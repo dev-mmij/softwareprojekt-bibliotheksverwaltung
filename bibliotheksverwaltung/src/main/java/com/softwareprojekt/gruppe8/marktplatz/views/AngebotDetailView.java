@@ -69,6 +69,11 @@ public class AngebotDetailView extends VerticalLayout implements BeforeEnterObse
 
     private void zeigeAngebot() {
         container.removeAll();
+        Double schnitt = marktplatzService.getVerkaeuferDurchschnittBewertung(angebot.getVerkaeufer());
+        String bewertung = "Noch keine Bewertungen";
+        if (schnitt != null) {
+            bewertung = "★ "+Math.round(schnitt*10)/10.0 + " von 5";
+        }
 
         Button zurueck = new Button("Zurück zum Marktplatz",
                 event -> getUI().ifPresent(ui->ui.navigate("marktplatz")));
@@ -107,6 +112,7 @@ public class AngebotDetailView extends VerticalLayout implements BeforeEnterObse
             titel, preis,
             new Paragraph("Zustand: "+angebot.getZustand().toString().replace("WieNeu", "Wie neu").replace("SehrGut", "Sehr gut")),
             new Paragraph("Verkäufer: " + anzeigename(angebot.getVerkaeufer())),
+            new Paragraph("Bewertung: " + bewertung),
             new Paragraph("Beschreibung: " + beschreibung),
             kaufenButton);
         infos.setPadding(false);

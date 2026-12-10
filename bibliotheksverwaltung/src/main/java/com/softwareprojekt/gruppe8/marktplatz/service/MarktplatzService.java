@@ -14,40 +14,57 @@ import java.util.List;
 import java.math.BigDecimal;
 
 @Service
-@Transactional 
-
+@Transactional
 
 public class MarktplatzService {
     private final KaufRepository kaufRepository;
     private final KaufbewertungRepository kaufbewertungRepository;
     private final AngebotRepository angebotRepository;
 
-        public MarktplatzService(KaufRepository kaufRepository, KaufbewertungRepository kaufbewertungRepository, AngebotRepository angebotRepository) {
-            this.kaufRepository = kaufRepository;
-            this.kaufbewertungRepository = kaufbewertungRepository;
-            this.angebotRepository = angebotRepository; }
+    public MarktplatzService(KaufRepository kaufRepository, KaufbewertungRepository kaufbewertungRepository,
+            AngebotRepository angebotRepository) {
+        this.kaufRepository = kaufRepository;
+        this.kaufbewertungRepository = kaufbewertungRepository;
+        this.angebotRepository = angebotRepository;
+    }
 
     @Transactional(readOnly = true)
     public List<Angebot> getAktiveAngebote() {
-        return angebotRepository.findByStatus(Angebot.Status.Aktiv);}
+        return angebotRepository.findByStatus(Angebot.Status.Aktiv);
+    }
 
-    @Transactional (readOnly = true)
+    @Transactional(readOnly = true)
     public List<Angebot> getMeineAngebote(User verkaeufer) {
-        return angebotRepository.findByVerkaeufer(verkaeufer);}
+        return angebotRepository.findByVerkaeufer(verkaeufer);
+    }
 
     @Transactional(readOnly = true)
     public Angebot getAngebotById(Long id) {
-        return angebotRepository.findById(id).orElse(null);}
+        return angebotRepository.findById(id).orElse(null);
+    }
 
+    @Transactional(readOnly = true)
+    public Double getVerkaeuferDurchschnittBewertung(User verkaeufer) {
+        List<Kaufbewertung> bewertungen = kaufbewertungRepository.findByKaufAngebotVerkaeufer(verkaeufer);
+        if (bewertungen.isEmpty()) {
+            return null;
+        }
+        int summe = 0;
+        for (Kaufbewertung b : bewertungen) {
+            summe += b.getBewertung();
+        }
+        return (double) summe / bewertungen.size();
+    }
 
-    public Angebot angebotErstellen(User verkaeufer, Buch buch, BigDecimal preis,String beschreibung,Angebot.zustand zustand) {
+    public Angebot angebotErstellen(User verkaeufer, Buch buch, BigDecimal preis, String beschreibung,
+            Angebot.zustand zustand) {
         if (buch == null) {
             throw new IllegalStateException("Bitte ein Buch auswählen, bevor Sie ein Angebot erstellen.");
         }
         if (preis == null || preis.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalStateException("Bitte einen gültigen Preis eingeben, bevor Sie ein Angebot erstellen.");
         }
-        if (zustand == null){
+        if (zustand == null) {
             throw new IllegalStateException("Bitte einen Zustand auswählen, bevor Sie ein Angebot erstellen.");
         }
 
@@ -67,6 +84,30 @@ public class MarktplatzService {
             throw new IllegalStateException("Ein Verkauftes Angebot kann nicht gelöscht werden.");
         }
         angebotRepository.delete(angebot);
+    }
+
+    public Angebot angebotBearbeiten(User verkaeufer, Long angebotId, BigDecimal preis, String beschreibung, Angebot.zustand zustand) {
+        Angebot angebot = getAngebotById(angebotId);
+        if (angebot == null) {
+            throw new IllegalStateException("Angebot nicht gefunden.");
+        }
+        if (!angebot.getVerkaeufer().getId().equals(verkaeufer.getId())) {
+            throw new IllegalStateException("Sie sind nicht berechtigt, das Angebot zu bearbeiten.");
+        }
+        if (angebot.getStatus() == Angebot.Status.Verkauft) {
+            throw new IllegalStateException("Ein bereits verkauftes Angebot kann nicht bearbeitet werden.");
+        }
+        if (preis == null || preis.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalStateException("Bitte einen gültigen Preis eingeben.");
+        }
+        if (zustand == null) {
+            throw new IllegalStateException("Bitte einen Zustand auswählen.");
+        }
+        angebot.setPreis(preis);
+        angebot.setBeschreibung(beschreibung);
+        angebot.setZustand(zustand);
+        return angebotRepository.save(angebot);
+
     }
 
     public Kauf kaufen(User kaeufer, Long angebotId, Kauf.Zahlungsart zahlungsart) {
@@ -93,23 +134,22 @@ public class MarktplatzService {
         return kauf;
     }
 
-    @Transactional (readOnly = true)
+    @Transactional(readOnly = true)
     public List<Kauf> getMeineKaeufe(User kaeufer) {
         return kaufRepository.findByKaeufer(kaeufer);
     }
 
-    @Transactional (readOnly = true)
+    @Transactional(readOnly = true)
     public List<Kauf> getMeineVerkaeufe(User verkaeufer) {
         return kaufRepository.findByAngebotVerkaeufer(verkaeufer);
     }
 
-
-    @Transactional (readOnly = true)
+    @Transactional(readOnly = true)
     public boolean hatBewertet(Kauf kauf) {
         return !kaufbewertungRepository.findByKauf(kauf).isEmpty();
     }
 
-    public Kaufbewertung bewertungErstellen(User kaeufer,long kaufId,int sterne, String kommentar) {
+    public Kaufbewertung bewertungErstellen(User kaeufer, long kaufId, int sterne, String kommentar) {
         Kauf kauf = kaufRepository.findById(kaufId).orElse(null);
         if (kauf == null) {
             throw new IllegalStateException("Kauf nicht gefunden.");
@@ -126,7 +166,6 @@ public class MarktplatzService {
         if (hatBewertet(kauf)) {
             throw new IllegalStateException("Für diesen Kauf wurde bereits eine Bewertung abgegeben.");
         }
-        
 
         Kaufbewertung bewertung = new Kaufbewertung(kauf, sterne, kommentar);
         return kaufbewertungRepository.save(bewertung);
