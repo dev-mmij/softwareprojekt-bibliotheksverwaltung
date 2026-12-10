@@ -68,18 +68,18 @@ class BegruendungsErmittlungTest {
      * @param klasse          Kandidatenklasse des Buches
      * @param istExploration  ob das Buch auf einem Entdeckungsplatz steht
      * @param weitereBuecher  weitere Bücher, die im Verlauf bewertet wurden
-     * @param verlauf         bisherige Empfehlungen mit Feedback
+     * @param verlauf         bisherige Empfehlungen und Feedback
      * @param lieblingsgenres IDs der Lieblingsgenres
      * @param gefolgteAutoren IDs der gefolgten Autoren
      * @return ermittelte Begründung
      */
     private Begruendung ermittle(BuchInfo buch, Kandidatenklasse klasse, boolean istExploration,
-                                 List<BuchInfo> weitereBuecher, List<VerlaufEintrag> verlauf,
+                                 List<BuchInfo> weitereBuecher, Verlauf verlauf,
                                  Set<Long> lieblingsgenres, Set<Long> gefolgteAutoren) {
         List<BuchInfo> alleBuecher = new ArrayList<>(weitereBuecher);
         alleBuecher.add(buch);
 
-        AlgorithmusInput input = new AlgorithmusInput(alleBuecher, new Verlauf(verlauf),
+        AlgorithmusInput input = new AlgorithmusInput(alleBuecher, verlauf,
                 lieblingsgenres, gefolgteAutoren, Set.of(), 2);
         Map<EmpfehlungsparameterDefinition, Double> parameter = standardparameter();
         Interessenprofil profil = new Interessenprofil(input, parameter);
@@ -98,7 +98,7 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 true,
                 List.of(),
-                List.of(),
+                new Verlauf(List.of(), List.of()),
                 Set.of(FANTASY),
                 Set.of());
 
@@ -112,7 +112,7 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.GELIKED,
                 false,
                 List.of(),
-                List.of(),
+                new Verlauf(List.of(), List.of()),
                 Set.of(FANTASY),
                 Set.of());
 
@@ -126,7 +126,7 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(),
-                List.of(),
+                new Verlauf(List.of(), List.of()),
                 Set.of(FANTASY),
                 Set.of(JK_ROWLING));
 
@@ -141,7 +141,8 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(harryPotter2),
-                List.of(new VerlaufEintrag(HARRY_POTTER_2_ID, 1, Feedback.LIKE)),
+                new Verlauf(
+                        List.of(new VerlaufEintrag(HARRY_POTTER_2_ID, 1)), List.of(new FeedbackEintrag(HARRY_POTTER_2_ID, Feedback.LIKE, 1))),
                 Set.of(),
                 Set.of());
 
@@ -156,7 +157,8 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(harryPotter2),
-                List.of(new VerlaufEintrag(HARRY_POTTER_2_ID, 1, Feedback.LIKE)),
+                new Verlauf(
+                        List.of(new VerlaufEintrag(HARRY_POTTER_2_ID, 1)), List.of(new FeedbackEintrag(HARRY_POTTER_2_ID,Feedback.LIKE, 1))),
                 Set.of(FANTASY),
                 Set.of());
 
@@ -173,7 +175,7 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(),
-                List.of(),
+                new Verlauf(List.of(), List.of()),
                 Set.of(WISSENSCHAFT),
                 Set.of());
 
@@ -189,7 +191,8 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(hobbit),
-                List.of(new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE)),
+                new Verlauf(
+                        List.of(new VerlaufEintrag(HOBBIT_ID, 1)), List.of(new FeedbackEintrag(HOBBIT_ID, Feedback.LIKE, 1))),
                 Set.of(),
                 Set.of());
 
@@ -205,7 +208,7 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(),
-                List.of(),
+                new Verlauf(List.of(), List.of()),
                 Set.of(),
                 Set.of());
 
@@ -219,7 +222,8 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(hobbit),
-                List.of(new VerlaufEintrag(HOBBIT_ID, 1, Feedback.DISLIKE)),
+                new Verlauf(
+                        List.of(new VerlaufEintrag(HOBBIT_ID, 1)), List.of(new FeedbackEintrag(HOBBIT_ID, Feedback.DISLIKE, 1))),
                 Set.of(),
                 Set.of());
 
@@ -234,7 +238,7 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(),
-                List.of(),
+                new Verlauf(List.of(), List.of()),
                 Set.of(FANTASY),
                 Set.of());
 
@@ -249,7 +253,7 @@ class BegruendungsErmittlungTest {
                 Kandidatenklasse.NEU,
                 false,
                 List.of(),
-                List.of(),
+                new Verlauf(List.of(), List.of()),
                 Set.of(),
                 Set.of());
 
@@ -261,7 +265,8 @@ class BegruendungsErmittlungTest {
         // Like liegt 300 Karten zurück, also bei den Standardwerten drei Halbwertszeiten
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(harryPotter2, harryPotter),
-                new Verlauf(List.of(new VerlaufEintrag(HARRY_POTTER_2_ID, 1, Feedback.LIKE))),
+                new Verlauf(
+                        List.of(new VerlaufEintrag(HARRY_POTTER_2_ID, 1)), List.of(new FeedbackEintrag(HARRY_POTTER_2_ID,  Feedback.LIKE, 1))),
                 Set.of(FANTASY),
                 Set.of(),
                 Set.of(),

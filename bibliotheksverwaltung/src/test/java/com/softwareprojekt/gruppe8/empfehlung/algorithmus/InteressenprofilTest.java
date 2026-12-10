@@ -67,11 +67,12 @@ class InteressenprofilTest {
         talisman = new BuchInfo(TALISMAN_ID, "Der Talisman", Map.of(FANTASY, "Fantasy", HORROR, "Horror"),
                 Map.of(KING, "King", STRAUB, "Straub"));
 
-        // Vorherige Bewertungen
-        List<VerlaufEintrag> verlaufEintraege = List.of(
-                new VerlaufEintrag(HOBBIT_ID, 1, Feedback.LIKE),
-                new VerlaufEintrag(ES_ID, 2, Feedback.DISLIKE));
-        Verlauf verlauf = new Verlauf(verlaufEintraege);
+        // Vorherige Empfehlungen und Bewertungen
+        Verlauf verlauf = new Verlauf(
+                List.of(new VerlaufEintrag(HOBBIT_ID, 1),
+                        new VerlaufEintrag(ES_ID, 2)),
+                List.of(new FeedbackEintrag(HOBBIT_ID, Feedback.LIKE, 1),
+                        new FeedbackEintrag(ES_ID, Feedback.DISLIKE, 2)));
 
         // Input für den Algorithmus
         AlgorithmusInput input = new AlgorithmusInput(
@@ -171,7 +172,8 @@ class InteressenprofilTest {
 
     @Test
     void aeltereBewertungZaehltWenigerAlsNeue() {
-        Verlauf verlauf = new Verlauf(List.of(new VerlaufEintrag(ES_ID, 2, Feedback.DISLIKE)));
+        Verlauf verlauf = new Verlauf(List.of(new VerlaufEintrag(ES_ID, 2)),
+                List.of(new FeedbackEintrag(ES_ID, Feedback.DISLIKE, 2)));
         AlgorithmusInput kurzDanachInput = new AlgorithmusInput(
                 List.of(es),
                 verlauf,
@@ -201,7 +203,8 @@ class InteressenprofilTest {
 
     @Test
     void bewertungZaehltNachEinerHalbwertszeitNurNochHalb() {
-        Verlauf verlauf = new Verlauf(List.of(new VerlaufEintrag(ES_ID, 2, Feedback.DISLIKE)));
+        Verlauf verlauf = new Verlauf(List.of(new VerlaufEintrag(ES_ID, 2)),
+                List.of(new FeedbackEintrag(ES_ID, Feedback.DISLIKE, 2)));
         AlgorithmusInput input = new AlgorithmusInput(
                 List.of(es),
                 verlauf,
@@ -219,5 +222,29 @@ class InteressenprofilTest {
         // Das Dislike liegt genau 20 Karten zurück, was folgende Rechnung auslöst: -0,2 × 0,5 = -0,1
         assertEquals(-0.1, profilNachHalbwertszeit.getGenreGewicht(HORROR), TOLERANZ);
         assertEquals(-0.1, profilNachHalbwertszeit.getAutorGewicht(KING), TOLERANZ);
+    }
+
+    @Test
+    void erneuteEmpfehlungMachtBewertungNichtWiederNeu() {
+        // ES wurde an Position 2 mit Like bewertet und an Position 21 erneut angezeigt, ohne neu bewertet zu werden
+        Verlauf verlauf = new Verlauf(List.of(new VerlaufEintrag(ES_ID, 2),
+                new VerlaufEintrag(ES_ID, 21)),
+                List.of(new FeedbackEintrag(ES_ID, Feedback.LIKE, 2)));
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(es),
+                verlauf,
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                22);
+
+        Map<EmpfehlungsparameterDefinition, Double> mitVerfall = new HashMap<>(parameterWerte);
+        mitVerfall.put(EmpfehlungsparameterDefinition.HALBWERTSZEIT_BEWERTUNG, 20.0);
+
+        Interessenprofil profilNachErneuterEmpfehlung = new Interessenprofil(input, mitVerfall);
+
+        // Das Alter zählt ab der Bewertung und nicht ab der letzten Anzeige: 0,2 × 0,5 = 0,1
+        assertEquals(0.1, profilNachErneuterEmpfehlung.getGenreGewicht(HORROR), TOLERANZ);
+        assertEquals(0.1, profilNachErneuterEmpfehlung.getAutorGewicht(KING), TOLERANZ);
     }
 }
