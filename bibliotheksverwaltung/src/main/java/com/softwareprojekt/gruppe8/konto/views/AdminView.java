@@ -6,12 +6,15 @@ import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -21,6 +24,8 @@ import org.vaadin.lineawesome.LineAwesomeIconUrl;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.Locale;
 
 @Route(value = "admin/nutzer", layout = MainLayout.class)
 @PageTitle("Nutzerverwaltung")
@@ -29,7 +34,9 @@ import java.time.ZoneId;
 public class AdminView extends VerticalLayout {
 
     private final UserService userService;
-    private final Grid<User> grid = new Grid<>(User.class, false);
+    private final Div userList = new Div();
+
+    private List<User> alleNutzer = List.of();
 
     public AdminView(UserService userService) {
         this.userService = userService;
@@ -40,30 +47,64 @@ public class AdminView extends VerticalLayout {
 
         add(new H3("Nutzerverwaltung"));
 
-        grid.addColumn(user -> user.getEmail() == null ? "–" : user.getEmail())
-                .setHeader("E-Mail")
-                .setAutoWidth(true);
+        TextField suche = new TextField();
+        suche.setPlaceholder("Nach E-Mail suchen");
+        suche.setClearButtonVisible(true);
+        suche.setWidthFull();
+        suche.setMaxWidth("500px");
+        suche.setValueChangeMode(ValueChangeMode.EAGER);
+        suche.addValueChangeListener(event -> filtereNutzer(event.getValue()));
 
-        grid.addColumn(user -> {
-            Instant gesperrtBis = user.getGesperrtBis();
-            if (gesperrtBis == null || !user.istAktuellGesperrt()) {
-                return "Nicht gesperrt";
-            }
-            return "Gesperrt bis " + gesperrtBis;
-        }).setHeader("Timeout").setAutoWidth(true);
+        add(suche);
 
-        grid.addComponentColumn(this::createActions)
-                .setHeader("Aktionen")
-                .setAutoWidth(true);
+        userList.setWidthFull();
+        userList.getStyle()
+                .set("display", "grid")
+                .set("grid-template-columns", "repeat(auto-fit, minmax(min(100%, 320px), 1fr))")
+                .set("gap", "1rem");
 
-        grid.setSizeFull();
-        add(grid);
+        add(userList);
+        expand(userList);
 
         aktualisiereNutzerliste();
     }
 
-    private HorizontalLayout createActions(User user) {
-        Button ansehenButton = new Button("Ansehen", event -> zeigeDetails(user));
+    private Div createUserCard(User user) {
+        Div card = new Div();
+        card.getStyle()
+                .set("box-sizing", "border-box")
+                .set("min-width", "0")
+                .set("padding", "1rem")
+                .set("border", "1px solid var(--lumo-contrast-20pct)")
+                .set("border-radius", "var(--lumo-border-radius-m)")
+                .set("background", "var(--lumo-base-color)");
+
+        String email = user.getEmail() == null ? "–" : user.getEmail();
+        Instant gesperrtBis = user.getGesperrtBis();
+
+        String timeout = gesperrtBis == null || !user.istAktuellGesperrt()
+                ? "Nicht gesperrt"
+                : "Gesperrt bis " + gesperrtBis;
+
+        H4 name = new H4(email);
+        name.getStyle()
+                .set("margin", "0 0 0.5rem")
+                .set("overflow-wrap", "anywhere");
+
+        Paragraph timeoutText = new Paragraph(timeout);
+        timeoutText.getStyle().set("margin", "0 0 1rem");
+
+        Div actions = new Div();
+        actions.getStyle()
+                .set("display", "flex")
+                .set("flex-direction", "column")
+                .set("gap", "0.5rem")
+                .set("width", "100%");
+
+        Button ansehenButton = new Button(
+                "Ansehen",
+                event -> zeigeDetails(user)
+        );
 
         Button timeoutButton = new Button(
                 user.istAktuellGesperrt() ? "Timeout aufheben" : "Timeout setzen",
@@ -86,9 +127,48 @@ public class AdminView extends VerticalLayout {
                 event -> bestaetigeLoeschen(user)
         );
 
-        return new HorizontalLayout(
-                ansehenButton, timeoutButton, passwortButton, loeschenButton
-        );
+        Button[] buttons = {
+                ansehenButton,
+                timeoutButton,
+                passwortButton,
+                loeschenButton
+        };
+
+        for (Button button : buttons) {
+            button.setWidthFull();
+            button.getStyle().set("margin", "0");
+            actions.add(button);
+        }
+
+        card.add(name, timeoutText, actions);
+        return card;
+    }
+
+    private void filtereNutzer(String suchbegriff) {
+        String filter = suchbegriff == null
+                ? ""
+                : suchbegriff.trim().toLowerCase(Locale.ROOT);
+
+        List<User> gefilterteNutzer = alleNutzer.stream()
+                .filter(user -> {
+                    String email = user.getEmail();
+                    return email != null
+                            && email.toLowerCase(Locale.ROOT).contains(filter);
+                })
+                .toList();
+
+        userList.removeAll();
+
+        if (gefilterteNutzer.isEmpty()) {
+            Paragraph keineTreffer = new Paragraph("Keine Nutzer gefunden.");
+            keineTreffer.getStyle().set("grid-column", "1 / -1");
+            userList.add(keineTreffer);
+            return;
+        }
+
+        gefilterteNutzer.stream()
+                .map(this::createUserCard)
+                .forEach(userList::add);
     }
 
     private void zeigeDetails(User user) {
@@ -101,13 +181,18 @@ public class AdminView extends VerticalLayout {
                                 + (user.getEmail() == null ? "–" : user.getEmail())
                 ),
                 new Span(
-                        "Timeout bis: " + (user.getGesperrtBis() == null
+                        "Timeout bis: "
+                                + (user.getGesperrtBis() == null
                                 ? "Kein Timeout"
                                 : user.getGesperrtBis())
                 )
         );
 
-        Button schliessen = new Button("Schließen", event -> dialog.close());
+        Button schliessen = new Button(
+                "Schließen",
+                event -> dialog.close()
+        );
+
         dialog.add(inhalt);
         dialog.getFooter().add(schliessen);
         dialog.open();
@@ -120,7 +205,10 @@ public class AdminView extends VerticalLayout {
         String email = user.getEmail() == null ? "dieser Nutzer" : user.getEmail();
         dialog.add("Für „" + email + "“ soll ein Passwort-Reset ausgelöst werden.");
 
-        Button abbrechen = new Button("Abbrechen", event -> dialog.close());
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
 
         Button bestaetigen = new Button("Reset auslösen", event -> {
             try {
@@ -143,7 +231,11 @@ public class AdminView extends VerticalLayout {
         DatePicker datumPicker = new DatePicker("Gesperrt bis");
         datumPicker.setMin(LocalDate.now().plusDays(1));
 
-        Button abbrechen = new Button("Abbrechen", event -> dialog.close());
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
+
         Button bestaetigen = new Button("Timeout setzen", event -> {
             LocalDate datum = datumPicker.getValue();
 
@@ -188,7 +280,11 @@ public class AdminView extends VerticalLayout {
         String email = user.getEmail() == null ? "diesen Nutzer" : user.getEmail();
         dialog.add("Soll der Nutzer „" + email + "“ wirklich gelöscht werden?");
 
-        Button abbrechen = new Button("Abbrechen", event -> dialog.close());
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
+
         Button loeschen = new Button("Löschen", event -> {
             try {
                 userService.delete(user.getId());
@@ -205,8 +301,11 @@ public class AdminView extends VerticalLayout {
     }
 
     private void aktualisiereNutzerliste() {
-        grid.setItems(userService.list(
+        alleNutzer = userService.list(
                 org.springframework.data.domain.Pageable.unpaged()
-        ).getContent());
+        ).getContent();
+
+        filtereNutzer("");
     }
 }
+

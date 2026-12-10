@@ -43,6 +43,9 @@ import java.util.Base64;
 @PermitAll
 public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
+    /** Breite des zentrierten Inhaltsbereichs unter der Überschrift. */
+    private static final String INHALT_MAX_BREITE = "1200px";
+
     private final String burgunder = "#7A2E3A";
     private final String text = "var(--readly-text)";
     private final String sekundaer = "var(--readly-text-sekundaer)";
@@ -71,22 +74,42 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     private Notification profilMeldung;
 
     public ProfilView(UserService userService,
-                        AutorVerifizierungService autorVerifizierungService) {
+                      AutorVerifizierungService autorVerifizierungService) {
         this.userService = userService;
         this.autorVerifizierungService = autorVerifizierungService;
 
         setWidthFull();
-        setPadding(true);
+        setPadding(false);
         setSpacing(true);
 
         getStyle()
-                .set("max-width", "1200px")
-                .set("margin", "0 auto")
                 .set("box-sizing", "border-box")
+                .set("width", "100%")
+                .set("max-width", "none")
+                .set("margin", "0")
+                .set("padding", "24px 24px 32px 24px")
                 .set("background", "#F7F0E7");
 
-        add(erstelleKopfbereich(), erstelleProfilbereich());
+        add(erstelleKopfbereich(), erstelleInhalt());
         ladeProfilFuerAngemeldetenBenutzer();
+    }
+
+    /**
+     * Fasst den eigentlichen Profilbereich in einem eigenen, zentrierten Block
+     * zusammen. Die Überschrift bleibt davon unberührt und beginnt links.
+     *
+     * @return zentrierter Inhaltsbereich
+     */
+    private Component erstelleInhalt() {
+        VerticalLayout inhalt = new VerticalLayout(erstelleProfilbereich());
+        inhalt.setWidthFull();
+        inhalt.setPadding(false);
+        inhalt.setSpacing(true);
+        inhalt.getStyle()
+                .set("box-sizing", "border-box")
+                .set("max-width", INHALT_MAX_BREITE)
+                .set("margin", "0 auto");
+        return inhalt;
     }
 
     private Component erstelleKopfbereich() {
@@ -94,18 +117,23 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         titel.getStyle()
                 .set("font-family", "var(--readly-schrift-ueberschrift)")
                 .set("color", text)
-                .set("margin", "0");
+                .set("margin", "0")
+                .set("text-align", "left");
 
         Paragraph beschreibung = new Paragraph(
                 "Ein paar Zeilen über dich und deine Liebe zu Büchern."
         );
         beschreibung.getStyle()
                 .set("color", sekundaer)
-                .set("margin", "0");
+                .set("margin", "0")
+                .set("text-align", "left");
 
         VerticalLayout bereich = new VerticalLayout(titel, beschreibung);
+        bereich.setWidthFull();
         bereich.setPadding(false);
         bereich.setSpacing(false);
+        bereich.setAlignItems(Alignment.START);
+        bereich.getStyle().set("text-align", "left");
 
         return bereich;
     }
