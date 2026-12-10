@@ -35,6 +35,11 @@ public class KontoeinstellungenView extends VerticalLayout {
     private static final String BURGUNDER = "#812f3b";
     private static final String RAHMEN = "#eadbd0";
     private static final String KARTE = "#fffdf9";
+    private static final String FELD_HINTERGRUND = "#ffffff";
+    private static final String FELD_RAHMEN = "#cbb6a8";
+
+    /** Breite des zentrierten Inhaltsbereichs unter der Überschrift. */
+    private static final String INHALT_MAX_BREITE = "1200px";
 
     private final AuthenticatedUser authenticatedUser;
     private final KontoeinstellungenService einstellungenService;
@@ -43,7 +48,9 @@ public class KontoeinstellungenView extends VerticalLayout {
     private final EmailField neueEmailField =
             new EmailField("Neue E-Mail-Adresse");
     private final EmailField aktuelleEmailField =
-            new EmailField("E-Mail-Adresse");
+            new EmailField("Aktuelle E-Mail-Adresse");
+
+    private final Div aktuelleEmailAnzeige = new Div();
 
     private final TextField resetCodeField =
             new TextField("E-Mail-Code");
@@ -52,6 +59,10 @@ public class KontoeinstellungenView extends VerticalLayout {
     private final PasswordField wiederholtesPasswortField =
             new PasswordField("Neues Passwort wiederholen");
 
+    private final Button emailSpeichernButton =
+            new Button("Neue E-Mail speichern");
+    private final Button codeSendenButton =
+            new Button("Code an meine E-Mail senden");
     private final Button codePruefenButton =
             new Button("Code bestätigen");
     private final Button passwortSpeichernButton =
@@ -67,23 +78,50 @@ public class KontoeinstellungenView extends VerticalLayout {
         this.resetService = resetService;
 
         setWidthFull();
-        setPadding(true);
+        setPadding(false);
         setSpacing(true);
         setDefaultHorizontalComponentAlignment(FlexComponent.Alignment.STRETCH);
 
         getStyle()
                 .set("box-sizing", "border-box")
-                .set("max-width", "1200px")
-                .set("margin", "0 auto")
+                .set("width", "100%")
+                .set("max-width", "none")
+                .set("margin", "0")
+                .set("padding", "24px 24px 32px 24px")
                 .set("background", "#F7F0E7");
 
         configureFields();
 
         add(
                 createHeader(),
-                createLoginDetailsCard(),
+                createInhalt()
+        );
+    }
+
+    /**
+     * Fasst Karten und Hinweis in einem eigenen, zentrierten Block zusammen.
+     * Die Überschrift bleibt davon unberührt und beginnt am linken Rand.
+     *
+     * @return zentrierter Inhaltsbereich
+     */
+    private Component createInhalt() {
+        VerticalLayout inhalt = new VerticalLayout(
+                createEmailCard(),
+                createPasswordCard(),
                 createPrivacyNote()
         );
+        inhalt.setWidthFull();
+        inhalt.setPadding(false);
+        inhalt.setSpacing(true);
+        inhalt.setAlignItems(FlexComponent.Alignment.STRETCH);
+        inhalt.setDefaultHorizontalComponentAlignment(
+                FlexComponent.Alignment.STRETCH
+        );
+        inhalt.getStyle()
+                .set("box-sizing", "border-box")
+                .set("max-width", INHALT_MAX_BREITE)
+                .set("margin", "0 auto");
+        return inhalt;
     }
 
     private void configureFields() {
@@ -93,7 +131,7 @@ public class KontoeinstellungenView extends VerticalLayout {
         styleField(aktuelleEmailField);
 
         neueEmailField.setWidthFull();
-        neueEmailField.setPlaceholder("Neue E-Mail-Adresse eingeben");
+        neueEmailField.setPlaceholder("z. B. name@beispiel.de");
         neueEmailField.getElement().setAttribute("autocomplete", "email");
         styleField(neueEmailField);
 
@@ -123,8 +161,25 @@ public class KontoeinstellungenView extends VerticalLayout {
         wiederholtesPasswortField.setVisible(false);
         styleField(wiederholtesPasswortField);
 
+        codeSendenButton.setWidthFull();
+        styleOutlineButton(codeSendenButton);
+        codeSendenButton.addClickListener(event -> codeAnfordern());
+
+        emailSpeichernButton.setWidthFull();
+        stylePrimaryButton(emailSpeichernButton);
+        emailSpeichernButton.addClickListener(event -> changeEmail());
+
         codePruefenButton.setVisible(false);
+        codePruefenButton.setWidthFull();
+        stylePrimaryButton(codePruefenButton);
+        codePruefenButton.addClickListener(event -> codeBestaetigen());
+
         passwortSpeichernButton.setVisible(false);
+        passwortSpeichernButton.setWidthFull();
+        stylePrimaryButton(passwortSpeichernButton);
+        passwortSpeichernButton.addClickListener(event -> changePassword());
+
+        styleReadonlyValue();
     }
 
     private Component createHeader() {
@@ -133,7 +188,8 @@ public class KontoeinstellungenView extends VerticalLayout {
                 .set("font-family", "Georgia, serif")
                 .set("font-size", "28px")
                 .set("color", TEXT)
-                .set("margin", "0");
+                .set("margin", "0")
+                .set("text-align", "left");
 
         Paragraph subtitle = new Paragraph(
                 "Verwalte deine E-Mail-Adresse, dein Passwort und dein Readly-Konto."
@@ -141,63 +197,62 @@ public class KontoeinstellungenView extends VerticalLayout {
         subtitle.getStyle()
                 .set("font-size", "14px")
                 .set("color", SEKUNDAER)
-                .set("margin", "6px 0 0");
+                .set("margin", "6px 0 0")
+                .set("text-align", "left");
 
         VerticalLayout header = new VerticalLayout(title, subtitle);
+        header.setWidthFull();
         header.setPadding(false);
         header.setSpacing(false);
+        header.setAlignItems(FlexComponent.Alignment.START);
+        header.getStyle()
+                .set("box-sizing", "border-box")
+                .set("text-align", "left");
         return header;
     }
 
-    private Component createLoginDetailsCard() {
-        H2 title = createSectionTitle("Anmeldedaten");
-
-        Button emailButton = new Button("E-Mail ändern", event -> changeEmail());
-        styleOutlineButton(emailButton);
-
-        VerticalLayout emailFields = new VerticalLayout(
-                aktuelleEmailField,
-                neueEmailField
+    private Component createEmailCard() {
+        VerticalLayout card = new VerticalLayout(
+                createSectionTitle("E-Mail-Adresse"),
+                createCurrentEmailBlock(),
+                createDivider("Neue E-Mail-Adresse"),
+                neueEmailField,
+                emailSpeichernButton
         );
-        emailFields.setPadding(false);
-        emailFields.setSpacing(true);
-        emailFields.setWidthFull();
+        styleCard(card);
+        return card;
+    }
 
-        HorizontalLayout emailRow = new HorizontalLayout(emailFields, emailButton);
-        emailRow.setWidthFull();
-        emailRow.setAlignItems(FlexComponent.Alignment.END);
-        emailRow.setSpacing(true);
-        emailRow.setFlexGrow(1, emailFields);
-        emailRow.getStyle().set("flex-wrap", "wrap");
+    private Component createCurrentEmailBlock() {
+        Span label = new Span("Aktuell hinterlegt");
+        label.getStyle()
+                .set("display", "block")
+                .set("font-family", "Georgia, serif")
+                .set("font-size", "13px")
+                .set("color", TEXT)
+                .set("margin", "0 0 6px");
 
-        Div separator = createSeparator();
+        VerticalLayout block = new VerticalLayout(label, aktuelleEmailAnzeige);
+        block.setPadding(false);
+        block.setSpacing(false);
+        block.setWidthFull();
+        block.setAlignItems(FlexComponent.Alignment.STRETCH);
+        return block;
+    }
 
-        Paragraph passwordHint = new Paragraph(
+    private Component createPasswordCard() {
+        Paragraph hint = new Paragraph(
                 "Lass dir einen Code an deine hinterlegte E-Mail-Adresse schicken. "
                         + "Nach der Bestätigung kannst du ein neues Passwort festlegen."
         );
-        passwordHint.getStyle()
+        hint.getStyle()
                 .set("font-size", "13px")
                 .set("color", SEKUNDAER)
-                .set("margin", "0 0 12px");
+                .set("margin", "0");
 
-        Button codeSendenButton = new Button(
-                "Code an meine E-Mail senden",
-                event -> codeAnfordern()
-        );
-        styleOutlineButton(codeSendenButton);
-        codeSendenButton.setWidthFull();
-
-        stylePrimaryButton(codePruefenButton);
-        codePruefenButton.setWidthFull();
-        codePruefenButton.addClickListener(event -> codeBestaetigen());
-
-        stylePrimaryButton(passwortSpeichernButton);
-        passwortSpeichernButton.setWidthFull();
-        passwortSpeichernButton.addClickListener(event -> changePassword());
-
-        VerticalLayout passwordFields = new VerticalLayout(
-                passwordHint,
+        VerticalLayout card = new VerticalLayout(
+                createSectionTitle("Passwort ändern"),
+                hint,
                 codeSendenButton,
                 resetCodeField,
                 codePruefenButton,
@@ -205,12 +260,6 @@ public class KontoeinstellungenView extends VerticalLayout {
                 wiederholtesPasswortField,
                 passwortSpeichernButton
         );
-        passwordFields.setPadding(false);
-        passwordFields.setSpacing(true);
-        passwordFields.setWidthFull();
-
-        VerticalLayout card =
-                new VerticalLayout(title, emailRow, separator, passwordFields);
         styleCard(card);
         return card;
     }
@@ -383,32 +432,73 @@ public class KontoeinstellungenView extends VerticalLayout {
                 .set("font-family", "Georgia, serif")
                 .set("font-size", "19px")
                 .set("color", TEXT)
-                .set("margin", "0");
+                .set("margin", "0")
+                .set("text-align", "left");
         return title;
     }
 
-    private Div createSeparator() {
-        Div separator = new Div();
-        separator.getStyle()
+    private Div createDivider(String labelText) {
+        Span label = new Span(labelText);
+        label.getStyle()
+                .set("font-family", "Georgia, serif")
+                .set("font-size", "13px")
+                .set("color", TEXT)
+                .set("white-space", "nowrap");
+
+        Div line = new Div();
+        line.getStyle()
                 .set("height", "1px")
-                .set("width", "100%")
                 .set("background", RAHMEN)
-                .set("margin", "10px 0");
-        return separator;
+                .set("flex", "1 1 auto")
+                .set("margin-left", "10px");
+
+        HorizontalLayout row = new HorizontalLayout(label, line);
+        row.setWidthFull();
+        row.setPadding(false);
+        row.setSpacing(false);
+        row.setAlignItems(FlexComponent.Alignment.CENTER);
+        row.getStyle().set("margin-top", "10px");
+
+        Div wrapper = new Div(row);
+        wrapper.setWidthFull();
+        wrapper.getStyle().set("padding-top", "14px");
+        return wrapper;
+    }
+
+    private void styleReadonlyValue() {
+        aktuelleEmailAnzeige.setText(
+                getCurrentEmail().isBlank()
+                        ? "Keine E-Mail hinterlegt"
+                        : getCurrentEmail()
+        );
+        aktuelleEmailAnzeige.getStyle()
+                .set("box-sizing", "border-box")
+                .set("width", "100%")
+                .set("padding", "8px 12px")
+                .set("font-size", "14px")
+                .set("color", TEXT)
+                .set("background", "#f4ece3")
+                .set("border", "1px dashed " + FELD_RAHMEN)
+                .set("border-radius", "6px");
     }
 
     private void styleField(Component field) {
         field.getStyle()
                 .set("--vaadin-input-field-border-radius", "6px")
-                .set("--vaadin-input-field-border-color", RAHMEN)
-                .set("--vaadin-input-field-background", "#fffdf9")
-                .set("--vaadin-input-field-label-color", TEXT);
+                .set("--vaadin-input-field-border-width", "1.5px")
+                .set("--vaadin-input-field-border-color", FELD_RAHMEN)
+                .set("--vaadin-input-field-background", FELD_HINTERGRUND)
+                .set("--vaadin-input-field-label-color", TEXT)
+                .set("--vaadin-input-field-label-font-weight", "700")
+                .set("--vaadin-input-field-label-font-size", "14px")
+                .set("--vaadin-input-field-background-color", FELD_HINTERGRUND);
     }
 
     private void styleCard(VerticalLayout card) {
         card.setWidthFull();
         card.setPadding(true);
         card.setSpacing(true);
+        card.setAlignItems(FlexComponent.Alignment.STRETCH);
         card.getStyle()
                 .set("box-sizing", "border-box")
                 .set("background", KARTE)
@@ -423,7 +513,8 @@ public class KontoeinstellungenView extends VerticalLayout {
                 .set("border", "1px solid " + BURGUNDER)
                 .set("border-radius", "6px")
                 .set("background", "transparent")
-                .set("color", BURGUNDER);
+                .set("color", BURGUNDER)
+                .set("font-weight", "600");
     }
 
     private void stylePrimaryButton(Button button) {
@@ -431,7 +522,8 @@ public class KontoeinstellungenView extends VerticalLayout {
         button.getStyle()
                 .set("background", BURGUNDER)
                 .set("color", "white")
-                .set("border-radius", "6px");
+                .set("border-radius", "6px")
+                .set("font-weight", "600");
     }
 
     private String getCurrentEmail() {

@@ -12,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RegistrierungService {
 
+    /** Mindestlaenge eines Passworts, wie beim Zuruecksetzen. */
+    public static final int MIN_PASSWORT_LAENGE = 8;
+
     private final UserRepository userRepository;
     private final RolleRepository rolleRepository;
     private final PasswordEncoder passwordEncoder;
@@ -32,6 +35,12 @@ public class RegistrierungService {
 
         if (bereinigteEmail.isBlank()) {
             throw new IllegalArgumentException("Bitte gib eine E-Mail-Adresse ein.");
+        }
+
+        if (passwort == null || passwort.length() < MIN_PASSWORT_LAENGE) {
+            throw new IllegalArgumentException(
+                    "Das Passwort muss mindestens " + MIN_PASSWORT_LAENGE
+                            + " Zeichen haben.");
         }
 
         if (userRepository.existsByEmail(bereinigteEmail)) {
