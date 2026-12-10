@@ -20,8 +20,8 @@ public class AutorProfilService {
     private final AuthenticatedUser authenticatedUser; // deinen bestehenden Import nutzen
 
     public AutorProfilService(AutorRepository autorRepository,
-                              UserRepository userRepository,
-                              AuthenticatedUser authenticatedUser) {
+                            UserRepository userRepository,
+                            AuthenticatedUser authenticatedUser) {
         this.autorRepository = autorRepository;
         this.userRepository = userRepository;
         this.authenticatedUser = authenticatedUser;

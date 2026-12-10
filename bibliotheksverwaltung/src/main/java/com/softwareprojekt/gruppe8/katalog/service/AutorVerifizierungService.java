@@ -24,9 +24,9 @@ public class AutorVerifizierungService {
     private final AuthenticatedUser authenticatedUser;
 
     public AutorVerifizierungService(UserRepository userRepository,
-                                     AutorRepository autorRepository,
-                                     RolleRepository rolleRepository,
-                                     AuthenticatedUser authenticatedUser) {
+                                    AutorRepository autorRepository,
+                                    RolleRepository rolleRepository,
+                                    AuthenticatedUser authenticatedUser) {
         this.userRepository = userRepository;
         this.autorRepository = autorRepository;
         this.rolleRepository = rolleRepository;
