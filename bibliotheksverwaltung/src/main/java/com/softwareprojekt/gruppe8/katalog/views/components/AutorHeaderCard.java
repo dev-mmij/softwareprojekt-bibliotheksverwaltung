@@ -59,6 +59,7 @@ public class AutorHeaderCard extends Div {
         booksStat.add(booksCount, new Span(anzahlBuecher == 1 ? " veröffentlichtes Buch" : " veröffentlichte Bücher"));
 
         Span followerStat = new Span();
+        followerCountSpan.setText(String.valueOf(initialFollowers));
         followerCountSpan.addClassName("autor-stat-highlight");
         followerStat.add(followerCountSpan, new Span(" Follower"));
 
