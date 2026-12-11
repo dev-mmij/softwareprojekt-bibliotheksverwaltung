@@ -17,7 +17,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -67,11 +66,11 @@ public class User extends AbstractEntity {
     private Autor autor;
 
     /**
-     * Zeitpunkt, bis zu dem der Nutzer für die Anmeldung gesperrt ist.
-     * null bedeutet: kein Timeout.
+     * true bedeutet: Der Nutzer ist dauerhaft für die Anmeldung gesperrt.
+     * Die Sperre bleibt bestehen, bis ein Admin sie wieder aufhebt.
      */
-    @Column(name = "gesperrt_bis")
-    private Instant gesperrtBis;
+    @Column(name = "gesperrt", nullable = false)
+    private boolean gesperrt = false;
 
     public String getEmail() {
         return email;
@@ -145,15 +144,11 @@ public class User extends AbstractEntity {
         this.autor = autor;
     }
 
-    public Instant getGesperrtBis() {
-        return gesperrtBis;
+    public boolean isGesperrt() {
+        return gesperrt;
     }
 
-    public void setGesperrtBis(Instant gesperrtBis) {
-        this.gesperrtBis = gesperrtBis;
-    }
-
-    public boolean istAktuellGesperrt() {
-        return gesperrtBis != null && gesperrtBis.isAfter(Instant.now());
+    public void setGesperrt(boolean gesperrt) {
+        this.gesperrt = gesperrt;
     }
 }

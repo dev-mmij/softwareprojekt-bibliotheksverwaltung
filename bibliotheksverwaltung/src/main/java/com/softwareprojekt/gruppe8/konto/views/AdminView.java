@@ -5,6 +5,7 @@ import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
@@ -33,6 +34,8 @@ import java.util.Locale;
 )
 @RolesAllowed("ADMIN")
 public class AdminView extends VerticalLayout {
+
+    private static final String BURGUNDER = "#812f3b";
 
     private final UserService userService;
     private final Div userList = new Div();
@@ -92,6 +95,22 @@ public class AdminView extends VerticalLayout {
                 .set("margin", "0 0 0.5rem")
                 .set("overflow-wrap", "anywhere");
 
+        Div kopf = new Div(name);
+
+        if (user.isGesperrt()) {
+            Span badge = new Span("Gesperrt");
+            badge.getStyle()
+                    .set("display", "inline-block")
+                    .set("font-size", "11px")
+                    .set("padding", "2px 8px")
+                    .set("border-radius", "999px")
+                    .set("background", "#f3d9dc")
+                    .set("color", BURGUNDER)
+                    .set("margin-bottom", "0.5rem");
+
+            kopf.add(badge);
+        }
+
         Div actions = new Div();
         actions.getStyle()
                 .set("display", "flex")
@@ -109,14 +128,27 @@ public class AdminView extends VerticalLayout {
                 event -> bestaetigePasswortReset(user)
         );
 
+        Button sperrButton = new Button(
+                user.isGesperrt() ? "Entsperren" : "Sperren",
+                event -> {
+                    if (user.isGesperrt()) {
+                        entsperre(user);
+                    } else {
+                        bestaetigeSperren(user);
+                    }
+                }
+        );
+
         Button loeschenButton = new Button(
                 "Löschen",
                 event -> bestaetigeLoeschen(user)
         );
+        loeschenButton.addThemeVariants(ButtonVariant.LUMO_ERROR);
 
         Button[] buttons = {
                 ansehenButton,
                 passwortButton,
+                sperrButton,
                 loeschenButton
         };
 
@@ -126,7 +158,7 @@ public class AdminView extends VerticalLayout {
             actions.add(button);
         }
 
-        card.add(name, actions);
+        card.add(kopf, actions);
         return card;
     }
 
@@ -185,7 +217,10 @@ public class AdminView extends VerticalLayout {
                         : geladenerUser.getEmail())),
                 new Span("Vorname: " + vorname),
                 new Span("Nachname: " + nachname),
-                new Span("Anzeigename: " + anzeigename)
+                new Span("Anzeigename: " + anzeigename),
+                new Span("Status: " + (geladenerUser.isGesperrt()
+                        ? "Gesperrt"
+                        : "Aktiv"))
         );
 
         Button schliessen = new Button(
@@ -232,6 +267,51 @@ public class AdminView extends VerticalLayout {
         dialog.open();
     }
 
+    private void bestaetigeSperren(User user) {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Nutzer sperren?");
+
+        String email = user.getEmail() == null
+                ? "diesen Nutzer"
+                : user.getEmail();
+
+        dialog.add(
+                "Soll der Nutzer „" + email
+                        + "“ für die Anmeldung gesperrt werden? Die Sperre "
+                        + "bleibt bestehen, bis sie manuell aufgehoben wird."
+        );
+
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
+
+        Button bestaetigen = new Button("Sperren", event -> {
+            try {
+                userService.sperren(user.getId());
+                dialog.close();
+                aktualisiereNutzerliste();
+                Notification.show("Nutzer wurde gesperrt.");
+            } catch (RuntimeException exception) {
+                Notification.show("Nutzer konnte nicht gesperrt werden.");
+            }
+        });
+        bestaetigen.addThemeVariants(ButtonVariant.LUMO_ERROR);
+
+        dialog.getFooter().add(abbrechen, bestaetigen);
+        dialog.open();
+    }
+
+    private void entsperre(User user) {
+        try {
+            userService.entsperren(user.getId());
+            aktualisiereNutzerliste();
+            Notification.show("Sperre wurde aufgehoben.");
+        } catch (RuntimeException exception) {
+            Notification.show("Sperre konnte nicht aufgehoben werden.");
+        }
+    }
+
     private void bestaetigeLoeschen(User user) {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Nutzer löschen?");
@@ -257,10 +337,10 @@ public class AdminView extends VerticalLayout {
                 aktualisiereNutzerliste();
                 Notification.show("Nutzer wurde gelöscht.");
             } catch (RuntimeException exception) {
-                exception.printStackTrace(); // vorübergehend zur Fehlersuche
                 Notification.show("Nutzer konnte nicht gelöscht werden.");
             }
         });
+        loeschen.addThemeVariants(ButtonVariant.LUMO_ERROR);
 
         dialog.getFooter().add(abbrechen, loeschen);
         dialog.open();
