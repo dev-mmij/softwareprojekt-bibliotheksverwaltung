@@ -8,7 +8,7 @@ import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
 import com.softwareprojekt.gruppe8.bewertung.dto.RatingSummaryDto;
-import com.softwareprojekt.gruppe8.katalog.util.KatalogFilterHelper;
+import com.softwareprojekt.gruppe8.katalog.util.KatalogSuchAlgorithmus;
 import com.softwareprojekt.gruppe8.katalog.views.components.katalog.BuchCard;
 import com.softwareprojekt.gruppe8.katalog.views.components.katalog.KatalogFilterSidebar;
 import com.vaadin.flow.component.Component;
@@ -47,6 +47,7 @@ public class KatalogView extends VerticalLayout {
     private final Map<Long, RatingSummaryDto> ratingSummaries;
     private final BibliothekService bibliothekService;
     private final AuthenticatedUser authenticatedUser;
+    private final KatalogSuchAlgorithmus suchAlgorithmus;
 
     private final TextField searchField = new TextField();
     private final ComboBox<String> sortComboBox = new ComboBox<>();
@@ -58,9 +59,11 @@ public class KatalogView extends VerticalLayout {
     public KatalogView(BuchService buchService,
                        BibliothekService bibliothekService,
                        AuthenticatedUser authenticatedUser,
-                       RatingService ratingService) {
+                       RatingService ratingService,
+                       KatalogSuchAlgorithmus suchAlgorithmus) {
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
+        this.suchAlgorithmus = suchAlgorithmus;
         this.alleBuecher = buchService.searchByTitel("");
         this.ratingSummaries = ratingService.getAllRatingSummaries().stream()
                 .collect(Collectors.toMap(RatingSummaryDto::buchId, s -> s));
@@ -160,7 +163,7 @@ public class KatalogView extends VerticalLayout {
 
     private void updateList() {
         String query = searchField.getValue() != null ? searchField.getValue().trim() : "";
-        List<Buch> filtered = KatalogFilterHelper.filterAndSort(
+        List<KatalogSuchAlgorithmus.SuchErgebnis> ergebnisse = suchAlgorithmus.sucheUndBewerte(
                 alleBuecher,
                 query,
                 filterSidebar.getSelectedGenres(),
@@ -171,14 +174,22 @@ public class KatalogView extends VerticalLayout {
                 sortComboBox.getValue()
         );
 
+        boolean hasQuery = !query.isEmpty();
         cardsContainer.removeAll();
-        filtered.forEach(buch -> cardsContainer.add(
-                new BuchCard(buch, ratingSummaries.get(buch.getId()), buchIdZuEintragId, bibliothekService, authenticatedUser)
+        ergebnisse.forEach(res -> cardsContainer.add(
+                new BuchCard(
+                        res.buch(),
+                        ratingSummaries.get(res.buch().getId()),
+                        buchIdZuEintragId,
+                        bibliothekService,
+                        authenticatedUser,
+                        hasQuery ? res.score() : null
+                )
         ));
 
         resultCountLabel.setText(query.isEmpty()
-                ? filtered.size() + " Bücher im Katalog"
-                : filtered.size() + " Bücher für „" + query + "“");
-        footerInfoLabel.setText("Alle " + filtered.size() + " Ergebnisse · Suche nach Titel, Autor oder ISBN.");
+                ? ergebnisse.size() + " Bücher im Katalog"
+                : ergebnisse.size() + " Bücher für „" + query + "“");
+        footerInfoLabel.setText("Alle " + ergebnisse.size() + " Ergebnisse · Suche nach Titel, Autor oder ISBN.");
     }
 }

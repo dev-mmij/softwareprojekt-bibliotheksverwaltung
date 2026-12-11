@@ -103,3 +103,22 @@
     font-size: 0.88rem;
     cursor: pointer;
 }
+
+.buch-score-badge {
+    display: inline-block;
+    width: fit-content;
+    margin-top: 0.35rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background-color: #f3efe8;
+    color: #5c4b3b;
+    border: 1px solid #dfd6c7;
+}
+
+.buch-score-badge.top-treffer {
+    background-color: #fdf3e7;
+    color: #8b3a2b;
+    border-color: #e6c2a8;
+}
