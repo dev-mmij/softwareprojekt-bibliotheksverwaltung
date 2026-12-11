@@ -39,6 +39,15 @@ public class BuchCard extends HorizontalLayout {
                     Map<Long, Long> buchIdZuEintragId,
                     BibliothekService bibliothekService,
                     AuthenticatedUser authenticatedUser) {
+        this(buch, ratingSummary, buchIdZuEintragId, bibliothekService, authenticatedUser, null);
+    }
+
+    public BuchCard(Buch buch,
+                    RatingSummaryDto ratingSummary,
+                    Map<Long, Long> buchIdZuEintragId,
+                    BibliothekService bibliothekService,
+                    AuthenticatedUser authenticatedUser,
+                    Double relevanzScore) {
         this.buch = buch;
         this.buchIdZuEintragId = buchIdZuEintragId;
         this.bibliothekService = bibliothekService;
@@ -49,6 +58,20 @@ public class BuchCard extends HorizontalLayout {
         setAlignItems(Alignment.STRETCH);
 
         VerticalLayout infoCol = buildInfoColumn(ratingSummary);
+
+        if (relevanzScore != null && relevanzScore > 0) {
+            String badgeText = relevanzScore >= 80
+                    ? String.format("★ Top-Treffer (Score: %.0f)", relevanzScore)
+                    : String.format("Relevanz-Score: %.0f", relevanzScore);
+
+            Span scoreBadge = new Span(badgeText);
+            scoreBadge.addClassName("buch-score-badge");
+            if (relevanzScore >= 80) {
+                scoreBadge.addClassName("top-treffer");
+            }
+            infoCol.add(scoreBadge);
+        }
+
         add(buildCover(), infoCol, buildActionColumn());
         setFlexGrow(1, infoCol);
     }
