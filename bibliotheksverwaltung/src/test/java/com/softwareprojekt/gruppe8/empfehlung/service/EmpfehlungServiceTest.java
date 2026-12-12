@@ -42,6 +42,8 @@ class EmpfehlungServiceTest {
     @Autowired
     private EmpfehlungService empfehlungService;
     @Autowired
+    private BuchInfoCache buchInfoCache;
+    @Autowired
     private EmpfehlungRepository empfehlungRepository;
     @Autowired
     private EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository;
@@ -81,6 +83,8 @@ class EmpfehlungServiceTest {
             buchRepository.save(buch);
         }
         benutzer = erzeugeBenutzer("anna");
+
+        buchInfoCache.leere(); // Sicherstellen, dass die Testbücher in den Cache geladen werden
     }
 
     /**

@@ -301,19 +301,26 @@ public class EmpfehlungService {
 
     /**
      * Speichert die Vorschläge einer Empfehlungsrunde als Empfehlungen in der Datenbank.
+     * Dafür werden nur die vorgeschlagenen Bücher einzeln geladen. Wurde ein Buch inzwischen gelöscht,
+     * wird der Vorschlag übersprungen und der {@link BuchInfoCache} geleert, damit die nächste Runde
+     * mit dem aktuellen Katalog arbeitet.
      *
-     * @param benutzer      Benutzer, für den die Vorschläge gespeichert werden
-     * @param vorschlaege   vom Algorithmus berechnete Vorschläge
+     * @param benutzer    Benutzer, für den die Vorschläge gespeichert werden
+     * @param vorschlaege vom Algorithmus berechnete Vorschläge
      * @return gespeicherte Empfehlungen in der Reihenfolge der Vorschläge
-     * @throws NoSuchElementException wenn ein vorgeschlagenes Buch nicht mehr existiert
      */
     private List<Empfehlung> speichereVorschlaege(User benutzer, List<Vorschlag> vorschlaege) {
         List<Empfehlung> empfehlungen = new ArrayList<>();
         for (Vorschlag vorschlag : vorschlaege) {
-            Buch buch = buchService.findById(vorschlag.buchId()).orElseThrow();
-            String begruendung = begruendungsFormulierer.formuliere(vorschlag.begruendung());
-            empfehlungen.add(new Empfehlung(benutzer, buch, begruendung, vorschlag.score(),
-                    vorschlag.position(), vorschlag.istExploration()));
+            Optional<Buch> buch = buchService.findById(vorschlag.buchId());
+            if (buch.isPresent()) {
+                String begruendung = begruendungsFormulierer.formuliere(vorschlag.begruendung());
+                empfehlungen.add(new Empfehlung(benutzer, buch.get(), begruendung, vorschlag.score(),
+                        vorschlag.position(), vorschlag.istExploration()));
+            } else {
+                LOG.warn("Buch {} ist nicht mehr vorhanden, der Cache wird neu geladen.", vorschlag.buchId());
+                buchInfoCache.leere();
+            }
         }
         empfehlungRepository.saveAll(empfehlungen);
         return empfehlungen;
