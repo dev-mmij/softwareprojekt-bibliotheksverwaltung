@@ -11,12 +11,22 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Speichert und lädt das Feedback der Benutzer zu empfohlenen Büchern.
+ *
+ * @author Niklas Prell
+ */
 public interface EmpfehlungsfeedbackRepository extends ListCrudRepository<Empfehlungsfeedback, Long> {
 
     List<Empfehlungsfeedback> findAllByBenutzer(User benutzer);
 
     Optional<Empfehlungsfeedback> findByBenutzerAndBuch(User benutzer, Buch buch);
 
+    /**
+     * Löscht das gesamte Feedback eines Benutzers
+     *
+     * @param benutzer Benutzer, dessen Feedback gelöscht wird
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from Empfehlungsfeedback f where f.benutzer = :benutzer")
     void deleteAllByBenutzer(@Param("benutzer") User benutzer);
