@@ -14,7 +14,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.Optional;
 
 @Service
@@ -98,14 +97,7 @@ public class UserService {
 
     @Transactional
     public void passwortZuruecksetzen(Long userId) {
-        if (userId == null) {
-            throw new IllegalArgumentException("Nutzer nicht gefunden");
-        }
-
-        User user = repository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Nutzer nicht gefunden"));
-
+        User user = findeNutzerOderFehler(userId);
         passwortResetService.codeAnfordern(user.getEmail());
     }
 
@@ -113,39 +105,28 @@ public class UserService {
         return (int) repository.count();
     }
 
+    /**
+     * Sperrt den Nutzer dauerhaft für die Anmeldung. Die Sperre bleibt
+     * bestehen, bis sie über {@link #entsperren(Long)} aufgehoben wird.
+     */
     @Transactional
-    public void timeout(Long userId, Instant bis) {
-        User user = repository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Nutzer nicht gefunden"));
-
-        if (bis == null || !bis.isAfter(Instant.now())) {
-            throw new IllegalArgumentException(
-                    "Das Timeout muss in der Zukunft liegen"
-            );
-        }
-
-        user.setGesperrtBis(bis);
+    public void sperren(Long userId) {
+        User user = findeNutzerOderFehler(userId);
+        user.setGesperrt(true);
     }
 
+    /**
+     * Hebt eine bestehende Sperre wieder auf.
+     */
     @Transactional
-    public void timeoutAufheben(Long userId) {
-        User user = repository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Nutzer nicht gefunden"));
-
-        user.setGesperrtBis(null);
+    public void entsperren(Long userId) {
+        User user = findeNutzerOderFehler(userId);
+        user.setGesperrt(false);
     }
 
     @Transactional
     public void loeschen(Long userId) {
-        if (userId == null) {
-            throw new IllegalArgumentException("Nutzer nicht gefunden");
-        }
-
-        User user = repository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Nutzer nicht gefunden"));
+        User user = findeNutzerOderFehler(userId);
 
         empfehlungRepository.deleteAllByBenutzer(user);
         autorFollowRepository.deleteAllByUser_Id(userId);
@@ -156,5 +137,15 @@ public class UserService {
 
         // Das Profil wird durch CascadeType.ALL und orphanRemoval mitgelöscht.
         repository.delete(user);
+    }
+
+    private User findeNutzerOderFehler(Long userId) {
+        if (userId == null) {
+            throw new IllegalArgumentException("Nutzer nicht gefunden");
+        }
+
+        return repository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Nutzer nicht gefunden"));
     }
 }
