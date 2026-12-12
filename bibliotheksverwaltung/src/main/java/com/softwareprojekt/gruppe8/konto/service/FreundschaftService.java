@@ -201,6 +201,29 @@ public class FreundschaftService {
         anfrageRepository.save(anfrage);
     }
 
+    /**
+     * Zieht eine selbst gesendete, noch offene Anfrage zurück.
+     */
+    public void zieheAnfrageZurueck(Long anfrageId, User angemeldeterUser) {
+        Freundschaftsanfrage anfrage = anfrageRepository.findById(anfrageId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Anfrage nicht gefunden."));
+
+        if (!gleicherBenutzer(anfrage.getAbsender(), angemeldeterUser)) {
+            throw new IllegalStateException(
+                    "Du darfst diese Anfrage nicht zurückziehen."
+            );
+        }
+
+        if (anfrage.getStatus() != Anfragestatus.AUSSTEHEND) {
+            throw new IllegalStateException(
+                    "Diese Anfrage ist nicht mehr offen."
+            );
+        }
+
+        anfrageRepository.delete(anfrage);
+    }
+
     private boolean gleicherBenutzer(User user1, User user2) {
         return user1 != null
                 && user2 != null

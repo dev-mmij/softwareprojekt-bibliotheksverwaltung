@@ -100,11 +100,6 @@ public class AdminView extends VerticalLayout {
                 event -> zeigeDetails(user)
         );
 
-        Button passwortButton = new Button(
-                "Passwort zurücksetzen",
-                event -> bestaetigePasswortReset(user)
-        );
-
         Button sperrButton = new Button(
                 user.isGesperrt() ? "Entsperren" : "Sperren",
                 event -> {
@@ -124,7 +119,6 @@ public class AdminView extends VerticalLayout {
 
         Button[] buttons = {
                 ansehenButton,
-                passwortButton,
                 sperrButton,
                 loeschenButton
         };
@@ -206,40 +200,6 @@ public class AdminView extends VerticalLayout {
 
         dialog.add(inhalt);
         dialog.getFooter().add(schliessen);
-        dialog.open();
-    }
-
-    private void bestaetigePasswortReset(User user) {
-        Dialog dialog = new Dialog();
-        dialog.setHeaderTitle("Passwort zurücksetzen?");
-
-        String email = user.getEmail() == null
-                ? "dieser Nutzer"
-                : user.getEmail();
-
-        dialog.add(
-                "Für „" + email
-                        + "“ soll ein Passwort-Reset ausgelöst werden."
-        );
-
-        Button abbrechen = new Button(
-                "Abbrechen",
-                event -> dialog.close()
-        );
-
-        Button bestaetigen = new Button("Reset auslösen", event -> {
-            try {
-                userService.passwortZuruecksetzen(user.getId());
-                dialog.close();
-                Notification.show("Passwort-Reset wurde ausgelöst.");
-            } catch (RuntimeException exception) {
-                Notification.show(
-                        "Passwort-Reset konnte nicht ausgelöst werden."
-                );
-            }
-        });
-
-        dialog.getFooter().add(abbrechen, bestaetigen);
         dialog.open();
     }
 
