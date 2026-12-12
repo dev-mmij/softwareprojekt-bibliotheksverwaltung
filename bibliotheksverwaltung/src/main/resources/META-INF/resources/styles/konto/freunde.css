@@ -1,0 +1,274 @@
+/*
+ * Freunde: Anfragen, Freundesliste, Chat
+ * Nutzt ausschliesslich die Tokens aus styles/styles.css.
+ *
+ * @author ...
+ */
+
+.freunde-view {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 24px 24px 32px;
+}
+
+.freunde-view .inhalt {
+    box-sizing: border-box;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.freunde-view .ueberschrift {
+    text-align: left;
+}
+
+.freunde-view .seitentitel {
+    font-family: var(--readly-schrift-ueberschrift);
+    color: var(--readly-text);
+    margin: 0;
+    text-align: left;
+}
+
+.freunde-view .seitenuntertitel {
+    color: var(--readly-text-sekundaer);
+    margin: 0;
+    text-align: left;
+}
+
+.freunde-view .abschnitt-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    margin: 0;
+    color: var(--readly-text);
+}
+
+.freunde-view .button-primaer {
+    background: var(--readly-primaer);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.freunde-view .anzahl-text {
+    font-size: 0.8rem;
+    color: var(--readly-text-sekundaer);
+}
+
+.freunde-view .leer-hinweis {
+    color: var(--readly-text-sekundaer);
+    padding: 16px;
+}
+
+.freunde-view .liste-hinweis {
+    color: var(--readly-text-sekundaer);
+    padding: 20px 8px;
+}
+
+.freunde-view .freundeliste {
+    box-sizing: border-box;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 16px;
+}
+
+.freunde-view .chat {
+    box-sizing: border-box;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 16px;
+}
+
+.freunde-view .chat-aktionen {
+    border-bottom: 1px solid var(--readly-rahmen);
+    padding-bottom: 8px;
+}
+
+.freunde-view .chat-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--readly-text);
+}
+
+.freunde-view .nachrichtenliste {
+    box-sizing: border-box;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;
+    background: var(--readly-hintergrund);
+    border-radius: 10px;
+}
+
+.freunde-view .chat-platzhalter {
+    color: var(--readly-text-sekundaer);
+    text-align: center;
+    padding: 40px 20px;
+}
+
+/* ---------- Freundeseintrag ---------- */
+
+.freunde-view .freund-eintrag {
+    width: 100%;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--readly-rahmen);
+    cursor: pointer;
+}
+
+.freunde-view .avatar-bild {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.freunde-view .avatar-kuerzel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    box-sizing: border-box;
+    flex: 0 0 40px;
+    border-radius: 50%;
+    background: var(--readly-primaer-gedaempft);
+    color: var(--readly-primaer);
+    font-size: 0.75rem;
+}
+
+.freunde-view .name-text {
+    font-weight: 600;
+    color: var(--readly-text);
+}
+
+.freunde-view .seit-text {
+    font-size: 0.75rem;
+    color: var(--readly-text-sekundaer);
+}
+
+.freunde-view .ungelesen-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: var(--readly-primaer);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+/* ---------- Popup: Freundesprofil ---------- */
+
+.freunde-view .popup-inhalt {
+    box-sizing: border-box;
+    padding: 8px 4px 20px;
+}
+
+.freunde-view .popup-profilkopf {
+    box-sizing: border-box;
+    padding: 18px;
+    background: var(--readly-hintergrund);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 16px;
+}
+
+.freunde-view .popup-bild {
+    width: 88px;
+    height: 88px;
+    min-width: 88px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--readly-primaer-gedaempft);
+    border: 3px solid var(--readly-flaeche);
+    box-shadow: 0 2px 10px var(--readly-schatten);
+}
+
+.freunde-view .popup-name {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.6rem;
+    line-height: 1.2;
+    color: var(--readly-text);
+    margin: 0;
+}
+
+.freunde-view .popup-abschnitt {
+    box-sizing: border-box;
+    padding: 14px 16px;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 12px;
+}
+
+.freunde-view .popup-abschnitt-titel {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--readly-text);
+    margin: 0;
+}
+
+.freunde-view .popup-abschnitt-text {
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--readly-text-sekundaer);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 2px 0 0;
+}
+
+/* ---------- Chatnachrichten ---------- */
+
+.freunde-view .tages-ueberschrift {
+    font-size: 0.75rem;
+    color: var(--readly-text-sekundaer);
+    text-align: center;
+    padding: 8px 0;
+}
+
+.freunde-view .nachricht {
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border-radius: 10px;
+    max-width: 70%;
+    overflow-wrap: anywhere;
+}
+
+.freunde-view .nachricht-eigen {
+    align-self: flex-end;
+    background: var(--readly-primaer);
+    color: #ffffff;
+}
+
+.freunde-view .nachricht-fremd {
+    align-self: flex-start;
+    background: var(--readly-primaer-gedaempft);
+    color: var(--readly-text);
+}
+
+.freunde-view .nachricht-zeit {
+    font-size: 0.7rem;
+    color: var(--readly-text-sekundaer);
+}
+
+/* ---------- Anfragekarten ---------- */
+
+.freunde-view .anfrage-name {
+    font-weight: 600;
+    color: var(--readly-text);
+}
+
+.freunde-view .anfrage-status {
+    color: var(--readly-text-sekundaer);
+}
+
+.freunde-view .anfrage-karte {
+    box-sizing: border-box;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 16px;
+    padding: 16px;
+}

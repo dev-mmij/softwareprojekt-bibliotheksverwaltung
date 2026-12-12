@@ -1,0 +1,62 @@
+/*
+ * Nutzerverwaltung (Admin)
+ *
+ * @author ...
+ */
+
+.admin-view {
+    box-sizing: border-box;
+}
+
+.admin-view .nutzerliste {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 1rem;
+    width: 100%;
+}
+
+.admin-view .nutzer-karte {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--readly-rahmen);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--readly-flaeche);
+}
+
+.admin-view .nutzer-email {
+    margin: 0 0 0.5rem;
+    overflow-wrap: anywhere;
+    color: var(--readly-text);
+}
+
+.admin-view .karten-kopf {
+    display: block;
+}
+
+/* Wird in Java gesetzt, wenn der Nutzer gesperrt ist */
+.admin-view .status-badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--readly-primaer-gedaempft);
+    color: var(--readly-primaer);
+    margin-bottom: 0.5rem;
+}
+
+.admin-view .karten-aktionen {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.admin-view .karten-aktionen vaadin-button {
+    width: 100%;
+    margin: 0;
+}
+
+.admin-view .keine-treffer {
+    grid-column: 1 / -1;
+}

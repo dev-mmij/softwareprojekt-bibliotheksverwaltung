@@ -46,18 +46,9 @@ import java.util.Base64;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
 @Menu(title = "Mein Profil", order = 500, icon = LineAwesomeIconUrl.USER_SOLID)
-@StyleSheet("./styles/katalog/admin-autoren.css")
 @PermitAll
+@StyleSheet("context://styles/konto/profil.css")
 public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
-
-    /** Breite des zentrierten Inhaltsbereichs unter der Überschrift. */
-    private static final String INHALT_MAX_BREITE = "1200px";
-
-    private final String burgunder = "#7A2E3A";
-    private final String text = "var(--readly-text)";
-    private final String sekundaer = "var(--readly-text-sekundaer)";
-    private final String flaeche = "var(--readly-flaeche)";
-    private final String rahmen = "var(--readly-rahmen)";
 
     private final UserService userService;
     private final AutorVerifizierungService autorVerifizierungService;
@@ -87,17 +78,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         this.userService = userService;
         this.autorVerifizierungService = autorVerifizierungService;
 
+        addClassName("profil-view");
         setWidthFull();
         setPadding(false);
         setSpacing(true);
-
-        getStyle()
-                .set("box-sizing", "border-box")
-                .set("width", "100%")
-                .set("max-width", "none")
-                .set("margin", "0")
-                .set("padding", "24px 24px 32px 24px")
-                .set("background", "#F7F0E7");
 
         add(erstelleKopfbereich(), erstelleInhalt());
         ladeProfilFuerAngemeldetenBenutzer();
@@ -111,38 +95,28 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
      */
     private Component erstelleInhalt() {
         VerticalLayout inhalt = new VerticalLayout(erstelleProfilbereich());
+        inhalt.addClassName("inhalt");
         inhalt.setWidthFull();
         inhalt.setPadding(false);
         inhalt.setSpacing(true);
-        inhalt.getStyle()
-                .set("box-sizing", "border-box")
-                .set("max-width", INHALT_MAX_BREITE)
-                .set("margin", "0 auto");
         return inhalt;
     }
 
     private Component erstelleKopfbereich() {
         H1 titel = new H1("Mein Profil");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", text)
-                .set("margin", "0")
-                .set("text-align", "left");
+        titel.addClassName("seitentitel");
 
         Paragraph beschreibung = new Paragraph(
                 "Ein paar Zeilen über dich und deine Liebe zu Büchern."
         );
-        beschreibung.getStyle()
-                .set("color", sekundaer)
-                .set("margin", "0")
-                .set("text-align", "left");
+        beschreibung.addClassName("seitenuntertitel");
 
         VerticalLayout bereich = new VerticalLayout(titel, beschreibung);
+        bereich.addClassName("ueberschrift");
         bereich.setWidthFull();
         bereich.setPadding(false);
         bereich.setSpacing(false);
         bereich.setAlignItems(Alignment.START);
-        bereich.getStyle().set("text-align", "left");
 
         return bereich;
     }
@@ -151,7 +125,6 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         AutorAntragCard autorAntragCard =
                 new AutorAntragCard(autorVerifizierungService);
         autorAntragCard.setWidthFull();
-        autorAntragCard.getStyle().set("box-sizing", "border-box");
 
         VerticalLayout linkeSpalte = new VerticalLayout(
                 erstellePersoenlicheAngaben(),
@@ -176,11 +149,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
     private VerticalLayout erstellePersoenlicheAngaben() {
         H2 titel = new H2("Persönliche Angaben");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("font-size", "1.15rem")
-                .set("margin", "0")
-                .set("color", text);
+        titel.addClassName("abschnitt-titel");
 
         vorname = erstelleTextfeld("Vorname");
         nachname = erstelleTextfeld("Nachname");
@@ -197,31 +166,26 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         bio = new TextArea("Kurze Bio");
         bio.setWidthFull();
         bio.setMinHeight("90px");
-        styleTextField(bio);
 
         Button speichern = new Button("Änderungen speichern");
         speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        speichern.getStyle()
-                .set("background", burgunder)
-                .set("color", "white");
+        speichern.addClassName("button-primaer");
         speichern.addClickListener(event -> speichereProfil());
 
         HorizontalLayout aktionen = new HorizontalLayout(speichern);
+        aktionen.addClassName("aktions-zeile");
         aktionen.setWidthFull();
         aktionen.setJustifyContentMode(JustifyContentMode.END);
-        aktionen.getStyle()
-                .set("border-top", "1px solid " + rahmen)
-                .set("padding-top", "16px");
 
         VerticalLayout karte = new VerticalLayout(
                 titel, namen, anzeigename, standort, bio, aktionen
         );
 
+        karte.addClassName("profil-karte");
         karte.setPadding(true);
         karte.setSpacing(true);
         karte.setWidthFull();
         karte.setMaxWidth("680px");
-        styleKarte(karte);
 
         return karte;
     }
@@ -230,11 +194,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         profilbildVorschau = new Image();
         profilbildVorschau.setWidth("72px");
         profilbildVorschau.setHeight("72px");
-        profilbildVorschau.getStyle()
-                .set("border-radius", "50%")
-                .set("object-fit", "cover")
-                .set("background", "#F1E3E0")
-                .set("cursor", "pointer");
+        profilbildVorschau.addClassName("profilbild-vorschau");
 
         Upload profilbildUpload = new Upload(
                 UploadHandler.inMemory((metadata, bild) -> {
@@ -276,16 +236,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         profilbildUpload.setDropAllowed(false);
 
         profilAnzeigename = new H3();
-        profilAnzeigename.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("font-size", "1.15rem")
-                .set("margin", "12px 0 0")
-                .set("color", text);
+        profilAnzeigename.addClassName("profil-anzeigename");
 
         profilVollstaendigerName = new Span();
-        profilVollstaendigerName.getStyle()
-                .set("color", sekundaer)
-                .set("font-size", "0.85rem");
+        profilVollstaendigerName.addClassName("profil-voller-name");
 
         profilStandort = new Span();
 
@@ -293,41 +247,28 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                 new Icon(VaadinIcon.MAP_MARKER),
                 profilStandort
         );
+        ort.addClassName("profil-standort");
         ort.setAlignItems(Alignment.CENTER);
-        ort.getStyle()
-                .set("color", sekundaer)
-                .set("font-size", "0.8rem")
-                .set("margin-top", "12px");
 
         Div trennlinie = new Div();
-        trennlinie.getStyle()
-                .set("height", "1px")
-                .set("background", rahmen)
-                .set("margin", "14px 0");
+        trennlinie.addClassName("trennlinie");
 
         HorizontalLayout profilIdTitel = new HorizontalLayout(
                 new Span("Profil-ID"),
                 new Icon(VaadinIcon.LOCK)
         );
+        profilIdTitel.addClassName("profil-id-titel");
         profilIdTitel.setWidthFull();
         profilIdTitel.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        profilIdTitel.getStyle()
-                .set("font-size", "0.75rem")
-                .set("color", sekundaer);
 
         profilId = new TextField();
         profilId.setReadOnly(true);
         profilId.setWidthFull();
-        styleTextField(profilId);
 
         Paragraph hinweis = new Paragraph(
                 "Die Profil-ID wird automatisch vergeben und kann nicht geändert werden."
         );
-        hinweis.getStyle()
-                .set("font-size", "0.75rem")
-                .set("line-height", "1.4")
-                .set("color", sekundaer)
-                .set("margin", "8px 0 0");
+        hinweis.addClassName("profil-hinweis");
 
         VerticalLayout karte = new VerticalLayout(
                 profilbildUpload,
@@ -340,11 +281,11 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                 hinweis
         );
 
+        karte.addClassName("profil-karte");
         karte.setPadding(true);
         karte.setSpacing(false);
         karte.setWidth("280px");
         karte.setMinWidth("280px");
-        styleKarte(karte);
 
         return karte;
     }
@@ -636,26 +577,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     private TextField erstelleTextfeld(String beschriftung) {
         TextField feld = new TextField(beschriftung);
         feld.setWidthFull();
-        styleTextField(feld);
         return feld;
     }
 
     private String wertOderLeer(String wert) {
         return wert == null ? "" : wert;
-    }
-
-    private void styleTextField(Component feld) {
-        feld.getStyle()
-                .set("--lumo-border-radius-m", "6px")
-                .set("--lumo-contrast-10pct", rahmen)
-                .set("--lumo-primary-color", burgunder);
-    }
-
-    private void styleKarte(Component karte) {
-        karte.getStyle()
-                .set("background", flaeche)
-                .set("border", "1px solid " + rahmen)
-                .set("border-radius", "8px")
-                .set("box-sizing", "border-box");
     }
 }

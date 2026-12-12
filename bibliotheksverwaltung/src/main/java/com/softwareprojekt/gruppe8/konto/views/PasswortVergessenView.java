@@ -6,6 +6,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -20,12 +21,8 @@ import com.vaadin.flow.server.auth.AnonymousAllowed;
 @AnonymousAllowed
 @PageTitle("Passwort vergessen | Readly")
 @Route(value = "passwort-vergessen", layout = MainLayout.class)
+@StyleSheet("context://styles/konto/passwort-vergessen.css")
 public class PasswortVergessenView extends VerticalLayout {
-
-    private static final String BURGUNDER = "#812f3b";
-    private static final String TEXT = "#352c29";
-    private static final String SEKUNDAER = "#82766f";
-    private static final String RAHMEN = "#eadbd0";
 
     private final PasswortResetService resetService;
     private final Div card = new Div();
@@ -36,24 +33,12 @@ public class PasswortVergessenView extends VerticalLayout {
     public PasswortVergessenView(PasswortResetService resetService) {
         this.resetService = resetService;
 
+        addClassName("passwort-vergessen-view");
         setSizeFull();
         setPadding(true);
         setSpacing(false);
-        getStyle()
-                .set("box-sizing", "border-box")
-                .set("background-color", "#F7F0E7")
-                .set("font-family", "Arial, sans-serif")
-                .set("color", TEXT);
 
-        card.getStyle()
-                .set("box-sizing", "border-box")
-                .set("width", "min(100%, 520px)")
-                .set("margin", "auto")
-                .set("padding", "28px 32px")
-                .set("background", "#fffdf9")
-                .set("border", "1px solid " + RAHMEN)
-                .set("border-radius", "9px")
-                .set("box-shadow", "0 8px 22px rgba(53, 44, 41, 0.08)");
+        card.addClassName("formular-karte");
 
         add(card);
         zeigeEmailSchritt();
@@ -120,7 +105,7 @@ public class PasswortVergessenView extends VerticalLayout {
         });
         erneut.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         erneut.setWidthFull();
-        erneut.getStyle().set("color", BURGUNDER);
+        erneut.addClassName("sekundaer-button");
 
         setzeInhalt(
                 "Code eingeben",
@@ -185,17 +170,10 @@ public class PasswortVergessenView extends VerticalLayout {
         card.removeAll();
 
         H2 h = new H2(titel);
-        h.getStyle()
-                .set("font-family", "Georgia, serif")
-                .set("font-size", "20px")
-                .set("margin", "0 0 5px")
-                .set("color", TEXT);
+        h.addClassName("schritt-titel");
 
         Paragraph p = new Paragraph(text);
-        p.getStyle()
-                .set("font-size", "14px")
-                .set("color", SEKUNDAER)
-                .set("margin", "0 0 18px");
+        p.addClassName("schritt-text");
 
         card.add(h, p);
         card.add(inhalt);
@@ -205,21 +183,13 @@ public class PasswortVergessenView extends VerticalLayout {
         Button b = new Button(text);
         b.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         b.setWidthFull();
-        b.getStyle()
-                .set("background-color", BURGUNDER)
-                .set("margin-top", "16px");
+        b.addClassName("primaer-button");
         return b;
     }
 
     private Anchor zurueckZumLogin() {
         Anchor a = new Anchor("login", "Zurück zur Anmeldung");
-        a.getStyle()
-                .set("display", "block")
-                .set("text-align", "center")
-                .set("margin", "14px 0 0")
-                .set("color", BURGUNDER)
-                .set("font-size", "12px")
-                .set("text-decoration", "none");
+        a.addClassName("zurueck-link");
         return a;
     }
 

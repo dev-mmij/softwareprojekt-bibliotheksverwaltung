@@ -16,6 +16,7 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
@@ -44,16 +45,11 @@ import java.util.Locale;
 @Route(value = "freunde", layout = MainLayout.class)
 @Menu(title = "Freunde", order = 510, icon = LineAwesomeIconUrl.USER_FRIENDS_SOLID)
 @PermitAll
+@StyleSheet("context://styles/konto/freunde.css")
 public class FreundeView extends VerticalLayout {
 
-    /** Breite des zentrierten Inhaltsbereichs unter der Überschrift. */
-    private static final String INHALT_MAX_BREITE = "1200px";
-
-    private final String burgunder = "#7A2E3A";
-    private final String text = "var(--readly-text)";
-    private final String sekundaer = "var(--readly-text-sekundaer)";
-    private final String flaeche = "var(--readly-flaeche)";
-    private final String rahmen = "var(--readly-rahmen)";
+    /** Primaerfarbe fuer das Avatar-SVG; muss als String vorliegen. */
+    private static final String PRIMAER = "#7A2E3A";
 
     private final UserService userService;
     private final FreundschaftService freundschaftService;
@@ -101,16 +97,10 @@ public class FreundeView extends VerticalLayout {
         this.stummschaltungService = stummschaltungService;
         this.userRepository = userRepository;
 
+        addClassName("freunde-view");
         setWidthFull();
         setPadding(false);
         setSpacing(true);
-
-        getStyle()
-                .set("box-sizing", "border-box")
-                .set("width", "100%")
-                .set("max-width", "none")
-                .set("margin", "0")
-                .set("padding", "24px 24px 32px 24px");
 
         add(
                 erstelleKopfbereich(),
@@ -131,38 +121,28 @@ public class FreundeView extends VerticalLayout {
                 erstelleAnfragen(),
                 erstelleHauptbereich()
         );
+        inhalt.addClassName("inhalt");
         inhalt.setWidthFull();
         inhalt.setPadding(false);
         inhalt.setSpacing(true);
-        inhalt.getStyle()
-                .set("box-sizing", "border-box")
-                .set("max-width", INHALT_MAX_BREITE)
-                .set("margin", "0 auto");
         return inhalt;
     }
 
     private Component erstelleKopfbereich() {
         H1 titel = new H1("Freunde");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", text)
-                .set("margin", "0")
-                .set("text-align", "left");
+        titel.addClassName("seitentitel");
 
         Paragraph beschreibung = new Paragraph(
                 "Verbinde dich mit anderen und tausche dich über Bücher aus."
         );
-        beschreibung.getStyle()
-                .set("color", sekundaer)
-                .set("margin", "0")
-                .set("text-align", "left");
+        beschreibung.addClassName("seitenuntertitel");
 
         VerticalLayout ueberschrift = new VerticalLayout(titel, beschreibung);
+        ueberschrift.addClassName("ueberschrift");
         ueberschrift.setWidthFull();
         ueberschrift.setPadding(false);
         ueberschrift.setSpacing(false);
         ueberschrift.setAlignItems(Alignment.START);
-        ueberschrift.getStyle().set("text-align", "left");
 
         emailFeld = new TextField("Freunde per E-Mail einladen");
         emailFeld.setPlaceholder("E-Mail-Adresse");
@@ -170,7 +150,7 @@ public class FreundeView extends VerticalLayout {
 
         Button einladen = new Button("Einladen");
         einladen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        einladen.getStyle().set("background", burgunder);
+        einladen.addClassName("button-primaer");
         einladen.addClickListener(event ->
                 sendeFreundschaftsanfrage(emailFeld.getValue())
         );
@@ -188,9 +168,7 @@ public class FreundeView extends VerticalLayout {
 
     private Component erstelleAnfragen() {
         H3 titel = new H3("Freundschaftsanfragen");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("margin", "0");
+        titel.addClassName("abschnitt-titel");
 
         empfangenButton = new Button("Empfangen", event -> {
             zeigeGesendeteAnfragen = false;
@@ -235,14 +213,10 @@ public class FreundeView extends VerticalLayout {
 
     private VerticalLayout erstelleFreundeliste() {
         H3 titel = new H3("Meine Freunde");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("margin", "0");
+        titel.addClassName("abschnitt-titel");
 
         freundAnzahl = new Span("0 Freunde");
-        freundAnzahl.getStyle()
-                .set("font-size", "0.8rem")
-                .set("color", sekundaer);
+        freundAnzahl.addClassName("anzahl-text");
 
         HorizontalLayout kopf = new HorizontalLayout(titel, freundAnzahl);
         kopf.setWidthFull();
@@ -261,26 +235,18 @@ public class FreundeView extends VerticalLayout {
         personenListe.setWidthFull();
 
         VerticalLayout liste = new VerticalLayout(kopf, suche, personenListe);
+        liste.addClassName("freundeliste");
         liste.setPadding(true);
         liste.setSpacing(true);
         liste.setWidth("280px");
         liste.setMinWidth("280px");
-        liste.getStyle()
-                .set("background", flaeche)
-                .set("border", "1px solid " + rahmen)
-                .set("border-radius", "16px")
-                .set("box-sizing", "border-box");
 
         return liste;
     }
 
     private VerticalLayout erstelleChat() {
         chatTitel = new Span("Nachrichten");
-        chatTitel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("font-size", "1.2rem")
-                .set("font-weight", "600")
-                .set("color", text);
+        chatTitel.addClassName("chat-titel");
 
         HorizontalLayout chatKopf = new HorizontalLayout(chatTitel);
         chatKopf.setWidthFull();
@@ -315,32 +281,21 @@ public class FreundeView extends VerticalLayout {
                 blockierenButton,
                 freundEntfernenButton
         );
+        chatAktionen.addClassName("chat-aktionen");
         chatAktionen.setWidthFull();
         chatAktionen.setAlignItems(Alignment.CENTER);
-        chatAktionen.getStyle()
-                .set("border-bottom", "1px solid " + rahmen)
-                .set("padding-bottom", "8px");
 
         nachrichtenListe = new VerticalLayout();
+        nachrichtenListe.addClassName("nachrichtenliste");
         nachrichtenListe.setPadding(true);
         nachrichtenListe.setSpacing(true);
         nachrichtenListe.setWidthFull();
         nachrichtenListe.setMinHeight("0");
-        nachrichtenListe.getStyle()
-                .set("overflow-y", "auto")
-                .set("overflow-x", "hidden")
-                .set("min-height", "0")
-                .set("box-sizing", "border-box")
-                .set("background", "#fffaf7")
-                .set("border-radius", "10px");
 
         Span platzhalter = new Span(
                 "Wähle einen Freund aus, um Nachrichten anzuzeigen."
         );
-        platzhalter.getStyle()
-                .set("color", sekundaer)
-                .set("text-align", "center")
-                .set("padding", "40px 20px");
+        platzhalter.addClassName("chat-platzhalter");
         nachrichtenListe.add(platzhalter);
 
         nachrichtFeld = new TextField();
@@ -350,10 +305,7 @@ public class FreundeView extends VerticalLayout {
 
         sendenButton = new Button("Senden", VaadinIcon.PAPERPLANE.create());
         sendenButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        sendenButton.getStyle()
-                .set("background", burgunder)
-                .set("color", "white")
-                .set("font-weight", "600");
+        sendenButton.addClassName("button-primaer");
         sendenButton.setEnabled(false);
         sendenButton.addClickListener(event -> sendeNachricht());
 
@@ -370,6 +322,7 @@ public class FreundeView extends VerticalLayout {
                 nachrichtenListe,
                 eingabe
         );
+        chat.addClassName("chat");
         chat.setPadding(true);
         chat.setSpacing(true);
         chat.setWidthFull();
@@ -377,11 +330,6 @@ public class FreundeView extends VerticalLayout {
         chat.setHeight("70vh");
         chat.setMinHeight("400px");
         chat.setFlexGrow(1, nachrichtenListe);
-        chat.getStyle()
-                .set("box-sizing", "border-box")
-                .set("background", flaeche)
-                .set("border", "1px solid " + rahmen)
-                .set("border-radius", "16px");
 
         return chat;
     }
@@ -414,9 +362,7 @@ public class FreundeView extends VerticalLayout {
             Span leer = new Span(zeigeGesendeteAnfragen
                     ? "Keine offenen gesendeten Anfragen."
                     : "Keine neuen Freundschaftsanfragen.");
-            leer.getStyle()
-                    .set("color", sekundaer)
-                    .set("padding", "16px");
+            leer.addClassName("leer-hinweis");
             anfragenListe.add(leer);
             return;
         }
@@ -455,14 +401,10 @@ public class FreundeView extends VerticalLayout {
                 zeigeGesendeteAnfragen ? empfangenButton : gesendetButton;
 
         aktiveSchaltflaeche.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        aktiveSchaltflaeche.getStyle()
-                .set("background", burgunder)
-                .set("color", "white");
+        aktiveSchaltflaeche.addClassName("button-primaer");
 
         inaktiveSchaltflaeche.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        inaktiveSchaltflaeche.getStyle()
-                .remove("background")
-                .remove("color");
+        inaktiveSchaltflaeche.removeClassName("button-primaer");
     }
 
     private Component erstelleAnfrageKarte(Freundschaftsanfrage anfrage) {
@@ -480,25 +422,26 @@ public class FreundeView extends VerticalLayout {
                 : anzeigename;
 
         Span name = new Span(nameText);
-        name.getStyle().set("font-weight", "600");
+        name.addClassName("anfrage-name");
 
         HorizontalLayout inhalt;
 
         if (zeigeGesendeteAnfragen) {
             Span status = new Span("Ausstehend");
-            status.getStyle().set("color", sekundaer);
+            status.addClassName("anfrage-status");
             inhalt = new HorizontalLayout(name, status);
         } else {
             Button annehmen = new Button("Annehmen");
             annehmen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            annehmen.getStyle().set("background", burgunder);
+            annehmen.addClassName("button-primaer");
             annehmen.addClickListener(event -> {
                 try {
                     freundschaftService.akzeptiereAnfrage(
                             anfrage.getId(),
                             aktuellerUser
                     );
-                    ladeDaten();
+                    ladeAnfragen();
+                    ladeFreunde();
                     Notification.show("Freundschaftsanfrage angenommen.");
                 } catch (RuntimeException e) {
                     Notification.show(
@@ -508,25 +451,7 @@ public class FreundeView extends VerticalLayout {
                 }
             });
 
-            Button ablehnen = new Button("Ablehnen");
-            ablehnen.addClickListener(event -> {
-                try {
-                    freundschaftService.lehneAnfrageAb(
-                            anfrage.getId(),
-                            aktuellerUser
-                    );
-                    ladeAnfragen();
-                    Notification.show("Freundschaftsanfrage abgelehnt.");
-                } catch (RuntimeException e) {
-                    Notification.show(
-                            "Anfrage konnte nicht abgelehnt werden: "
-                                    + e.getMessage()
-                    );
-                }
-            });
-
-            HorizontalLayout aktionen = new HorizontalLayout(annehmen, ablehnen);
-            inhalt = new HorizontalLayout(name, aktionen);
+            inhalt = new HorizontalLayout(name, annehmen);
         }
 
         inhalt.setWidthFull();
@@ -535,23 +460,30 @@ public class FreundeView extends VerticalLayout {
 
         Div karte = erstelleKarte();
         karte.add(inhalt);
+
         return karte;
     }
 
-    private void ladeFreunde() {
-        alleFreunde =
-                freundschaftService.findeFreundeFuerAnzeige(aktuellerUser);
-
-        freundAnzahl.setText(
-                alleFreunde.size()
-                        + (alleFreunde.size() == 1 ? " Freund" : " Freunde")
-        );
-
-        zeigeFreunde("");
+    private Div erstelleKarte() {
+        Div karte = new Div();
+        karte.addClassName("anfrage-karte");
+        karte.setWidthFull();
+        return karte;
     }
 
     private void zeigeFreunde(String suchtext) {
+        if (personenListe == null) {
+            return;
+        }
+
         personenListe.removeAll();
+
+        if (alleFreunde.isEmpty()) {
+            Span leer = new Span("Noch keine Freunde vorhanden.");
+            leer.addClassName("liste-hinweis");
+            personenListe.add(leer);
+            return;
+        }
 
         String filter = suchtext == null
                 ? ""
@@ -571,9 +503,7 @@ public class FreundeView extends VerticalLayout {
             Span leer = new Span(filter.isEmpty()
                     ? "Noch keine Freunde vorhanden."
                     : "Keine passenden Freunde gefunden.");
-            leer.getStyle()
-                    .set("color", sekundaer)
-                    .set("padding", "20px 8px");
+            leer.addClassName("liste-hinweis");
             personenListe.add(leer);
             return;
         }
@@ -603,34 +533,18 @@ public class FreundeView extends VerticalLayout {
             );
             bild.setWidth("40px");
             bild.setHeight("40px");
-            bild.getStyle()
-                    .set("flex", "0 0 40px")
-                    .set("object-fit", "cover")
-                    .set("border-radius", "50%");
+            bild.addClassName("avatar-bild");
             avatar = bild;
         } else {
             Span kuerzel = new Span(
                     nameFuerAnzeige.substring(0, 1).toUpperCase(Locale.ROOT)
             );
-            kuerzel.getStyle()
-                    .set("display", "flex")
-                    .set("align-items", "center")
-                    .set("justify-content", "center")
-                    .set("width", "40px")
-                    .set("height", "40px")
-                    .set("min-width", "40px")
-                    .set("min-height", "40px")
-                    .set("box-sizing", "border-box")
-                    .set("flex", "0 0 40px")
-                    .set("border-radius", "50%")
-                    .set("background", "#F1E3E0")
-                    .set("color", burgunder)
-                    .set("font-size", "0.75rem");
+            kuerzel.addClassName("avatar-kuerzel");
             avatar = kuerzel;
         }
 
         Span nameSpan = new Span(nameFuerAnzeige);
-        nameSpan.getStyle().set("font-weight", "600");
+        nameSpan.addClassName("name-text");
 
         String seitText = freund.befreundetSeit() == null
                 ? "Freund"
@@ -640,9 +554,7 @@ public class FreundeView extends VerticalLayout {
         );
 
         Span seitSpan = new Span(seitText);
-        seitSpan.getStyle()
-                .set("font-size", "0.75rem")
-                .set("color", sekundaer);
+        seitSpan.addClassName("seit-text");
 
         VerticalLayout daten = new VerticalLayout(nameSpan, seitSpan);
         daten.setPadding(false);
@@ -658,28 +570,13 @@ public class FreundeView extends VerticalLayout {
             Span badge = new Span(
                     ungelesen > 99 ? "99+" : String.valueOf(ungelesen)
             );
-            badge.getStyle()
-                    .set("display", "flex")
-                    .set("align-items", "center")
-                    .set("justify-content", "center")
-                    .set("min-width", "20px")
-                    .set("height", "20px")
-                    .set("padding", "0 6px")
-                    .set("box-sizing", "border-box")
-                    .set("border-radius", "999px")
-                    .set("background", burgunder)
-                    .set("color", "white")
-                    .set("font-size", "0.7rem")
-                    .set("font-weight", "600");
+            badge.addClassName("ungelesen-badge");
             zeile.add(badge);
         }
 
         Div eintrag = new Div(zeile);
+        eintrag.addClassName("freund-eintrag");
         eintrag.setWidthFull();
-        eintrag.getStyle()
-                .set("padding", "12px 8px")
-                .set("border-bottom", "1px solid " + rahmen)
-                .set("cursor", "pointer");
 
         eintrag.addClickListener(event -> {
             ausgewaehlterFreundId = freund.userId();
@@ -692,10 +589,7 @@ public class FreundeView extends VerticalLayout {
             blockierenButton.setEnabled(true);
             freundEntfernenButton.setEnabled(true);
 
-            freundEntfernenButton.getStyle()
-                    .set("color", "#B42318")
-                    .set("background", "transparent")
-                    .set("font-weight", "500");
+            freundEntfernenButton.addClassName("button-gefahr");
 
             aktualisiereStummschaltButton();
             aktualisiereBlockierButton();
@@ -782,12 +676,10 @@ public class FreundeView extends VerticalLayout {
             dialog.setCloseOnOutsideClick(true);
 
             VerticalLayout inhalt = new VerticalLayout();
+            inhalt.addClassName("popup-inhalt");
             inhalt.setPadding(false);
             inhalt.setSpacing(true);
             inhalt.setWidthFull();
-            inhalt.getStyle()
-                    .set("padding", "8px 4px 20px")
-                    .set("box-sizing", "border-box");
 
             Image profilbild = erstellePopupProfilbild(
                     profil == null ? null : profil.getProfilbild(),
@@ -797,12 +689,7 @@ public class FreundeView extends VerticalLayout {
             );
 
             H3 name = new H3(titelName);
-            name.getStyle()
-                    .set("font-family", "var(--readly-schrift-ueberschrift)")
-                    .set("font-size", "1.6rem")
-                    .set("line-height", "1.2")
-                    .set("color", text)
-                    .set("margin", "0");
+            name.addClassName("popup-name");
 
             VerticalLayout kopfText = new VerticalLayout(name);
             kopfText.setPadding(false);
@@ -812,15 +699,10 @@ public class FreundeView extends VerticalLayout {
                     profilbild,
                     kopfText
             );
+            profilKopf.addClassName("popup-profilkopf");
             profilKopf.setWidthFull();
             profilKopf.setAlignItems(Alignment.CENTER);
             profilKopf.setSpacing(true);
-            profilKopf.getStyle()
-                    .set("padding", "18px")
-                    .set("background", "#F7F0E7")
-                    .set("border", "1px solid " + rahmen)
-                    .set("border-radius", "16px")
-                    .set("box-sizing", "border-box");
 
             inhalt.add(profilKopf);
 
@@ -828,26 +710,21 @@ public class FreundeView extends VerticalLayout {
                 Span keinProfil = new Span(
                         "Für diesen Nutzer sind noch keine Profilangaben vorhanden."
                 );
-                keinProfil.getStyle()
-                        .set("color", sekundaer)
-                        .set("padding", "12px 4px");
+                keinProfil.addClassName("liste-hinweis");
                 inhalt.add(keinProfil);
             } else {
                 String vollerName = (vorname + " " + nachname).trim();
 
                 if (!vollerName.isBlank()) {
-                    inhalt.add(erstellePopupProfilAbschnitt(
-                            "Name",
-                            vollerName
-                    ));
+                    inhalt.add(erstelleProfilAbschnitt("Name", vollerName));
                 }
 
-                inhalt.add(erstellePopupProfilAbschnitt(
+                inhalt.add(erstelleProfilAbschnitt(
                         "Standort",
                         standort.isBlank() ? "Nicht angegeben" : standort
                 ));
 
-                inhalt.add(erstellePopupProfilAbschnitt(
+                inhalt.add(erstelleProfilAbschnitt(
                         "Über mich",
                         bio.isBlank() ? "Noch keine Bio hinterlegt." : bio
                 ));
@@ -858,9 +735,7 @@ public class FreundeView extends VerticalLayout {
                     event -> dialog.close()
             );
             schliessen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            schliessen.getStyle()
-                    .set("color", burgunder)
-                    .set("font-weight", "600");
+            schliessen.addClassName("button-text");
 
             dialog.add(inhalt);
             dialog.getFooter().add(schliessen);
@@ -882,15 +757,7 @@ public class FreundeView extends VerticalLayout {
         Image bild = new Image();
         bild.setWidth("88px");
         bild.setHeight("88px");
-        bild.getStyle()
-                .set("width", "88px")
-                .set("height", "88px")
-                .set("min-width", "88px")
-                .set("border-radius", "50%")
-                .set("object-fit", "cover")
-                .set("background", "#F1E3E0")
-                .set("border", "3px solid white")
-                .set("box-shadow", "0 2px 10px rgba(53, 44, 41, 0.12)");
+        bild.addClassName("popup-bild");
 
         if (bildDaten != null && bildDaten.length > 0) {
             bild.setSrc(
@@ -911,33 +778,19 @@ public class FreundeView extends VerticalLayout {
         return bild;
     }
 
-    private Component erstellePopupProfilAbschnitt(String titel, String wert) {
+    private Component erstelleProfilAbschnitt(String titel, String wert) {
         H3 ueberschrift = new H3(titel);
-        ueberschrift.getStyle()
-                .set("font-size", "0.95rem")
-                .set("font-weight", "700")
-                .set("color", text)
-                .set("margin", "0");
+        ueberschrift.addClassName("popup-abschnitt-titel");
 
-        Paragraph inhalt = new Paragraph(wert);
-        inhalt.getStyle()
-                .set("font-size", "1rem")
-                .set("line-height", "1.5")
-                .set("color", sekundaer)
-                .set("white-space", "pre-wrap")
-                .set("overflow-wrap", "anywhere")
-                .set("margin", "2px 0 0");
+        Paragraph abschnittText = new Paragraph(wert);
+        abschnittText.addClassName("popup-abschnitt-text");
 
-        VerticalLayout abschnitt = new VerticalLayout(ueberschrift, inhalt);
+        VerticalLayout abschnitt =
+                new VerticalLayout(ueberschrift, abschnittText);
+        abschnitt.addClassName("popup-abschnitt");
         abschnitt.setPadding(false);
         abschnitt.setSpacing(false);
         abschnitt.setWidthFull();
-        abschnitt.getStyle()
-                .set("padding", "14px 16px")
-                .set("background", "#FFFCF8")
-                .set("border", "1px solid " + rahmen)
-                .set("border-radius", "12px")
-                .set("box-sizing", "border-box");
 
         return abschnitt;
     }
@@ -947,14 +800,8 @@ public class FreundeView extends VerticalLayout {
             String nachname,
             String anzeigename
     ) {
-        String erstes = vorname.isBlank()
-                ? ""
-                : vorname.substring(0, 1);
-
-        String zweites = nachname.isBlank()
-                ? ""
-                : nachname.substring(0, 1);
-
+        String erstes = vorname.isBlank() ? "" : vorname.substring(0, 1);
+        String zweites = nachname.isBlank() ? "" : nachname.substring(0, 1);
         String kuerzel = (erstes + zweites).trim();
 
         if (kuerzel.isBlank() && anzeigename != null && !anzeigename.isBlank()) {
@@ -970,7 +817,7 @@ public class FreundeView extends VerticalLayout {
                 + "<circle cx='48' cy='48' r='48' fill='#F1E3E0'/>"
                 + "<text x='48' y='49' text-anchor='middle' "
                 + "dominant-baseline='middle' font-family='Arial, sans-serif' "
-                + "font-size='30' font-weight='600' fill='#7A2E3A'>"
+                + "font-size='30' font-weight='600' fill='" + PRIMAER + "'>"
                 + kuerzel
                 + "</text></svg>";
 
@@ -978,33 +825,6 @@ public class FreundeView extends VerticalLayout {
                 + Base64.getEncoder().encodeToString(
                 svg.getBytes(java.nio.charset.StandardCharsets.UTF_8)
         );
-    }
-
-    private Component erstelleProfilAbschnitt(String titel, String wert) {
-        H3 ueberschrift = new H3(titel);
-        ueberschrift.getStyle()
-                .set("font-size", "1rem")
-                .set("margin", "0")
-                .set("color", text);
-
-        Paragraph abschnittText = new Paragraph(wert);
-        abschnittText.getStyle()
-                .set("margin", "0")
-                .set("color", sekundaer)
-                .set("white-space", "pre-wrap")
-                .set("overflow-wrap", "anywhere");
-
-        VerticalLayout abschnitt =
-                new VerticalLayout(ueberschrift, abschnittText);
-        abschnitt.setPadding(false);
-        abschnitt.setSpacing(false);
-        abschnitt.setWidthFull();
-
-        return abschnitt;
-    }
-
-    private String wertOderLeer(String wert) {
-        return wert == null ? "" : wert.trim();
     }
 
     private void aktualisiereStummschaltButton() {
@@ -1143,10 +963,7 @@ public class FreundeView extends VerticalLayout {
             blockierenButton.setEnabled(false);
             freundEntfernenButton.setEnabled(false);
 
-            freundEntfernenButton.getStyle()
-                    .remove("color")
-                    .remove("background")
-                    .remove("font-weight");
+            freundEntfernenButton.removeClassName("button-gefahr");
 
             stummschaltenButton.setText("Stummschalten");
             blockierenButton.setText("Blockieren");
@@ -1156,18 +973,14 @@ public class FreundeView extends VerticalLayout {
             Span platzhalter = new Span(
                     "Wähle einen Freund aus, um Nachrichten anzuzeigen."
             );
-            platzhalter.getStyle()
-                    .set("color", sekundaer)
-                    .set("text-align", "center")
-                    .set("padding", "40px 20px");
+            platzhalter.addClassName("chat-platzhalter");
             nachrichtenListe.add(platzhalter);
 
             ladeFreunde();
             Notification.show("Freund wurde entfernt.");
         } catch (RuntimeException e) {
             Notification.show(
-                    "Freund konnte nicht entfernt werden: "
-                            + e.getMessage()
+                    "Freund konnte nicht entfernt werden: " + e.getMessage()
             );
         }
     }
@@ -1188,10 +1001,7 @@ public class FreundeView extends VerticalLayout {
 
             if (nachrichten.isEmpty()) {
                 Span leer = new Span("Noch keine Nachrichten. Schreib zuerst!");
-                leer.getStyle()
-                        .set("color", sekundaer)
-                        .set("text-align", "center")
-                        .set("padding", "40px 20px");
+                leer.addClassName("chat-platzhalter");
                 nachrichtenListe.add(leer);
             } else {
                 LocalDate angezeigtesDatum = null;
@@ -1206,11 +1016,7 @@ public class FreundeView extends VerticalLayout {
                         Span tagesUeberschrift = new Span(
                                 formatiereTagesUeberschrift(nachrichtenDatum)
                         );
-                        tagesUeberschrift.getStyle()
-                                .set("font-size", "0.75rem")
-                                .set("color", sekundaer)
-                                .set("text-align", "center")
-                                .set("padding", "8px 0");
+                        tagesUeberschrift.addClassName("tages-ueberschrift");
 
                         HorizontalLayout datumZeile =
                                 new HorizontalLayout(tagesUeberschrift);
@@ -1224,24 +1030,13 @@ public class FreundeView extends VerticalLayout {
                     }
 
                     Span inhalt = new Span(nachricht.inhalt());
-                    inhalt.getStyle()
-                            .set("padding", "10px 12px")
-                            .set("border-radius", "10px")
-                            .set("max-width", "70%")
-                            .set("overflow-wrap", "anywhere")
-                            .set("box-sizing", "border-box");
-
-                    if (nachricht.eigeneNachricht()) {
-                        inhalt.getStyle()
-                                .set("align-self", "flex-end")
-                                .set("background", burgunder)
-                                .set("color", "white");
-                    } else {
-                        inhalt.getStyle()
-                                .set("align-self", "flex-start")
-                                .set("background", "#F1E3E0")
-                                .set("color", "#352c29");
-                    }
+                    inhalt.addClassName("nachricht");
+                    // Die Seite haengt am Absender und bleibt deshalb in Java.
+                    inhalt.addClassName(
+                            nachricht.eigeneNachricht()
+                                    ? "nachricht-eigen"
+                                    : "nachricht-fremd"
+                    );
 
                     String zeitText = nachricht.gesendetAm() == null
                             ? ""
@@ -1250,9 +1045,7 @@ public class FreundeView extends VerticalLayout {
                     );
 
                     Span zeit = new Span(zeitText);
-                    zeit.getStyle()
-                            .set("font-size", "0.7rem")
-                            .set("color", sekundaer);
+                    zeit.addClassName("nachricht-zeit");
 
                     VerticalLayout nachrichtenBlock =
                             new VerticalLayout(inhalt, zeit);
@@ -1295,14 +1088,10 @@ public class FreundeView extends VerticalLayout {
     }
 
     private void sendeNachricht() {
-        if (aktuellerUser == null || ausgewaehlterFreundId == null) {
-            Notification.show("Wähle zuerst einen Freund aus.");
-            return;
-        }
-
-        String inhalt = nachrichtFeld.getValue();
-        if (inhalt == null || inhalt.isBlank()) {
-            Notification.show("Bitte gib eine Nachricht ein.");
+        if (aktuellerUser == null
+                || ausgewaehlterFreundId == null
+                || nachrichtFeld == null
+                || nachrichtFeld.getValue().isBlank()) {
             return;
         }
 
@@ -1310,7 +1099,7 @@ public class FreundeView extends VerticalLayout {
             nachrichtService.sende(
                     aktuellerUser.getId(),
                     ausgewaehlterFreundId,
-                    inhalt
+                    nachrichtFeld.getValue().trim()
             );
             nachrichtFeld.clear();
             ladeUnterhaltung();
@@ -1322,26 +1111,53 @@ public class FreundeView extends VerticalLayout {
     }
 
     private void sendeFreundschaftsanfrage(String email) {
+        if (aktuellerUser == null) {
+            return;
+        }
+
         if (email == null || email.isBlank()) {
-            Notification.show("Bitte eine E-Mail-Adresse eingeben.");
+            Notification.show("Bitte gib eine E-Mail-Adresse ein.");
             return;
         }
 
         try {
-            User absender = ladeAngemeldetenBenutzer();
+            User empfaenger = userRepository
+                    .findByEmailIgnoreCase(email.trim())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Es gibt keinen Nutzer mit dieser E-Mail-Adresse."
+                    ));
 
-            User empfaenger = userService.findeNachEmail(email)
-                    .orElseThrow(() ->
-                            new IllegalArgumentException(
-                                    "Kein Nutzer mit dieser E-Mail-Adresse gefunden."
-                            ));
-
-            freundschaftService.sendeAnfrage(absender, empfaenger);
+            freundschaftService.sendeAnfrage(aktuellerUser, empfaenger);
             emailFeld.clear();
-            Notification.show("Freundschaftsanfrage wurde gesendet.");
             ladeAnfragen();
+            Notification.show("Freundschaftsanfrage wurde gesendet.");
         } catch (IllegalArgumentException | IllegalStateException e) {
             Notification.show(e.getMessage());
+        } catch (RuntimeException e) {
+            Notification.show(
+                    "Anfrage konnte nicht gesendet werden: " + e.getMessage()
+            );
+        }
+    }
+
+    private void ladeFreunde() {
+        if (aktuellerUser == null) {
+            return;
+        }
+
+        try {
+            alleFreunde = freundschaftService
+                    .findeFreundeFuerAnzeige(aktuellerUser);
+
+            if (freundAnzahl != null) {
+                freundAnzahl.setText(alleFreunde.size() + " Freunde");
+            }
+
+            zeigeFreunde("");
+        } catch (RuntimeException e) {
+            Notification.show(
+                    "Freunde konnten nicht geladen werden: " + e.getMessage()
+            );
         }
     }
 
@@ -1365,15 +1181,7 @@ public class FreundeView extends VerticalLayout {
                         ));
     }
 
-    private Div erstelleKarte() {
-        Div karte = new Div();
-        karte.setWidthFull();
-        karte.getStyle()
-                .set("background", flaeche)
-                .set("border", "1px solid " + rahmen)
-                .set("border-radius", "16px")
-                .set("padding", "16px")
-                .set("box-sizing", "border-box");
-        return karte;
+    private String wertOderLeer(String wert) {
+        return wert == null ? "" : wert.trim();
     }
 }

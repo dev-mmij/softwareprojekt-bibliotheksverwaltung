@@ -1,0 +1,58 @@
+/*
+ * Passwort vergessen (drei Schritte: E-Mail, Code, neues Passwort)
+ *
+ * @author ...
+ */
+
+.passwort-vergessen-view {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+    color: var(--readly-text);
+    background: var(--readly-hintergrund);
+}
+
+.passwort-vergessen-view .formular-karte {
+    box-sizing: border-box;
+    width: min(100%, 520px);
+    margin: auto;
+    padding: 28px 32px;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 9px;
+    box-shadow: 0 8px 22px var(--readly-schatten);
+}
+
+.passwort-vergessen-view .schritt-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 20px;
+    margin: 0 0 5px;
+    color: var(--readly-text);
+}
+
+.passwort-vergessen-view .schritt-text {
+    font-size: 14px;
+    color: var(--readly-text-sekundaer);
+    margin: 0 0 18px;
+}
+
+.passwort-vergessen-view .primaer-button {
+    width: 100%;
+    margin-top: 16px;
+    background: var(--readly-primaer);
+    color: #ffffff;
+    border-radius: 7px;
+}
+
+.passwort-vergessen-view .sekundaer-button {
+    width: 100%;
+    color: var(--readly-primaer);
+}
+
+.passwort-vergessen-view .zurueck-link {
+    display: block;
+    text-align: center;
+    margin: 14px 0 0;
+    color: var(--readly-primaer);
+    font-size: 12px;
+    text-decoration: none;
+}
