@@ -1,0 +1,89 @@
+/*
+ * Anmeldeseite
+ *
+ * @author ...
+ */
+
+.login-view {
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+    color: var(--readly-text);
+    background: var(--readly-hintergrund);
+}
+
+.login-view .seitentitel {
+    align-self: flex-start;
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 22px;
+    margin: 0 0 4px;
+    color: var(--readly-text);
+}
+
+.login-view .seitenuntertitel {
+    align-self: flex-start;
+    font-size: 12px;
+    color: var(--readly-text-sekundaer);
+    margin: 0;
+}
+
+.login-view .formular-karte {
+    box-sizing: border-box;
+    width: min(100%, 520px);
+    margin: auto;
+    padding: 28px 32px;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 9px;
+    box-shadow: 0 8px 22px var(--readly-schatten);
+    color: var(--readly-text);
+}
+
+.login-view .karten-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 20px;
+    margin: 0 0 5px;
+    color: var(--readly-text);
+}
+
+.login-view .karten-text {
+    font-size: 14px;
+    color: var(--readly-text-sekundaer);
+    margin: 0 0 18px;
+}
+
+.login-view vaadin-login-form {
+    width: 100%;
+}
+
+/* Farbe des Anmelde-Buttons auf die Palette ziehen */
+.login-view vaadin-login-form::part(button) {
+    background: var(--readly-primaer);
+    border-radius: 7px;
+}
+
+.login-view .text-link-block {
+    display: block;
+    text-align: center;
+    margin: 10px 0 0;
+    color: var(--readly-primaer);
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.login-view .trennlinie {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--readly-rahmen);
+    margin: 22px 0 16px;
+}
+
+.login-view .zusatz-text {
+    font-size: 12px;
+    color: var(--readly-text-sekundaer);
+}
+
+.login-view .text-link {
+    color: var(--readly-primaer);
+    font-size: 12px;
+    text-decoration: none;
+}

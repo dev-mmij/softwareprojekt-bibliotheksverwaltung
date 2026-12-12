@@ -2,6 +2,7 @@ package com.softwareprojekt.gruppe8.konto.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
@@ -26,12 +27,8 @@ import org.springframework.security.web.WebAttributes;
 @AnonymousAllowed
 @PageTitle("Anmelden | Readly")
 @Route(value = "login", layout = MainLayout.class)
+@StyleSheet("context://styles/konto/login.css")
 public class LoginView extends VerticalLayout implements BeforeEnterObserver {
-
-    private static final String BURGUNDER = "#812f3b";
-    private static final String TEXT = "#352c29";
-    private static final String SEKUNDAER = "#82766f";
-    private static final String RAHMEN = "#eadbd0";
 
     private final AuthenticatedUser authenticatedUser;
     private final LoginForm loginForm = new LoginForm();
@@ -39,101 +36,55 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
     public LoginView(AuthenticatedUser authenticatedUser) {
         this.authenticatedUser = authenticatedUser;
 
+        addClassName("login-view");
         setSizeFull();
         setPadding(true);
         setSpacing(false);
 
-        getStyle()
-                .set("box-sizing", "border-box")
-                .set("background-color", "#F7F0E7")
-                .set("font-family", "Arial, sans-serif")
-                .set("color", TEXT);
-
         H2 pageTitle = new H2("Anmelden");
-        pageTitle.getStyle()
-                .set("align-self", "flex-start")
-                .set("font-family", "Georgia, serif")
-                .set("font-size", "22px")
-                .set("margin", "0 0 4px")
-                .set("color", TEXT);
+        pageTitle.addClassName("seitentitel");
 
         Paragraph pageSubtitle = new Paragraph(
                 "Deine Bücher. Deine Geschichten. Dein Readly."
         );
-        pageSubtitle.getStyle()
-                .set("align-self", "flex-start")
-                .set("font-size", "12px")
-                .set("color", SEKUNDAER)
-                .set("margin", "0");
+        pageSubtitle.addClassName("seitenuntertitel");
 
         Div card = new Div();
-        card.getStyle()
-                .set("box-sizing", "border-box")
-                .set("width", "min(100%, 520px)")
-                .set("margin", "auto")
-                .set("padding", "28px 32px")
-                .set("background", "#fffdf9")
-                .set("border", "1px solid " + RAHMEN)
-                .set("border-radius", "9px")
-                .set("box-shadow", "0 8px 22px rgba(53, 44, 41, 0.08)")
-                .set("color", TEXT);
+        card.addClassName("formular-karte");
 
         H2 welcomeTitle = new H2("Willkommen zurück");
-        welcomeTitle.getStyle()
-                .set("font-family", "Georgia, serif")
-                .set("font-size", "20px")
-                .set("margin", "0 0 5px")
-                .set("color", TEXT);
+        welcomeTitle.addClassName("karten-titel");
 
         Paragraph description = new Paragraph(
                 "Melde dich an und lies dort weiter, wo du aufgehört hast."
         );
-        description.getStyle()
-                .set("font-size", "14px")
-                .set("color", SEKUNDAER)
-                .set("margin", "0 0 18px");
+        description.addClassName("karten-text");
 
-        loginForm.setI18n(standardI18n());
         loginForm.setI18n(standardI18n());
         loginForm.setAction("login");
         loginForm.setForgotPasswordButtonVisible(false);
-        loginForm.getElement().getStyle().set("width", "100%");
 
         Anchor forgotPassword = new Anchor(
                 "passwort-vergessen",
                 "Passwort vergessen?"
         );
-        forgotPassword.getStyle()
-                .set("display", "block")
-                .set("text-align", "center")
-                .set("margin", "10px 0 0")
-                .set("color", BURGUNDER)
-                .set("font-size", "12px")
-                .set("text-decoration", "none");
+        forgotPassword.addClassName("text-link-block");
 
         Hr separator = new Hr();
-        separator.getStyle()
-                .set("width", "100%")
-                .set("border", "0")
-                .set("border-top", "1px solid " + RAHMEN)
-                .set("margin", "22px 0 16px");
+        separator.addClassName("trennlinie");
 
         Span registerText = new Span("Noch kein Konto?");
-        registerText.getStyle()
-                .set("font-size", "12px")
-                .set("color", SEKUNDAER);
+        registerText.addClassName("zusatz-text");
 
         Anchor registerLink = new Anchor(
                 "registrieren",
                 "Jetzt registrieren"
         );
-        registerLink.getStyle()
-                .set("color", BURGUNDER)
-                .set("font-size", "12px")
-                .set("text-decoration", "none");
+        registerLink.addClassName("text-link");
 
         HorizontalLayout registerRow =
                 new HorizontalLayout(registerText, registerLink);
+        registerRow.addClassName("zusatz-zeile");
         registerRow.setWidthFull();
         registerRow.setPadding(false);
         registerRow.setSpacing(true);
@@ -244,3 +195,4 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         return fehler instanceof LockedException;
     }
 }
+

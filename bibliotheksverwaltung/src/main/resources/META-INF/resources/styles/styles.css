@@ -13,6 +13,11 @@ html {
     --readly-text: #2B2420;
     --readly-text-sekundaer: #6E625A;
     --readly-rahmen: #E3D8C9;
+    --readly-flaeche-gedaempft: #F4ECE3;
+    --readly-feld-rahmen: #CBB6A8;
+    --readly-primaer-gedaempft: #F1E3E0;
+    --readly-warnung: #B42318;
+    --readly-schatten: rgba(53, 44, 41, 0.08);
 
     /* Vaadin-Farben überschreiben, um alle Komponenten zu vereinheitlichen */
     --lumo-primary-color: var(--readly-primaer);

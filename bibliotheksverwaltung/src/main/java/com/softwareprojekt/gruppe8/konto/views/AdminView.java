@@ -6,6 +6,7 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
@@ -33,9 +34,8 @@ import java.util.Locale;
         icon = LineAwesomeIconUrl.USER_COG_SOLID
 )
 @RolesAllowed("ADMIN")
+@StyleSheet("context://styles/konto/admin.css")
 public class AdminView extends VerticalLayout {
-
-    private static final String BURGUNDER = "#812f3b";
 
     private final UserService userService;
     private final Div userList = new Div();
@@ -45,6 +45,7 @@ public class AdminView extends VerticalLayout {
     public AdminView(UserService userService) {
         this.userService = userService;
 
+        addClassName("admin-view");
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -63,14 +64,8 @@ public class AdminView extends VerticalLayout {
 
         add(suche);
 
+        userList.addClassName("nutzerliste");
         userList.setWidthFull();
-        userList.getStyle()
-                .set("display", "grid")
-                .set(
-                        "grid-template-columns",
-                        "repeat(auto-fit, minmax(min(100%, 320px), 1fr))"
-                )
-                .set("gap", "1rem");
 
         add(userList);
         expand(userList);
@@ -80,43 +75,25 @@ public class AdminView extends VerticalLayout {
 
     private Div createUserCard(User user) {
         Div card = new Div();
-        card.getStyle()
-                .set("box-sizing", "border-box")
-                .set("min-width", "0")
-                .set("padding", "1rem")
-                .set("border", "1px solid var(--lumo-contrast-20pct)")
-                .set("border-radius", "var(--lumo-border-radius-m)")
-                .set("background", "var(--lumo-base-color)");
+        card.addClassName("nutzer-karte");
 
         String email = user.getEmail() == null ? "–" : user.getEmail();
 
         H4 name = new H4(email);
-        name.getStyle()
-                .set("margin", "0 0 0.5rem")
-                .set("overflow-wrap", "anywhere");
+        name.addClassName("nutzer-email");
 
-        Div kopf = new Div(name);
+        Div kopf = new Div();
+        kopf.addClassName("karten-kopf");
+        kopf.add(name);
 
         if (user.isGesperrt()) {
             Span badge = new Span("Gesperrt");
-            badge.getStyle()
-                    .set("display", "inline-block")
-                    .set("font-size", "11px")
-                    .set("padding", "2px 8px")
-                    .set("border-radius", "999px")
-                    .set("background", "#f3d9dc")
-                    .set("color", BURGUNDER)
-                    .set("margin-bottom", "0.5rem");
-
+            badge.addClassName("status-badge");
             kopf.add(badge);
         }
 
         Div actions = new Div();
-        actions.getStyle()
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("gap", "0.5rem")
-                .set("width", "100%");
+        actions.addClassName("karten-aktionen");
 
         Button ansehenButton = new Button(
                 "Ansehen",
@@ -154,7 +131,6 @@ public class AdminView extends VerticalLayout {
 
         for (Button button : buttons) {
             button.setWidthFull();
-            button.getStyle().set("margin", "0");
             actions.add(button);
         }
 
@@ -179,7 +155,7 @@ public class AdminView extends VerticalLayout {
 
         if (gefilterteNutzer.isEmpty()) {
             Paragraph keineTreffer = new Paragraph("Keine Nutzer gefunden.");
-            keineTreffer.getStyle().set("grid-column", "1 / -1");
+            keineTreffer.addClassName("keine-treffer");
             userList.add(keineTreffer);
             return;
         }

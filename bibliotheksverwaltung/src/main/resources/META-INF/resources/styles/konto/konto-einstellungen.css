@@ -1,0 +1,140 @@
+/*
+ * Konto & Einstellungen
+ * Farben, die in styles/styles.css fehlen, stehen dort als Token bereit.
+ *
+ * @author ...
+ */
+
+.konto-einstellungen-view {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 24px 24px 32px;
+    background: var(--readly-hintergrund);
+}
+
+.konto-einstellungen-view .kopfbereich {
+    box-sizing: border-box;
+    width: 100%;
+    text-align: left;
+}
+
+.konto-einstellungen-view .seitentitel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 28px;
+    color: var(--readly-text);
+    margin: 0;
+    text-align: left;
+}
+
+.konto-einstellungen-view .seitenuntertitel {
+    font-size: 14px;
+    color: var(--readly-text-sekundaer);
+    margin: 6px 0 0;
+    text-align: left;
+}
+
+.konto-einstellungen-view .inhalt {
+    box-sizing: border-box;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.konto-einstellungen-view .einstellungen-karte {
+    box-sizing: border-box;
+    width: 100%;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px var(--readly-schatten);
+}
+
+.konto-einstellungen-view .karten-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 19px;
+    color: var(--readly-text);
+    margin: 0;
+    text-align: left;
+}
+
+.konto-einstellungen-view .abschnitt-label {
+    display: block;
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 13px;
+    color: var(--readly-text);
+    margin: 0 0 6px;
+}
+
+.konto-einstellungen-view .hinweis-text {
+    font-size: 13px;
+    color: var(--readly-text-sekundaer);
+    margin: 0;
+}
+
+.konto-einstellungen-view .datenschutz-hinweis {
+    align-items: center;
+    font-size: 12px;
+    color: var(--readly-text-sekundaer);
+}
+
+.konto-einstellungen-view .readonly-wert {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: var(--readly-text);
+    background: var(--readly-flaeche-gedaempft);
+    border: 1px dashed var(--readly-feld-rahmen);
+    border-radius: 6px;
+}
+
+.konto-einstellungen-view .trennzeile {
+    margin-top: 10px;
+    padding-top: 14px;
+    width: 100%;
+    align-items: center;
+}
+
+.konto-einstellungen-view .trennzeile-label {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 13px;
+    color: var(--readly-text);
+    white-space: nowrap;
+}
+
+.konto-einstellungen-view .trennzeile-linie {
+    height: 1px;
+    flex: 1 1 auto;
+    margin-left: 10px;
+    background: var(--readly-rahmen);
+}
+
+.konto-einstellungen-view .button-rand {
+    width: 100%;
+    min-width: 180px;
+    border: 1px solid var(--readly-primaer);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--readly-primaer);
+    font-weight: 600;
+}
+
+.konto-einstellungen-view .button-primaer {
+    width: 100%;
+    background: var(--readly-primaer);
+    color: #ffffff;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+/* Eingabefelder der Einstellungen */
+.konto-einstellungen-view {
+    --vaadin-input-field-border-radius: 6px;
+    --vaadin-input-field-border-width: 1.5px;
+    --vaadin-input-field-border-color: var(--readly-feld-rahmen);
+    --vaadin-input-field-background: var(--readly-flaeche);
+    --vaadin-input-field-label-color: var(--readly-text);
+    --vaadin-input-field-label-font-weight: 700;
+    --vaadin-input-field-label-font-size: 14px;
+}

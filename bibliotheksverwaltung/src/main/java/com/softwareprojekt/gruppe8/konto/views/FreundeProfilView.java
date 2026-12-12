@@ -6,6 +6,7 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Image;
@@ -26,14 +27,12 @@ import java.util.Locale;
 
 @PermitAll
 @Route(value = "freunde-profil", layout = MainLayout.class)
+@StyleSheet("context://styles/konto/profil.css")
 public class FreundeProfilView extends VerticalLayout
         implements HasUrlParameter<Long> {
 
-    private static final String BURGUNDER = "#7A2E3A";
-    private static final String TEXT = "var(--readly-text)";
-    private static final String SEKUNDAER = "var(--readly-text-sekundaer)";
-    private static final String FLAECHE = "var(--readly-flaeche)";
-    private static final String RAHMEN = "var(--readly-rahmen)";
+    /** Primaerfarbe fuer das Avatar-SVG; muss als String vorliegen. */
+    private static final String PRIMAER = "#7A2E3A";
 
     private final UserRepository userRepository;
     private final FreundschaftRepository freundschaftRepository;
@@ -45,14 +44,10 @@ public class FreundeProfilView extends VerticalLayout
         this.userRepository = userRepository;
         this.freundschaftRepository = freundschaftRepository;
 
+        addClassName("profil-view");
         setWidthFull();
         setPadding(true);
         setSpacing(true);
-
-        getStyle()
-                .set("max-width", "1000px")
-                .set("margin", "0 auto")
-                .set("box-sizing", "border-box");
     }
 
     @Override
@@ -129,17 +124,12 @@ public class FreundeProfilView extends VerticalLayout
                 : wertOderLeer(profil.getKurzeBio());
 
         H1 titel = new H1("Freundesprofil");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", TEXT)
-                .set("margin", "0");
+        titel.addClassName("seitentitel");
 
         Paragraph beschreibung = new Paragraph(
                 "Ein kleiner Einblick in das Profil deines Freundes."
         );
-        beschreibung.getStyle()
-                .set("color", SEKUNDAER)
-                .set("margin", "0");
+        beschreibung.addClassName("seitenuntertitel");
 
         VerticalLayout kopfbereich = new VerticalLayout(titel, beschreibung);
         kopfbereich.setPadding(false);
@@ -152,10 +142,7 @@ public class FreundeProfilView extends VerticalLayout
                 : anzeigename;
 
         H2 name = new H2(angezeigterName);
-        name.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", TEXT)
-                .set("margin", "0");
+        name.addClassName("profil-anzeigename");
 
         VerticalLayout identitaet = new VerticalLayout(name);
         identitaet.setPadding(false);
@@ -164,7 +151,7 @@ public class FreundeProfilView extends VerticalLayout
         String vollstaendigerName = (vorname + " " + nachname).trim();
         if (!vollstaendigerName.isBlank()) {
             Span echterName = new Span(vollstaendigerName);
-            echterName.getStyle().set("color", SEKUNDAER);
+            echterName.addClassName("profil-voller-name");
             identitaet.add(echterName);
         }
 
@@ -183,14 +170,11 @@ public class FreundeProfilView extends VerticalLayout
                         standort.isBlank() ? "Nicht angegeben" : standort
                 )
         );
+        karte.addClassName("profil-karte");
+        karte.addClassName("konto-karte-gross");
         karte.setPadding(true);
         karte.setSpacing(true);
         karte.setWidthFull();
-        karte.getStyle()
-                .set("background", FLAECHE)
-                .set("border", "1px solid " + RAHMEN)
-                .set("border-radius", "16px")
-                .set("box-sizing", "border-box");
 
         return new VerticalLayout(kopfbereich, karte);
     }
@@ -203,11 +187,7 @@ public class FreundeProfilView extends VerticalLayout
         Image bild = new Image();
         bild.setWidth("96px");
         bild.setHeight("96px");
-        bild.getStyle()
-                .set("border-radius", "50%")
-                .set("object-fit", "cover")
-                .set("background", "#F1E3E0")
-                .set("flex", "0 0 96px");
+        bild.addClassName("profilbild-vorschau");
 
         byte[] daten = profil == null ? null : profil.getProfilbild();
 
@@ -228,20 +208,15 @@ public class FreundeProfilView extends VerticalLayout
 
     private VerticalLayout erstelleAbschnitt(String titel, String inhalt) {
         H2 ueberschrift = new H2(titel);
-        ueberschrift.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("font-size", "1.1rem")
-                .set("color", TEXT)
-                .set("margin", "0");
+        ueberschrift.addClassName("abschnitt-titel");
 
         Paragraph text = new Paragraph(
                 inhalt.isBlank() ? "Keine Angabe" : inhalt
         );
-        text.getStyle()
-                .set("color", inhalt.isBlank() ? SEKUNDAER : TEXT)
-                .set("white-space", "pre-wrap")
-                .set("overflow-wrap", "anywhere")
-                .set("margin", "0");
+        // Die Farbe haengt vom Inhalt ab und bleibt deshalb in Java.
+        text.addClassName(
+                inhalt.isBlank() ? "konto-text-sekundaer" : "konto-text"
+        );
 
         VerticalLayout abschnitt = new VerticalLayout(ueberschrift, text);
         abschnitt.setPadding(false);
@@ -251,12 +226,10 @@ public class FreundeProfilView extends VerticalLayout
 
     private void zeigeFehler(String meldung) {
         H1 titel = new H1("Profil nicht verfügbar");
-        titel.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("color", TEXT);
+        titel.addClassName("seitentitel");
 
         Paragraph text = new Paragraph(meldung);
-        text.getStyle().set("color", SEKUNDAER);
+        text.addClassName("seitenuntertitel");
 
         add(titel, text);
     }
@@ -296,7 +269,7 @@ public class FreundeProfilView extends VerticalLayout
                 + "<circle cx='48' cy='48' r='48' fill='#F1E3E0'/>"
                 + "<text x='48' y='49' text-anchor='middle' "
                 + "dominant-baseline='middle' font-family='Arial, sans-serif' "
-                + "font-size='29' font-weight='600' fill='" + BURGUNDER + "'>"
+                + "font-size='29' font-weight='600' fill='" + PRIMAER + "'>"
                 + kuerzel
                 + "</text></svg>";
 
