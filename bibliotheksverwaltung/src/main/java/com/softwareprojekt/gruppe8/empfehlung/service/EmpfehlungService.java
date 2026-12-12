@@ -66,7 +66,7 @@ public class EmpfehlungService {
     /**
      * Erzeugt den Service mit allen benötigten Abhängigkeiten.
      *
-     * @param buchService                   Zugriff auf alle Bücher
+     * @param buchService                   lädt einzelne Bücher zum Speichern von Empfehlungen und für die Bibliothek
      * @param buchInfoCache                 liefert den zwischengespeicherten Buchkatalog für den Algorithmus
      * @param empfehlungRepository          Zugriff auf die Empfehlungen der Benutzer
      * @param empfehlungsparameterService   liefert die aktuellen Parameterwerte
@@ -81,7 +81,7 @@ public class EmpfehlungService {
                              EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository, LieblingsgenreService lieblingsgenreService, BibliothekService bibliothekService,
                              AutorFollowService autorFollowService, BegruendungsFormulierer begruendungsFormulierer) {
         this.buchService = buchService;
-        this.buchInfoCache =  buchInfoCache;
+        this.buchInfoCache = buchInfoCache;
         this.empfehlungRepository = empfehlungRepository;
         this.empfehlungsparameterService = empfehlungsparameterService;
         this.empfehlungsfeedbackRepository = empfehlungsfeedbackRepository;

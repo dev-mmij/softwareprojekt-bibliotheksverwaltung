@@ -29,7 +29,7 @@ public class BuchInfoCache {
     /**
      * Dauer, wie lange die zwischengespeicherten Bücher gültig sind.
      */
-    static final Duration GUELTIGKEITSDAUER = Duration.ofMinutes(5);
+    private static final Duration GUELTIGKEITSDAUER = Duration.ofMinutes(5);
 
     private final BuchService buchService;
     private final Clock uhr;
