@@ -424,39 +424,44 @@ public class FreundeView extends VerticalLayout {
         Span name = new Span(nameText);
         name.addClassName("anfrage-name");
 
-        HorizontalLayout inhalt;
+        HorizontalLayout inhalt = new HorizontalLayout(name);
+        inhalt.setWidthFull();
+        inhalt.setJustifyContentMode(JustifyContentMode.BETWEEN);
+        inhalt.setAlignItems(Alignment.CENTER);
 
         if (zeigeGesendeteAnfragen) {
             Span status = new Span("Ausstehend");
             status.addClassName("anfrage-status");
-            inhalt = new HorizontalLayout(name, status);
+
+            Button zurueckziehen = new Button("Zurückziehen");
+            zurueckziehen.addClassName("button-gefahr");
+            zurueckziehen.addClickListener(event ->
+                    bestaetigeAnfrageZurueckziehen(anfrage)
+            );
+
+            HorizontalLayout aktionen = new HorizontalLayout(zurueckziehen);
+            aktionen.setSpacing(true);
+            aktionen.setPadding(false);
+
+            inhalt.add(status, aktionen);
         } else {
+            Button ablehnen = new Button("Ablehnen");
+            ablehnen.addClassName("button-gefahr");
+            ablehnen.addClickListener(event ->
+                    bestaetigeAnfrageAblehnen(anfrage)
+            );
+
             Button annehmen = new Button("Annehmen");
             annehmen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             annehmen.addClassName("button-primaer");
-            annehmen.addClickListener(event -> {
-                try {
-                    freundschaftService.akzeptiereAnfrage(
-                            anfrage.getId(),
-                            aktuellerUser
-                    );
-                    ladeAnfragen();
-                    ladeFreunde();
-                    Notification.show("Freundschaftsanfrage angenommen.");
-                } catch (RuntimeException e) {
-                    Notification.show(
-                            "Anfrage konnte nicht angenommen werden: "
-                                    + e.getMessage()
-                    );
-                }
-            });
+            annehmen.addClickListener(event -> nehmeAnfrageAn(anfrage));
 
-            inhalt = new HorizontalLayout(name, annehmen);
+            HorizontalLayout aktionen = new HorizontalLayout(ablehnen, annehmen);
+            aktionen.setSpacing(true);
+            aktionen.setPadding(false);
+
+            inhalt.add(aktionen);
         }
-
-        inhalt.setWidthFull();
-        inhalt.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        inhalt.setAlignItems(Alignment.CENTER);
 
         Div karte = erstelleKarte();
         karte.add(inhalt);
@@ -469,6 +474,81 @@ public class FreundeView extends VerticalLayout {
         karte.addClassName("anfrage-karte");
         karte.setWidthFull();
         return karte;
+    }
+
+    private void nehmeAnfrageAn(Freundschaftsanfrage anfrage) {
+        try {
+            freundschaftService.akzeptiereAnfrage(
+                    anfrage.getId(),
+                    aktuellerUser
+            );
+            ladeAnfragen();
+            ladeFreunde();
+            Notification.show("Freundschaftsanfrage angenommen.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            Notification.show(e.getMessage());
+        } catch (RuntimeException e) {
+            Notification.show(
+                    "Die Anfrage konnte nicht angenommen werden. "
+                            + "Bitte lade die Seite neu und versuche es erneut."
+            );
+        }
+    }
+
+    private void bestaetigeAnfrageZurueckziehen(Freundschaftsanfrage anfrage) {
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Anfrage zurückziehen?");
+        dialog.setText(
+                "Die gesendete Anfrage wird gelöscht. Du kannst sie später erneut senden."
+        );
+        dialog.setCancelable(true);
+        dialog.setCancelText("Abbrechen");
+        dialog.setConfirmText("Zurückziehen");
+        dialog.setConfirmButtonTheme("error primary");
+        dialog.addConfirmListener(event -> {
+            try {
+                freundschaftService.zieheAnfrageZurueck(
+                        anfrage.getId(),
+                        aktuellerUser
+                );
+                ladeAnfragen();
+                Notification.show("Anfrage wurde zurückgezogen.");
+            } catch (RuntimeException e) {
+                Notification.show(
+                        "Anfrage konnte nicht zurückgezogen werden: "
+                                + e.getMessage()
+                );
+            }
+        });
+        dialog.open();
+    }
+
+    private void bestaetigeAnfrageAblehnen(Freundschaftsanfrage anfrage) {
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Anfrage ablehnen?");
+        dialog.setText(
+                "Die Anfrage wird abgelehnt. Der Absender kann dir später erneut schreiben."
+        );
+        dialog.setCancelable(true);
+        dialog.setCancelText("Abbrechen");
+        dialog.setConfirmText("Ablehnen");
+        dialog.setConfirmButtonTheme("error primary");
+        dialog.addConfirmListener(event -> {
+            try {
+                freundschaftService.lehneAnfrageAb(
+                        anfrage.getId(),
+                        aktuellerUser
+                );
+                ladeAnfragen();
+                Notification.show("Anfrage wurde abgelehnt.");
+            } catch (RuntimeException e) {
+                Notification.show(
+                        "Anfrage konnte nicht abgelehnt werden: "
+                                + e.getMessage()
+                );
+            }
+        });
+        dialog.open();
     }
 
     private void zeigeFreunde(String suchtext) {
