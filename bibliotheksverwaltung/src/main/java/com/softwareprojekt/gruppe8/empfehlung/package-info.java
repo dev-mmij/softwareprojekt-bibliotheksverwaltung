@@ -36,8 +36,10 @@
  * </ul>
  * <h2>Bekannte Grenzen</h2>
  * <ul>
- *     <li><b>Laden des Katalogs:</b> Jede Runde bewertet alle Bücher im Speicher. Für die aktuelle Kataloggröße
- *     ist das unkritisch. Bei sehr vielen Büchern müssten Kandidaten vorab in der Datenbank gefiltert werden.</li>
+ *     <b>Bewertung aller Bücher:</b> Der Katalog wird im {@code BuchInfoCache} zwischengespeichert und höchstens
+ *     alle fünf Minuten neu geladen, sodass Katalogänderungen mit dieser Verzögerung sichtbar werden. Jede Runde bewertet
+ *     aber weiterhin alle Bücher im Speicher. Bei sehr vielen Büchern müssten Kandidaten vorab in der Datenbank
+ *     gefiltert werden.</li>
  *     <li><b>Rundengrenzen:</b> Runden werden nicht als eigene Einheit gespeichert. Beim Neuladen werden die zehn
  *     neuesten Empfehlungen gezeigt. Ist die letzte Runde kleiner gewesen, erscheinen auch Karten der vorherigen.</li>
  *     <li><b>Schemaänderungen:</b> Neue Enum-Werte oder Pflichtspalten erfordern gegebenenfalls manuelle Anpassungen.</li>
