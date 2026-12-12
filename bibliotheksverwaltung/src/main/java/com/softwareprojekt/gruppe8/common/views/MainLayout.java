@@ -1,5 +1,7 @@
 package com.softwareprojekt.gruppe8.common.views;
 
+import com.softwareprojekt.gruppe8.common.ProfilbildUtil;
+import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.Component;
@@ -112,9 +114,31 @@ public class MainLayout extends AppLayout {
         if (benutzerNameSpan != null) {
             benutzerNameSpan.setText(anzeigename);
         }
-        if (benutzerAvatar != null) {
-            benutzerAvatar.setName(anzeigename);
+    }
+
+    /**
+     * Aktualisiert das Benutzermenü nach einer Änderung am Profil: Anzeigename,
+     * Initialen des Avatars und Profilbild.
+     *
+     * @param benutzer Benutzer mit dem aktuellen Profil
+     */
+    public void aktualisiereBenutzer(User benutzer) {
+        if (benutzer == null || benutzer.getProfil() == null) {
+            return;
         }
+
+        Profil profil = benutzer.getProfil();
+
+        aktualisiereAnzeigename(profilAnzeigename(benutzer));
+
+        if (benutzerAvatar != null) {
+            benutzerAvatar.setAbbreviation(ProfilbildUtil.erstelleKuerzel(
+                    profil.getVorname(),
+                    profil.getNachname()
+            ));
+        }
+
+        aktualisiereProfilbild(profil.getProfilbild(), null);
     }
 
     /**
@@ -207,6 +231,8 @@ public class MainLayout extends AppLayout {
             String anzeigename = profilAnzeigename(benutzer);
 
             benutzerAvatar = new Avatar(anzeigename);
+            // Initialen aus Vor-/Nachname, damit sie zum Platzhalterbild der Profilseite passen
+            benutzerAvatar.setAbbreviation(avatarInitialen(benutzer));
 
             byte[] profilbild = benutzer.getProfil() != null
                     ? benutzer.getProfil().getProfilbild()
@@ -264,6 +290,26 @@ public class MainLayout extends AppLayout {
         return anzeigename == null || anzeigename.isBlank()
                 ? "Nutzer"
                 : anzeigename;
+    }
+
+    /**
+     * Initialen für den Avatar, aus demselben Vor-/Nachname-Verfahren wie das
+     * Platzhalterbild auf der Profilseite.
+     *
+     * @param benutzer angemeldeter Benutzer
+     * @return Initialen in Großbuchstaben
+     */
+    private String avatarInitialen(User benutzer) {
+        Profil profil = benutzer.getProfil();
+
+        if (profil == null) {
+            return "?";
+        }
+
+        return ProfilbildUtil.erstelleKuerzel(
+                profil.getVorname(),
+                profil.getNachname()
+        );
     }
 
     /**
