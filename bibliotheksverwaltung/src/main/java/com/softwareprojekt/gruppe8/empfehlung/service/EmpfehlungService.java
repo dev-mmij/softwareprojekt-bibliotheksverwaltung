@@ -3,7 +3,6 @@ package com.softwareprojekt.gruppe8.empfehlung.service;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.AlgorithmusInput;
-import com.softwareprojekt.gruppe8.empfehlung.algorithmus.BuchInfo;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Empfehlungsalgorithmus;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.FeedbackEintrag;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Verlauf;
@@ -54,6 +53,7 @@ public class EmpfehlungService {
     private static final Logger LOG = LoggerFactory.getLogger(EmpfehlungService.class);
 
     private final BuchService buchService;
+    private final BuchInfoCache buchInfoCache;
     private final EmpfehlungRepository empfehlungRepository;
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository;
@@ -66,7 +66,8 @@ public class EmpfehlungService {
     /**
      * Erzeugt den Service mit allen benötigten Abhängigkeiten.
      *
-     * @param buchService                   Zugriff auf alle Bücher
+     * @param buchService                   lädt einzelne Bücher zum Speichern von Empfehlungen und für die Bibliothek
+     * @param buchInfoCache                 liefert den zwischengespeicherten Buchkatalog für den Algorithmus
      * @param empfehlungRepository          Zugriff auf die Empfehlungen der Benutzer
      * @param empfehlungsparameterService   liefert die aktuellen Parameterwerte
      * @param empfehlungsfeedbackRepository Zugriff auf das Feedback der Benutzer zu den empfohlenen Büchern
@@ -75,10 +76,12 @@ public class EmpfehlungService {
      * @param autorFollowService            liefert die Autoren, denen ein Benutzer folgt
      * @param begruendungsFormulierer       erzeugt die Begründungstexte der Empfehlungen
      */
-    public EmpfehlungService(BuchService buchService, EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService,
+    public EmpfehlungService(BuchService buchService, BuchInfoCache buchInfoCache,
+                             EmpfehlungRepository empfehlungRepository, EmpfehlungsparameterService empfehlungsparameterService,
                              EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository, LieblingsgenreService lieblingsgenreService, BibliothekService bibliothekService,
                              AutorFollowService autorFollowService, BegruendungsFormulierer begruendungsFormulierer) {
         this.buchService = buchService;
+        this.buchInfoCache = buchInfoCache;
         this.empfehlungRepository = empfehlungRepository;
         this.empfehlungsparameterService = empfehlungsparameterService;
         this.empfehlungsfeedbackRepository = empfehlungsfeedbackRepository;
@@ -97,7 +100,6 @@ public class EmpfehlungService {
      */
     @Transactional
     public List<EmpfehlungDto> erzeugeNaechsteEmpfehlungsrunde(User benutzer) {
-        Map<Long, Buch> buecherNachId = ladeBuecherNachId(); //Zum Zurückübersetzen in Bücher
         Verlauf verlauf = ladeVerlauf(benutzer);
         Set<Long> lieblingsgenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer);
         Set<Long> gefolgteAutoren = autorFollowService.ladeGefolgteAutorIds(benutzer.getId());
@@ -105,7 +107,7 @@ public class EmpfehlungService {
         int naechstePosition = ermittleNaechstePosition(benutzer);
 
         AlgorithmusInput input = new AlgorithmusInput(
-                buecherNachId.values().stream().map(this::zuBuchInfo).toList(),
+                buchInfoCache.ladeBuecher(),
                 verlauf,
                 lieblingsgenres,
                 gefolgteAutoren,
@@ -113,7 +115,7 @@ public class EmpfehlungService {
                 naechstePosition);
 
         List<Vorschlag> empfehlungsvorschlaege = algorithmus.generiereNaechsteEmpfehlungsrunde(input, empfehlungsparameterService.getAktuelleWerte());
-        List<Empfehlung> empfehlungen = speichereVorschlaege(benutzer, buecherNachId, empfehlungsvorschlaege);
+        List<Empfehlung> empfehlungen = speichereVorschlaege(benutzer, empfehlungsvorschlaege);
         if (empfehlungen.isEmpty()) {
             LOG.info("Es sind keine neuen Empfehlungen für Benutzer {} verfügbar.", benutzer.getId());
         }
@@ -218,24 +220,6 @@ public class EmpfehlungService {
     }
 
     /**
-     * Wandelt eine Buch-Entity in eine {@link BuchInfo} für den Algorithmus um.
-     *
-     * @param buch umzuwandelndes Buch
-     * @return BuchInfo mit ID, Titel, Genres und Autoren des Buches
-     */
-    private BuchInfo zuBuchInfo(Buch buch) {
-        Map<Long, String> genres = new HashMap<>();
-        Map<Long, String> autoren = new HashMap<>();
-        for (Genre genre : buch.getGenres()) {
-            genres.put(genre.getId(), genre.getBezeichnung());
-        }
-        for (Autor autor : buch.getAutoren()) {
-            autoren.put(autor.getId(), autor.getName());
-        }
-        return new BuchInfo(buch.getId(), buch.getTitel(), genres, autoren);
-    }
-
-    /**
      * Wandelt eine Empfehlung-Entity in einen {@link VerlaufEintrag} für den Verlauf um.
      *
      * @param empfehlung umzuwandelnde Empfehlung
@@ -274,21 +258,6 @@ public class EmpfehlungService {
         return new EmpfehlungDto(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getId(), empfehlung.getBuch().getTitel(),
                 autorenNamen, genreBezeichnungen, empfehlung.getBuch().getCoverUrl(),
                 empfehlung.getGrund(), feedback, empfehlung.istExploration());
-    }
-
-    /**
-     * Lädt alle Bücher und ordnet sie ihrer ID zu, damit die Vorschläge des Algorithmus
-     * wieder den Buch-Entities zugeordnet werden können.
-     *
-     * @return alle Bücher, zugeordnet von Buch-ID zu Buch
-     */
-    private Map<Long, Buch> ladeBuecherNachId() {
-        List<Buch> alleBuecher = buchService.findAllBuecher();
-        Map<Long, Buch> buecherNachId = new HashMap<>();
-        for (Buch buch : alleBuecher) {
-            buecherNachId.put(buch.getId(), buch);
-        }
-        return buecherNachId;
     }
 
     /**
@@ -332,18 +301,26 @@ public class EmpfehlungService {
 
     /**
      * Speichert die Vorschläge einer Empfehlungsrunde als Empfehlungen in der Datenbank.
+     * Dafür werden nur die vorgeschlagenen Bücher einzeln geladen. Wurde ein Buch inzwischen gelöscht,
+     * wird der Vorschlag übersprungen und der {@link BuchInfoCache} geleert, damit die nächste Runde
+     * mit dem aktuellen Katalog arbeitet.
      *
-     * @param benutzer      Benutzer, für den die Vorschläge gespeichert werden
-     * @param buecherNachId alle Bücher, zugeordnet von Buch-ID zu Buch
-     * @param vorschlaege   vom Algorithmus berechnete Vorschläge
+     * @param benutzer    Benutzer, für den die Vorschläge gespeichert werden
+     * @param vorschlaege vom Algorithmus berechnete Vorschläge
      * @return gespeicherte Empfehlungen in der Reihenfolge der Vorschläge
      */
-    private List<Empfehlung> speichereVorschlaege(User benutzer, Map<Long, Buch> buecherNachId, List<Vorschlag> vorschlaege) {
+    private List<Empfehlung> speichereVorschlaege(User benutzer, List<Vorschlag> vorschlaege) {
         List<Empfehlung> empfehlungen = new ArrayList<>();
         for (Vorschlag vorschlag : vorschlaege) {
-            String begruendung = begruendungsFormulierer.formuliere(vorschlag.begruendung());
-            empfehlungen.add(new Empfehlung(benutzer, buecherNachId.get(vorschlag.buchId()), begruendung, vorschlag.score(),
-                    vorschlag.position(), vorschlag.istExploration()));
+            Optional<Buch> buch = buchService.findById(vorschlag.buchId());
+            if (buch.isPresent()) {
+                String begruendung = begruendungsFormulierer.formuliere(vorschlag.begruendung());
+                empfehlungen.add(new Empfehlung(benutzer, buch.get(), begruendung, vorschlag.score(),
+                        vorschlag.position(), vorschlag.istExploration()));
+            } else {
+                LOG.warn("Buch {} ist nicht mehr vorhanden, der Cache wird neu geladen.", vorschlag.buchId());
+                buchInfoCache.leere();
+            }
         }
         empfehlungRepository.saveAll(empfehlungen);
         return empfehlungen;
