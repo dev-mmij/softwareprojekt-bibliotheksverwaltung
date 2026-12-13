@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog.util;
+package com.softwareprojekt.gruppe8.katalog.service;
 
 import com.softwareprojekt.gruppe8.bewertung.dto.RatingSummaryDto;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
