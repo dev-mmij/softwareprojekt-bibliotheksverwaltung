@@ -2,6 +2,7 @@ package com.softwareprojekt.gruppe8.konto.service;
 
 import com.softwareprojekt.gruppe8.konto.entity.Nachricht;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.entity.records.NachrichtAnzeige;
 import com.softwareprojekt.gruppe8.konto.repository.NachrichtRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import org.springframework.stereotype.Service;

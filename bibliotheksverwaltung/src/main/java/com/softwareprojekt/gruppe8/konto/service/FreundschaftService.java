@@ -4,6 +4,8 @@ import com.softwareprojekt.gruppe8.konto.entity.Anfragestatus;
 import com.softwareprojekt.gruppe8.konto.entity.Freundschaft;
 import com.softwareprojekt.gruppe8.konto.entity.Freundschaftsanfrage;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.entity.records.AnfrageAnzeige;
+import com.softwareprojekt.gruppe8.konto.entity.records.FreundAnzeige;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;

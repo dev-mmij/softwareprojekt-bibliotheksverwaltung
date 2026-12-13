@@ -13,7 +13,7 @@ import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
-import com.softwareprojekt.gruppe8.konto.service.FreundAnzeige;
+import com.softwareprojekt.gruppe8.konto.entity.records.FreundAnzeige;
 import com.softwareprojekt.gruppe8.konto.service.FreundschaftService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.springframework.data.domain.Page;

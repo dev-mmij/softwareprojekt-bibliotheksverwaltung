@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.konto.service;
+package com.softwareprojekt.gruppe8.konto.entity.records;
 
 import java.time.LocalDateTime;
 
