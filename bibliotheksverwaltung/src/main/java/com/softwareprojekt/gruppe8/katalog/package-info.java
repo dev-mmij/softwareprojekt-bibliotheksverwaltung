@@ -35,8 +35,6 @@
  *     <li><b>Statische Katalog-Initialisierung:</b> Der Katalogbestand in {@code KatalogView} wird beim Betreten
  *     der View geladen. Änderungen durch parallele Uploads anderer Benutzer werden erst beim Neuladen der Ansicht
  *     sichtbar.</li>
- *     <li><b>Externe Cover-URLs:</b> Buchcover werden dynamisch anhand der normalisierten ISBN über die
- *     OpenLibrary-API aufgelöst; bei fehlender oder unbekannter ISBN greift ein lokales Platzhalterbild.</li>
  * </ul>
  *
  * @author Marco Mijatovic
