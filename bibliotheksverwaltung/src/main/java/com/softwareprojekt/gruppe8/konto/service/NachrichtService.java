@@ -1,40 +1,49 @@
 package com.softwareprojekt.gruppe8.konto.service;
 
-import com.softwareprojekt.gruppe8.konto.entity.Freundschaft;
 import com.softwareprojekt.gruppe8.konto.entity.Nachricht;
 import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.NachrichtRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * Nachrichten zwischen befreundeten Nutzern.
+ *
+ * <p>Die Lesemethoden arbeiten mit IDs statt mit geladenen {@code User}-
+ * Instanzen. Die frueheren {@code findById}-Aufrufe waren reine
+ * Existenzpruefungen und kosteten pro Aufruf zwei zusaetzliche Abfragen.</p>
+ */
 @Service
+@Transactional(readOnly = true)
 public class NachrichtService {
 
     private final NachrichtRepository nachrichtRepository;
     private final UserRepository userRepository;
-    private final FreundschaftRepository freundschaftRepository;
     private final BlockierungService blockierungService;
+    private final FreundschaftLookup freundschaftLookup;
 
     public NachrichtService(
             NachrichtRepository nachrichtRepository,
             UserRepository userRepository,
-            FreundschaftRepository freundschaftRepository,
-            BlockierungService blockierungService
+            BlockierungService blockierungService,
+            FreundschaftLookup freundschaftLookup
     ) {
         this.nachrichtRepository = nachrichtRepository;
         this.userRepository = userRepository;
-        this.freundschaftRepository = freundschaftRepository;
         this.blockierungService = blockierungService;
+        this.freundschaftLookup = freundschaftLookup;
     }
 
     @Transactional
     public Nachricht sende(Long absenderId, Long empfaengerId, String inhalt) {
         if (absenderId == null || empfaengerId == null) {
-            throw new IllegalArgumentException("Absender und Empfänger fehlen.");
+            throw new IllegalArgumentException("Absender und Empf\u00e4nger fehlen.");
         }
         if (absenderId.equals(empfaengerId)) {
             throw new IllegalArgumentException(
@@ -47,41 +56,27 @@ public class NachrichtService {
             );
         }
 
-        User absender = userRepository.findById(absenderId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Absender nicht gefunden."));
-        User empfaenger = userRepository.findById(empfaengerId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Empfänger nicht gefunden."));
-
         if (blockierungService.blockiertEinerVonBeiden(absenderId, empfaengerId)) {
             throw new IllegalStateException(
-                    "Nachrichten können zwischen diesen Nutzern nicht gesendet werden."
+                    "Nachrichten k\u00f6nnen zwischen diesen Nutzern nicht gesendet werden."
             );
         }
 
-        List<Freundschaft> freundschaften =
-                freundschaftRepository.findByNutzer1OrNutzer2(absender, absender);
-
-        boolean sindFreunde = freundschaften.stream().anyMatch(freundschaft ->
-                (freundschaft.getNutzer1().getId().equals(absenderId)
-                        && freundschaft.getNutzer2().getId().equals(empfaengerId))
-                        || (freundschaft.getNutzer2().getId().equals(absenderId)
-                        && freundschaft.getNutzer1().getId().equals(empfaengerId))
-        );
-
-        if (!sindFreunde) {
+        // Eine EXISTS-Abfrage statt aller Freundschaften des Absenders.
+        if (!freundschaftLookup.sindBefreundet(absenderId, empfaengerId)) {
             throw new IllegalStateException(
-                    "Nachrichten können nur an Freunde gesendet werden."
+                    "Nachrichten k\u00f6nnen nur an Freunde gesendet werden."
             );
         }
+
+        User absender = userRepository.getReferenceById(absenderId);
+        User empfaenger = userRepository.getReferenceById(empfaengerId);
 
         return nachrichtRepository.save(
                 new Nachricht(absender, empfaenger, inhalt.trim())
         );
     }
 
-    @Transactional(readOnly = true)
     public List<NachrichtAnzeige> findeUnterhaltung(
             Long eigenerUserId,
             Long freundId
@@ -90,20 +85,8 @@ public class NachrichtService {
             throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
         }
 
-        User eigenerUser = userRepository.findById(eigenerUserId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Benutzer nicht gefunden."));
-        User freund = userRepository.findById(freundId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Freund nicht gefunden."));
-
         return nachrichtRepository
-                .findByAbsenderAndEmpfaengerOrAbsenderAndEmpfaengerOrderByGesendetAmAsc(
-                        eigenerUser,
-                        freund,
-                        freund,
-                        eigenerUser
-                )
+                .findeUnterhaltung(eigenerUserId, freundId)
                 .stream()
                 .map(nachricht -> new NachrichtAnzeige(
                         nachricht.getInhalt(),
@@ -113,40 +96,71 @@ public class NachrichtService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Zaehlt die ungelesenen Nachrichten eines Absenders beim eigenen Nutzer.
+     */
     public long zaehleUngeleseneNachrichten(Long eigenerUserId, Long freundId) {
         if (eigenerUserId == null || freundId == null) {
             throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
         }
 
-        User eigenerUser = userRepository.findById(eigenerUserId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Benutzer nicht gefunden."));
-        User freund = userRepository.findById(freundId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Freund nicht gefunden."));
-
-        return nachrichtRepository
-                .countByAbsenderAndEmpfaengerAndGelesenFalse(freund, eigenerUser);
+        return nachrichtRepository.zaehleUngelesene(eigenerUserId, freundId);
     }
 
+    /**
+     * Zaehlt die ungelesenen Nachrichten fuer mehrere Absender in einer
+     * einzigen Abfrage. Absender ohne ungelesene Nachrichten fehlen in der
+     * Ergebnismenge; der Aufrufer arbeitet mit {@code getOrDefault}.
+     *
+     * @param eigenerUserId der angemeldete Nutzer (Empfaenger)
+     * @param freundIds     die Absender, deren Zaehler gebraucht werden
+     * @return Zuordnung Absender-Id zu Anzahl ungelesener Nachrichten
+     */
+    public Map<Long, Long> zaehleUngeleseneProAbsender(
+            Long eigenerUserId,
+            Collection<Long> freundIds
+    ) {
+        if (eigenerUserId == null || freundIds == null || freundIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Long, Long> ergebnis = new HashMap<>();
+        for (Object[] zeile : nachrichtRepository
+                .zaehleUngeleseneGruppiert(eigenerUserId, freundIds)) {
+            ergebnis.put((Long) zeile[0], ((Number) zeile[1]).longValue());
+        }
+        return ergebnis;
+    }
+
+    /**
+     * Markiert alle ungelesenen Nachrichten eines Absenders als gelesen.
+     * Ein einzelnes UPDATE ersetzt das Laden, Aendern und Speichern jeder
+     * einzelnen Nachricht.
+     *
+     * @return Anzahl der geaenderten Nachrichten
+     */
     @Transactional
-    public void markiereAlsGelesen(Long eigenerUserId, Long freundId) {
+    public int markiereAlsGelesen(Long eigenerUserId, Long freundId) {
         if (eigenerUserId == null || freundId == null) {
             throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
         }
 
-        User eigenerUser = userRepository.findById(eigenerUserId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Benutzer nicht gefunden."));
-        User freund = userRepository.findById(freundId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Freund nicht gefunden."));
+        return nachrichtRepository.markiereGelesen(eigenerUserId, freundId);
+    }
 
-        List<Nachricht> ungeleseneNachrichten = nachrichtRepository
-                .findByAbsenderAndEmpfaengerAndGelesenFalse(freund, eigenerUser);
-
-        ungeleseneNachrichten.forEach(nachricht -> nachricht.setGelesen(true));
-        nachrichtRepository.saveAll(ungeleseneNachrichten);
+    /**
+     * Kennzeichnet alle Nachrichten des Nutzers als gelesen. Fuer die
+     * Loeschung eines Kontos, damit keine verwaisten Zaehler entstehen.
+     *
+     * @param eigenerUserId der angemeldete Nutzer (Empfaenger)
+     * @param freundId      der Absender
+     * @return Anzahl der geaenderten Nachrichten
+     */
+    @Transactional
+    public int markiereUnterhaltungAlsGelesen(
+            Long eigenerUserId,
+            Long freundId
+    ) {
+        return markiereAlsGelesen(eigenerUserId, freundId);
     }
 }

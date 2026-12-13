@@ -5,6 +5,7 @@ import com.softwareprojekt.gruppe8.katalog.repository.AutorFollowRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
+import com.softwareprojekt.gruppe8.konto.repository.NachrichtRepository;
 import com.softwareprojekt.gruppe8.konto.repository.PasswortResetCodeRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.marktplatz.repository.AngebotRepository;
@@ -16,7 +17,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+/**
+ * Benutzerverwaltung.
+ *
+ * <p>Die rein lesenden Methoden sind als {@code readOnly} markiert, damit
+ * Hibernate kein Dirty-Checking und keinen Flush vorbereiten muss.</p>
+ */
 @Service
+@Transactional(readOnly = true)
 public class UserService {
 
     private final UserRepository repository;
@@ -27,6 +35,7 @@ public class UserService {
     private final FreundschaftRepository freundschaftRepository;
     private final FreundschaftsanfrageRepository freundschaftsanfrageRepository;
     private final AngebotRepository angebotRepository;
+    private final NachrichtRepository nachrichtRepository;
 
     public UserService(
             UserRepository repository,
@@ -36,7 +45,8 @@ public class UserService {
             PasswortResetCodeRepository passwortResetCodeRepository,
             FreundschaftRepository freundschaftRepository,
             FreundschaftsanfrageRepository freundschaftsanfrageRepository,
-            AngebotRepository angebotRepository
+            AngebotRepository angebotRepository,
+            NachrichtRepository nachrichtRepository
     ) {
         this.repository = repository;
         this.passwortResetService = passwortResetService;
@@ -46,22 +56,23 @@ public class UserService {
         this.freundschaftRepository = freundschaftRepository;
         this.freundschaftsanfrageRepository = freundschaftsanfrageRepository;
         this.angebotRepository = angebotRepository;
+        this.nachrichtRepository = nachrichtRepository;
     }
 
     public Optional<User> get(Long id) {
         return repository.findById(id);
     }
 
-    @Transactional(readOnly = true)
     public Optional<User> findeMitProfilNachEmail(String email) {
-        if (email == null || email.isBlank()) {
-            return Optional.empty();
-        }
-
-        return repository.findByEmailIgnoreCase(email.trim());
+        return findeNachEmail(email);
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Laedt den Nutzer anhand der E-Mail. {@code findByEmailIgnoreCase} legt
+     * in der Regel einen vollstaendigen Nutzer samt Profil in den
+     * Persistence Context, sodass nachfolgende Zugriffe keine weitere
+     * Abfrage ausloesen.
+     */
     public Optional<User> findeNachEmail(String email) {
         if (email == null || email.isBlank()) {
             return Optional.empty();
@@ -76,8 +87,8 @@ public class UserService {
     }
 
     /**
-     * Einstiegspunkt für die Löschung. Die Transaktion umfasst das Entfernen
-     * der abhängigen Datensätze und anschließend des Nutzers.
+     * Einstiegspunkt fuer die Loeschung. Die Transaktion umfasst das Entfernen
+     * der abhaengigen Datensaetze und anschliessend des Nutzers.
      */
     @Transactional
     public void delete(Long id) {
@@ -106,8 +117,8 @@ public class UserService {
     }
 
     /**
-     * Sperrt den Nutzer dauerhaft für die Anmeldung. Die Sperre bleibt
-     * bestehen, bis sie über {@link #entsperren(Long)} aufgehoben wird.
+     * Sperrt den Nutzer dauerhaft fuer die Anmeldung. Die Sperre bleibt
+     * bestehen, bis sie ueber {@link #entsperren(Long)} aufgehoben wird.
      */
     @Transactional
     public void sperren(Long userId) {
@@ -124,6 +135,14 @@ public class UserService {
         user.setGesperrt(false);
     }
 
+    /**
+     * Loescht den Nutzer mit allen abhaengigen Datensaetzen.
+     *
+     * <p>Die Nachrichten des Nutzers werden ueber ein Massen-UPDATE
+     * entfernt, damit keine Fremdschluessel auf einen geloeschten Nutzer
+     * zeigen. Achtung: die konkreten Repository-Methoden muessen zu euren
+     * Entitaeten passen.</p>
+     */
     @Transactional
     public void loeschen(Long userId) {
         User user = findeNutzerOderFehler(userId);
@@ -134,8 +153,9 @@ public class UserService {
         freundschaftRepository.loescheAlleVonNutzer(userId);
         freundschaftsanfrageRepository.loescheAlleVonNutzer(userId);
         angebotRepository.loescheAlleVonVerkaeufer(userId);
+        nachrichtRepository.loescheAlleVonNutzer(userId);
 
-        // Das Profil wird durch CascadeType.ALL und orphanRemoval mitgelöscht.
+        // Das Profil wird durch CascadeType.ALL und orphanRemoval mitgeloescht.
         repository.delete(user);
     }
 
