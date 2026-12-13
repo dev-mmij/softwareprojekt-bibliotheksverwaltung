@@ -1,5 +1,6 @@
 package com.softwareprojekt.gruppe8.katalog.entity;
 
+import org.springframework.core.io.ClassPathResource;
 import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
@@ -55,10 +56,20 @@ public class Buch {
     // Getter & Setter 
     public String getCoverUrl() {
         if (this.isbn == null || this.isbn.isBlank()) {
-            return "/images/cover-placeholder.png"; // Fallback, falls keine ISBN vorhanden
+            return "/images/cover-placeholder.png";
         }
         String cleanIsbn = this.isbn.replaceAll("[^0-9Xx]", "");
-        return "https://covers.openlibrary.org/b/isbn/" + cleanIsbn + "-L.jpg?default=false"; //ohne default=false wird ein Platzhalterbild von OpenLibrary angezeigt, wenn kein Cover gefunden wurde
+
+        // 1. Prüfen, ob ein lokales Cover im static-Ordner existiert
+        for (String ext : new String[]{".jpg", ".jpeg", ".png", ".webp"}) {
+            String relativePath = "images/covers/" + cleanIsbn + ext;
+            if (new ClassPathResource("static/" + relativePath).exists()) {
+                return "/" + relativePath;
+            }
+        }
+
+        // 2. Fallback auf OpenLibrary API, falls lokal nicht vorhanden
+        return "https://covers.openlibrary.org/b/isbn/" + cleanIsbn + "-L.jpg?default=false";
     }
 
     public Long getId() {

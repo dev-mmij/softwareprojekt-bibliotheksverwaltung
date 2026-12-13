@@ -25,6 +25,10 @@
  *     {@code views.components} nach ihrer jeweiligen Ziel-Ansicht ({@code katalog}, {@code buchdetails},
  *     {@code autor}, {@code buchhochladen}) gruppiert, um die Wartbarkeit bei wachsender Komponentenanzahl
  *     sicherzustellen.</li>
+ *     <li><b>Lokales Static Resource Serving für Buchcover:</b> Um externe API-Latenz und Rate-Limits zu vermeiden,
+ *     werden vorhandene Buchcover anhand der normalisierten ISBN direkt über Spring Boots
+ *     {@code ResourceHandlerRegistry} aus {@code static/images/covers/} ausgeliefert. Nur für Bücher ohne lokales
+ *     Cover greift ein automatischer Fallback auf die OpenLibrary-API bzw. ein lokales Platzhalterbild.</li>
  * </ul>
  * <h2>Bekannte Grenzen</h2>
  * <ul>

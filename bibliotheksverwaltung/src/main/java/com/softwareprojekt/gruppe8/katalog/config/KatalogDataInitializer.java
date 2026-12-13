@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.katalog;
+package com.softwareprojekt.gruppe8.katalog.config;
 
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
