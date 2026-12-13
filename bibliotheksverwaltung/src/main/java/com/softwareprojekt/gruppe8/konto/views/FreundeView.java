@@ -1,9 +1,9 @@
 package com.softwareprojekt.gruppe8.konto.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
-import com.softwareprojekt.gruppe8.konto.entity.Freundschaftsanfrage;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
+import com.softwareprojekt.gruppe8.konto.service.AnfrageAnzeige;
 import com.softwareprojekt.gruppe8.konto.service.BlockierungService;
 import com.softwareprojekt.gruppe8.konto.service.FreundAnzeige;
 import com.softwareprojekt.gruppe8.konto.service.FreundschaftService;
@@ -11,6 +11,7 @@ import com.softwareprojekt.gruppe8.konto.service.NachrichtAnzeige;
 import com.softwareprojekt.gruppe8.konto.service.NachrichtService;
 import com.softwareprojekt.gruppe8.konto.service.StummschaltungService;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
+import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
@@ -51,6 +52,15 @@ public class FreundeView extends VerticalLayout {
     /** Primaerfarbe fuer das Avatar-SVG; muss als String vorliegen. */
     private static final String PRIMAER = "#7A2E3A";
 
+    private static final DateTimeFormatter ZEIT_FORMAT =
+            DateTimeFormatter.ofPattern("HH:mm");
+
+    private static final DateTimeFormatter TAG_FORMAT =
+            DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN);
+
+    private static final DateTimeFormatter FREUND_SEIT_FORMAT =
+            DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMAN);
+
     private final UserService userService;
     private final FreundschaftService freundschaftService;
     private final NachrichtService nachrichtService;
@@ -81,6 +91,7 @@ public class FreundeView extends VerticalLayout {
     private Button freundEntfernenButton;
 
     private List<FreundAnzeige> alleFreunde = List.of();
+    private List<AnfrageAnzeige> alleAnfragen = List.of();
 
     public FreundeView(
             UserService userService,
@@ -106,8 +117,17 @@ public class FreundeView extends VerticalLayout {
                 erstelleKopfbereich(),
                 erstelleInhalt()
         );
+    }
 
-        ladeDaten();
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+
+        // Erst hier laden: der Elementbaum steht, und die Abfragen laufen
+        // einmal statt bei jedem Aufbau.
+        if (aktuellerUser == null) {
+            ladeDaten();
+        }
     }
 
     /**
@@ -351,27 +371,44 @@ public class FreundeView extends VerticalLayout {
             return;
         }
 
-        List<Freundschaftsanfrage> anfragen = zeigeGesendeteAnfragen
-                ? freundschaftService.findeAusgehendeAnfragen(aktuellerUser)
-                : freundschaftService.findeEingehendeAnfragen(aktuellerUser);
+        try {
+            alleAnfragen = freundschaftService.findeAnfragenFuerAnzeige(
+                    aktuellerUser,
+                    zeigeGesendeteAnfragen
+            );
 
-        aktualisiereAnfrageUmschalter();
-        anfragenListe.removeAll();
+            aktualisiereAnfrageUmschalter();
 
-        if (anfragen.isEmpty()) {
-            Span leer = new Span(zeigeGesendeteAnfragen
-                    ? "Keine offenen gesendeten Anfragen."
-                    : "Keine neuen Freundschaftsanfragen.");
-            leer.addClassName("leer-hinweis");
-            anfragenListe.add(leer);
-            return;
-        }
+            anfragenListe.removeAll();
 
-        for (Freundschaftsanfrage anfrage : anfragen) {
-            anfragenListe.add(erstelleAnfrageKarte(anfrage));
+            if (alleAnfragen.isEmpty()) {
+                Span leer = new Span(zeigeGesendeteAnfragen
+                        ? "Keine offenen gesendeten Anfragen."
+                        : "Keine neuen Freundschaftsanfragen.");
+                leer.addClassName("leer-hinweis");
+                anfragenListe.add(leer);
+                return;
+            }
+
+            // Alle Karten in einem Rutsch: ein Tree-Changes-Paket statt eines
+            // Rundlaufs pro Karte.
+            List<Component> karten = alleAnfragen.stream()
+                    .map(this::erstelleAnfrageKarte)
+                    .map(Component.class::cast)
+                    .toList();
+
+            anfragenListe.add(karten.toArray(Component[]::new));
+        } catch (RuntimeException e) {
+            Notification.show(
+                    "Anfragen konnten nicht geladen werden: " + e.getMessage()
+            );
         }
     }
 
+    /**
+     * Zaehlt nur noch, statt beide Anfragelisten zu laden: fuer die
+     * Beschriftung wurden vorher zwei vollstaendige Abfragen ausgefuehrt.
+     */
     private void aktualisiereAnfrageUmschalter() {
         if (aktuellerUser == null
                 || empfangenButton == null
@@ -379,13 +416,10 @@ public class FreundeView extends VerticalLayout {
             return;
         }
 
-        int empfangeneAnzahl = freundschaftService
-                .findeEingehendeAnfragen(aktuellerUser)
-                .size();
-
-        int gesendeteAnzahl = freundschaftService
-                .findeAusgehendeAnfragen(aktuellerUser)
-                .size();
+        long empfangeneAnzahl =
+                freundschaftService.zaehleOffeneAnfragen(aktuellerUser, false);
+        long gesendeteAnzahl =
+                freundschaftService.zaehleOffeneAnfragen(aktuellerUser, true);
 
         empfangenButton.setText("Empfangen (" + empfangeneAnzahl + ")");
         gesendetButton.setText("Gesendet (" + gesendeteAnzahl + ")");
@@ -407,21 +441,13 @@ public class FreundeView extends VerticalLayout {
         inaktiveSchaltflaeche.removeClassName("button-primaer");
     }
 
-    private Component erstelleAnfrageKarte(Freundschaftsanfrage anfrage) {
-        User angezeigterUser = zeigeGesendeteAnfragen
-                ? anfrage.getEmpfaenger()
-                : anfrage.getAbsender();
-
-        String anzeigename = angezeigterUser == null
-                || angezeigterUser.getProfil() == null
-                ? null
-                : angezeigterUser.getProfil().getAnzeigename();
-
-        String nameText = anzeigename == null || anzeigename.isBlank()
-                ? "Unbekannter Nutzer"
-                : anzeigename;
-
-        Span name = new Span(nameText);
+    /**
+     * Baut die Karte aus dem fertigen Anzeigeobjekt. Der frueher hier
+     * stehende Zugriff auf anfrage.getAbsender().getProfil() ist entfallen;
+     * ohne offene Session brach er mit "Could not initialize proxy" ab.
+     */
+    private Component erstelleAnfrageKarte(AnfrageAnzeige anfrage) {
+        Span name = new Span(anfrage.anzeigename());
         name.addClassName("anfrage-name");
 
         HorizontalLayout inhalt = new HorizontalLayout(name);
@@ -429,14 +455,14 @@ public class FreundeView extends VerticalLayout {
         inhalt.setJustifyContentMode(JustifyContentMode.BETWEEN);
         inhalt.setAlignItems(Alignment.CENTER);
 
-        if (zeigeGesendeteAnfragen) {
+        if (anfrage.ausgehend()) {
             Span status = new Span("Ausstehend");
             status.addClassName("anfrage-status");
 
-            Button zurueckziehen = new Button("Zurückziehen");
+            Button zurueckziehen = new Button("Zur\u00fcckziehen");
             zurueckziehen.addClassName("button-gefahr");
             zurueckziehen.addClickListener(event ->
-                    bestaetigeAnfrageZurueckziehen(anfrage)
+                    bestaetigeAnfrageZurueckziehen(anfrage.id())
             );
 
             HorizontalLayout aktionen = new HorizontalLayout(zurueckziehen);
@@ -448,15 +474,16 @@ public class FreundeView extends VerticalLayout {
             Button ablehnen = new Button("Ablehnen");
             ablehnen.addClassName("button-gefahr");
             ablehnen.addClickListener(event ->
-                    bestaetigeAnfrageAblehnen(anfrage)
+                    bestaetigeAnfrageAblehnen(anfrage.id())
             );
 
             Button annehmen = new Button("Annehmen");
             annehmen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
             annehmen.addClassName("button-primaer");
-            annehmen.addClickListener(event -> nehmeAnfrageAn(anfrage));
+            annehmen.addClickListener(event -> nehmeAnfrageAn(anfrage.id()));
 
-            HorizontalLayout aktionen = new HorizontalLayout(ablehnen, annehmen);
+            HorizontalLayout aktionen =
+                    new HorizontalLayout(ablehnen, annehmen);
             aktionen.setSpacing(true);
             aktionen.setPadding(false);
 
@@ -476,46 +503,37 @@ public class FreundeView extends VerticalLayout {
         return karte;
     }
 
-    private void nehmeAnfrageAn(Freundschaftsanfrage anfrage) {
+    private void nehmeAnfrageAn(Long anfrageId) {
         try {
-            freundschaftService.akzeptiereAnfrage(
-                    anfrage.getId(),
-                    aktuellerUser
-            );
+            freundschaftService.akzeptiereAnfrage(anfrageId, aktuellerUser);
+            Notification.show("Freundschaftsanfrage angenommen.");
             ladeAnfragen();
             ladeFreunde();
-            Notification.show("Freundschaftsanfrage angenommen.");
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            Notification.show(e.getMessage());
         } catch (RuntimeException e) {
             Notification.show(
-                    "Die Anfrage konnte nicht angenommen werden. "
-                            + "Bitte lade die Seite neu und versuche es erneut."
+                    "Anfrage konnte nicht angenommen werden: " + e.getMessage()
             );
         }
     }
 
-    private void bestaetigeAnfrageZurueckziehen(Freundschaftsanfrage anfrage) {
+    private void bestaetigeAnfrageZurueckziehen(Long anfrageId) {
         ConfirmDialog dialog = new ConfirmDialog();
-        dialog.setHeader("Anfrage zurückziehen?");
-        dialog.setText(
-                "Die gesendete Anfrage wird gelöscht. Du kannst sie später erneut senden."
-        );
+        dialog.setHeader("Anfrage zur\u00fcckziehen");
+        dialog.setText("M\u00f6chtest du diese Anfrage wirklich zur\u00fcckziehen?");
         dialog.setCancelable(true);
         dialog.setCancelText("Abbrechen");
-        dialog.setConfirmText("Zurückziehen");
+        dialog.setConfirmText("Zur\u00fcckziehen");
         dialog.setConfirmButtonTheme("error primary");
         dialog.addConfirmListener(event -> {
             try {
                 freundschaftService.zieheAnfrageZurueck(
-                        anfrage.getId(),
-                        aktuellerUser
+                        anfrageId, aktuellerUser
                 );
+                Notification.show("Anfrage zur\u00fcckgezogen.");
                 ladeAnfragen();
-                Notification.show("Anfrage wurde zurückgezogen.");
             } catch (RuntimeException e) {
                 Notification.show(
-                        "Anfrage konnte nicht zurückgezogen werden: "
+                        "Anfrage konnte nicht zur\u00fcckgezogen werden: "
                                 + e.getMessage()
                 );
             }
@@ -523,24 +541,19 @@ public class FreundeView extends VerticalLayout {
         dialog.open();
     }
 
-    private void bestaetigeAnfrageAblehnen(Freundschaftsanfrage anfrage) {
+    private void bestaetigeAnfrageAblehnen(Long anfrageId) {
         ConfirmDialog dialog = new ConfirmDialog();
-        dialog.setHeader("Anfrage ablehnen?");
-        dialog.setText(
-                "Die Anfrage wird abgelehnt. Der Absender kann dir später erneut schreiben."
-        );
+        dialog.setHeader("Anfrage ablehnen");
+        dialog.setText("M\u00f6chtest du diese Anfrage wirklich ablehnen?");
         dialog.setCancelable(true);
         dialog.setCancelText("Abbrechen");
         dialog.setConfirmText("Ablehnen");
         dialog.setConfirmButtonTheme("error primary");
         dialog.addConfirmListener(event -> {
             try {
-                freundschaftService.lehneAnfrageAb(
-                        anfrage.getId(),
-                        aktuellerUser
-                );
+                freundschaftService.lehneAnfrageAb(anfrageId, aktuellerUser);
+                Notification.show("Anfrage abgelehnt.");
                 ladeAnfragen();
-                Notification.show("Anfrage wurde abgelehnt.");
             } catch (RuntimeException e) {
                 Notification.show(
                         "Anfrage konnte nicht abgelehnt werden: "
@@ -630,7 +643,7 @@ public class FreundeView extends VerticalLayout {
                 ? "Freund"
                 : "Mit dir befreundet seit "
                 + freund.befreundetSeit().format(
-                DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMAN)
+                FREUND_SEIT_FORMAT
         );
 
         Span seitSpan = new Span(seitText);
@@ -645,14 +658,21 @@ public class FreundeView extends VerticalLayout {
         zeile.setAlignItems(Alignment.CENTER);
         zeile.setSpacing(true);
 
+        Span badge = null;
+
         long ungelesen = freund.ungeleseneNachrichten();
         if (!freund.stummgeschaltet() && ungelesen > 0) {
-            Span badge = new Span(
+            badge = new Span(
                     ungelesen > 99 ? "99+" : String.valueOf(ungelesen)
             );
             badge.addClassName("ungelesen-badge");
             zeile.add(badge);
         }
+
+        // Der Klick-Handler ist eine Lambda und darf nur effectively final
+        // Variablen lesen. badge wird oben erst zugewiesen, deshalb hier eine
+        // unveraenderliche Kopie fuer die Lambda.
+        final Span badgeFuerKlick = badge;
 
         Div eintrag = new Div(zeile);
         eintrag.addClassName("freund-eintrag");
@@ -687,7 +707,12 @@ public class FreundeView extends VerticalLayout {
             }
 
             ladeUnterhaltung();
-            ladeFreunde();
+
+            // Nur der eigene Badge aendert sich. Die Liste komplett neu zu
+            // bauen hiess vorher: eine Abfrage plus ein N+1 bei jedem Klick.
+            if (badgeFuerKlick != null) {
+                badgeFuerKlick.setVisible(false);
+            }
         });
 
         return eintrag;
@@ -1121,7 +1146,7 @@ public class FreundeView extends VerticalLayout {
                     String zeitText = nachricht.gesendetAm() == null
                             ? ""
                             : nachricht.gesendetAm().format(
-                            DateTimeFormatter.ofPattern("HH:mm")
+                            ZEIT_FORMAT
                     );
 
                     Span zeit = new Span(zeitText);
@@ -1162,9 +1187,7 @@ public class FreundeView extends VerticalLayout {
             return "Gestern";
         }
 
-        return datum.format(
-                DateTimeFormatter.ofPattern("d. MMMM yyyy", Locale.GERMAN)
-        );
+        return datum.format(TAG_FORMAT);
     }
 
     private void sendeNachricht() {

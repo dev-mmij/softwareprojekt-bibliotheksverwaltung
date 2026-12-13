@@ -1,5 +1,6 @@
 package com.softwareprojekt.gruppe8.konto.views;
 
+import com.softwareprojekt.gruppe8.common.ProfilbildUtil;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -42,13 +43,15 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.Base64;
 
 @Route(value = "mein-konto", layout = MainLayout.class)
 @Menu(title = "Mein Profil", order = 500, icon = LineAwesomeIconUrl.USER_SOLID)
 @PermitAll
 @StyleSheet("context://styles/konto/profil.css")
 public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
+
+    /** Kantenlänge der Profilbild-Vorschau in Pixel. */
+    private static final int VORSCHAU_GROESSE = 72;
 
     private final UserService userService;
     private final AutorVerifizierungService autorVerifizierungService;
@@ -192,8 +195,8 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
     private VerticalLayout erstelleProfilkarte() {
         profilbildVorschau = new Image();
-        profilbildVorschau.setWidth("72px");
-        profilbildVorschau.setHeight("72px");
+        profilbildVorschau.setWidth(VORSCHAU_GROESSE + "px");
+        profilbildVorschau.setHeight(VORSCHAU_GROESSE + "px");
         profilbildVorschau.addClassName("profilbild-vorschau");
 
         Upload profilbildUpload = new Upload(
@@ -207,16 +210,12 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
                     try {
                         byte[] verkleinert = verkleinereBild(bild);
-                        String contentType = ermittleContentType(verkleinert);
 
                         aktuellesProfil.setProfilbild(verkleinert);
                         userService.save(aktuellerUser);
 
-                        zeigeProfilbild(verkleinert, contentType);
-                        aktualisiereProfilbildImLayout(
-                                verkleinert,
-                                contentType
-                        );
+                        zeigeProfilbild(verkleinert);
+                        aktualisiereProfilbildImLayout(verkleinert);
 
                         Notification.show("Profilbild wurde gespeichert.");
                     } catch (IOException e) {
@@ -232,7 +231,9 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         profilbildUpload.setAcceptedFileTypes(
                 "image/png", "image/jpeg"
         );
-        profilbildUpload.setMaxFileSize(5 * 1024 * 1024);
+        profilbildUpload.setMaxFileSize(
+                (int) ProfilbildUtil.MAX_UPLOAD_BYTES
+        );
         profilbildUpload.setDropAllowed(false);
 
         profilAnzeigename = new H3();
@@ -291,8 +292,8 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     }
 
     /**
-     * Verkleinert ein unterstütztes Bild auf exakt 256 × 256 Pixel.
-     * Nicht-quadratische Bilder werden dabei auf das Quadrat verzerrt.
+     * Verkleinert ein unterstütztes Bild auf {@link ProfilbildUtil#KANTENLAENGE_GESPEICHERT}
+     * Pixel. Nicht-quadratische Bilder werden mittig beschnitten, nicht verzerrt.
      */
     private byte[] verkleinereBild(byte[] original) throws IOException {
         BufferedImage quelle = ImageIO.read(
@@ -308,7 +309,15 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                 ? BufferedImage.TYPE_INT_ARGB
                 : BufferedImage.TYPE_INT_RGB;
 
-        BufferedImage ziel = new BufferedImage(256, 256, bildTyp);
+        int kante = ProfilbildUtil.KANTENLAENGE_GESPEICHERT;
+
+        // Kürzere Seite auf die Zielkante bringen, längere bleibt zunächst größer
+        double skalierung = (double) kante
+                / Math.min(quelle.getWidth(), quelle.getHeight());
+        int breite = (int) Math.round(quelle.getWidth() * skalierung);
+        int hoehe = (int) Math.round(quelle.getHeight() * skalierung);
+
+        BufferedImage ziel = new BufferedImage(kante, kante, bildTyp);
         Graphics2D g = ziel.createGraphics();
 
         try {
@@ -324,7 +333,15 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                     RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON
             );
-            g.drawImage(quelle, 0, 0, 256, 256, null);
+            // Mittelpunkt des skalierten Bildes auf den Mittelpunkt der Zielkante legen
+            g.drawImage(
+                    quelle,
+                    (kante - breite) / 2,
+                    (kante - hoehe) / 2,
+                    breite,
+                    hoehe,
+                    null
+            );
         } finally {
             g.dispose();
         }
@@ -340,6 +357,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     }
 
     private String ermittleContentType(byte[] bild) throws IOException {
+        if (bild == null || bild.length == 0) {
+            throw new IOException("Keine Bilddaten vorhanden.");
+        }
+
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(bild));
         if (image == null) {
             throw new IOException("Bild konnte nicht gelesen werden.");
@@ -455,13 +476,10 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         aktuellerUser.setProfil(aktuellesProfil);
         userService.save(aktuellerUser);
 
-        Component parent = getParent().orElse(null);
-        while (parent != null && !(parent instanceof MainLayout)) {
-            parent = parent.getParent().orElse(null);
-        }
+        MainLayout layout = findeLayout();
 
-        if (parent instanceof MainLayout layout) {
-            layout.aktualisiereAnzeigename(anzeigenameWert);
+        if (layout != null) {
+            layout.aktualisiereBenutzer(aktuellerUser);
         }
 
         aktualisiereProfilkarte();
@@ -500,8 +518,8 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                 ? null
                 : aktuellesProfil.getProfilbild();
 
-        zeigeProfilbild(bild, "image/jpeg");
-        aktualisiereProfilbildImLayout(bild, "image/jpeg");
+        zeigeProfilbild(bild);
+        aktualisiereProfilbildImLayout(bild);
 
         profilId.setValue(
                 aktuellesProfil != null && aktuellesProfil.getProfilId() != null
@@ -510,68 +528,59 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         );
     }
 
-    private void aktualisiereProfilbildImLayout(
-            byte[] bild,
-            String contentType
-    ) {
-        getParent()
-                .filter(MainLayout.class::isInstance)
-                .map(MainLayout.class::cast)
-                .ifPresent(layout ->
-                        layout.aktualisiereProfilbild(bild, contentType)
-                );
+    private void aktualisiereProfilbildImLayout(byte[] bild) {
+        MainLayout layout = findeLayout();
+
+        if (layout != null) {
+            layout.aktualisiereProfilbild(bild, contentTypOderNull(bild));
+        }
     }
 
-    private void zeigeProfilbild(byte[] bild, String contentType) {
+    /**
+     * Findet das umgebende Hauptlayout über die UI. Die Hierarchie über
+     * {@code getParent()} liefert es nicht zuverlässig, weil die View hinter
+     * einem Router-Wrapper liegt.
+     *
+     * @return Layout oder {@code null}, wenn es noch nicht in der UI hängt
+     */
+    private MainLayout findeLayout() {
+        return getUI()
+                .map(ui -> ui.getChildren()
+                        .filter(MainLayout.class::isInstance)
+                        .map(MainLayout.class::cast)
+                        .findFirst()
+                        .orElse(null))
+                .orElse(null);
+    }
+
+    /**
+     * Ermittelt den MIME-Typ oder {@code null}, wenn kein Bild vorhanden ist.
+     * Die Nullprüfung verhindert, dass {@link ImageIO} mit einem leeren Array
+     * aufgerufen wird.
+     */
+    private String contentTypOderNull(byte[] bild) {
         if (bild == null || bild.length == 0) {
-            String vornameWert = aktuellesProfil == null
-                    ? ""
-                    : wertOderLeer(aktuellesProfil.getVorname());
-            String nachnameWert = aktuellesProfil == null
-                    ? ""
-                    : wertOderLeer(aktuellesProfil.getNachname());
-
-            String kuerzel = erstelleKuerzel(vornameWert, nachnameWert);
-
-            String svg = "<svg xmlns='http://www.w3.org/2000/svg' "
-                    + "width='72' height='72' viewBox='0 0 72 72'>"
-                    + "<circle cx='36' cy='36' r='36' fill='#D1D5DB'/>"
-                    + "<text x='36' y='37' text-anchor='middle' "
-                    + "dominant-baseline='middle' font-family='Arial, sans-serif' "
-                    + "font-size='23' font-weight='600' fill='#7A2E3A'>"
-                    + kuerzel
-                    + "</text></svg>";
-
-            String svgBase64 = Base64.getEncoder().encodeToString(
-                    svg.getBytes(java.nio.charset.StandardCharsets.UTF_8)
-            );
-
-            profilbildVorschau.setSrc(
-                    "data:image/svg+xml;base64," + svgBase64
-            );
-            profilbildVorschau.setAlt(
-                    kuerzel.isBlank()
-                            ? "Profilbild hochladen"
-                            : "Initialen " + kuerzel
-            );
-            return;
+            return null;
         }
 
-        String typ = contentType == null || contentType.isBlank()
-                ? "image/jpeg"
-                : contentType;
-
-        profilbildVorschau.setSrc(
-                "data:" + typ + ";base64,"
-                        + Base64.getEncoder().encodeToString(bild)
-        );
-        profilbildVorschau.setAlt("Profilbild");
+        try {
+            return ermittleContentType(bild);
+        } catch (IOException e) {
+            return null;
+        }
     }
 
-    private String erstelleKuerzel(String vorname, String nachname) {
-        String erstes = vorname.isBlank() ? "" : vorname.substring(0, 1);
-        String zweites = nachname.isBlank() ? "" : nachname.substring(0, 1);
-        return (erstes + zweites).toUpperCase();
+    private void zeigeProfilbild(byte[] bild) {
+        boolean hatBild = bild != null && bild.length > 0;
+
+        profilbildVorschau.setSrc(ProfilbildUtil.dataUrl(
+                bild,
+                contentTypOderNull(bild),
+                aktuellesProfil == null ? null : aktuellesProfil.getVorname(),
+                aktuellesProfil == null ? null : aktuellesProfil.getNachname(),
+                VORSCHAU_GROESSE
+        ));
+        profilbildVorschau.setAlt(hatBild ? "Profilbild" : "Initialen");
     }
 
     private TextField erstelleTextfeld(String beschriftung) {
