@@ -133,17 +133,7 @@ public class AdminView extends VerticalLayout {
     }
 
     private void filtereNutzer(String suchbegriff) {
-        String filter = suchbegriff == null
-                ? ""
-                : suchbegriff.trim().toLowerCase(Locale.ROOT);
-
-        List<User> gefilterteNutzer = alleNutzer.stream()
-                .filter(user -> {
-                    String email = user.getEmail();
-                    return email != null
-                            && email.toLowerCase(Locale.ROOT).contains(filter);
-                })
-                .toList();
+        List<User> gefilterteNutzer = filtereListe(alleNutzer, suchbegriff);
 
         userList.removeAll();
 
@@ -157,6 +147,29 @@ public class AdminView extends VerticalLayout {
         gefilterteNutzer.stream()
                 .map(this::createUserCard)
                 .forEach(userList::add);
+    }
+
+    /**
+     * Prueft, ob ein Nutzer zum Suchbegriff passt. Eine fehlende E-Mail
+     * zaehlt nie als Treffer und darf keine Exception ausloesen.
+     */
+    static boolean passtZumFilter(User user, String filter) {
+        String email = user.getEmail();
+        return email != null && email.toLowerCase(Locale.ROOT).contains(filter);
+    }
+
+    /**
+     * Filtert die uebergebene Liste. {@code null} wirkt wie ein leerer
+     * Suchbegriff, damit die Liste ungefiltert bleibt.
+     */
+    static List<User> filtereListe(List<User> nutzer, String suchbegriff) {
+        String filter = suchbegriff == null
+                ? ""
+                : suchbegriff.trim().toLowerCase(Locale.ROOT);
+
+        return nutzer.stream()
+                .filter(user -> passtZumFilter(user, filter))
+                .toList();
     }
 
     private void zeigeDetails(User user) {

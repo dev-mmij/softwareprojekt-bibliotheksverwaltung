@@ -183,27 +183,15 @@ public class RegistrierenView extends VerticalLayout {
             return;
         }
 
-        if (passwordField.getValue().length()
-                < RegistrierungService.MIN_PASSWORT_LAENGE) {
-            String hinweis = "Das Passwort muss mindestens "
-                    + RegistrierungService.MIN_PASSWORT_LAENGE
-                    + " Zeichen haben.";
-            passwordField.setErrorMessage(hinweis);
-            passwordField.setInvalid(true);
-            Notification.show(hinweis);
-            return;
-        }
-
-        if (!passwordField.getValue().equals(repeatPasswordField.getValue())) {
-            Notification.show("Die Passwörter stimmen nicht überein.");
-            return;
-        }
-
         try {
             String email = emailField.getValue().trim().toLowerCase();
             String passwort = passwordField.getValue();
 
-            registrierungService.registrieren(email, passwort);
+            registrierungService.registrieren(
+                    email,
+                    passwort,
+                    repeatPasswordField.getValue()
+            );
 
             Authentication authentication = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(
