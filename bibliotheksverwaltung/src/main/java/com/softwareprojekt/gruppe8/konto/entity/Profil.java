@@ -18,7 +18,7 @@ public class Profil {
     private Long profilId;
 
     @Lob
-    @Column(name = "profilbild")
+    @Column(name = "profilbild", columnDefinition = "bytea")
     private byte[] profilbild;
 
     @Column(name = "anzeigename")

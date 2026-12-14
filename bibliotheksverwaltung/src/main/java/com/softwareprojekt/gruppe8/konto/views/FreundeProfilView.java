@@ -22,6 +22,7 @@ import jakarta.annotation.security.PermitAll;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
 
@@ -137,9 +138,7 @@ public class FreundeProfilView extends VerticalLayout
 
         Image profilbild = erstelleProfilbild(profil, vorname, nachname);
 
-        String angezeigterName = anzeigename.isBlank()
-                ? "Nutzer"
-                : anzeigename;
+        String angezeigterName = anzeigenameOderNutzer(anzeigename);
 
         H2 name = new H2(angezeigterName);
         name.addClassName("profil-anzeigename");
@@ -253,17 +252,30 @@ public class FreundeProfilView extends VerticalLayout
                         ));
     }
 
-    private String wertOderLeer(String wert) {
+    /** Liefert den Wert getrimmt oder einen leeren String. */
+    static String wertOderLeer(String wert) {
         return wert == null ? "" : wert.trim();
     }
 
-    private String erstelleKuerzel(String vorname, String nachname) {
-        String erstes = vorname.isBlank() ? "" : vorname.substring(0, 1);
-        String zweites = nachname.isBlank() ? "" : nachname.substring(0, 1);
+    /** Faellt auf einen neutralen Namen zurueck, wenn keiner gesetzt ist. */
+    static String anzeigenameOderNutzer(String anzeigename) {
+        return anzeigename == null || anzeigename.isBlank()
+                ? "Nutzer"
+                : anzeigename;
+    }
+
+    /** Bildet die Initialen. Fehlende Teile werden weggelassen. */
+    static String erstelleKuerzel(String vorname, String nachname) {
+        String erstes = vorname == null || vorname.isBlank()
+                ? ""
+                : vorname.substring(0, 1);
+        String zweites = nachname == null || nachname.isBlank()
+                ? ""
+                : nachname.substring(0, 1);
         return (erstes + zweites).toUpperCase(Locale.ROOT);
     }
 
-    private String erstelleKuerzelSvg(String kuerzel) {
+    static String erstelleKuerzelSvg(String kuerzel) {
         String svg = "<svg xmlns='http://www.w3.org/2000/svg' "
                 + "width='96' height='96' viewBox='0 0 96 96'>"
                 + "<circle cx='48' cy='48' r='48' fill='#F1E3E0'/>"
@@ -275,7 +287,7 @@ public class FreundeProfilView extends VerticalLayout
 
         return "data:image/svg+xml;base64,"
                 + Base64.getEncoder().encodeToString(
-                svg.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+                svg.getBytes(StandardCharsets.UTF_8)
         );
     }
 }
