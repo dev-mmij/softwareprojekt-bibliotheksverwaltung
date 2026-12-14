@@ -4,7 +4,7 @@ import com.softwareprojekt.gruppe8.bewertung.service.CommentLikeService;
 import com.softwareprojekt.gruppe8.bewertung.service.CommentService;
 import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
 import com.softwareprojekt.gruppe8.bewertung.dto.CommentDto;
-import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;

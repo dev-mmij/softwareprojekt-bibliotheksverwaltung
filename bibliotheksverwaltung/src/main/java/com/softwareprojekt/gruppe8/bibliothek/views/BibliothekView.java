@@ -3,8 +3,8 @@ package com.softwareprojekt.gruppe8.bibliothek.views;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
-import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
-import com.softwareprojekt.gruppe8.bibliothek.service.RegalService;
+import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.RegalService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
@@ -303,7 +303,8 @@ public class BibliothekView extends VerticalLayout {
     }
 
     // Möglichkeiten zum Sortieren der Karten
-    private enum Sortierung {
+    // ohne private, damit der Test die Sortierung benutzen kann
+    enum Sortierung {
         NEUESTE("Neueste zuerst"),
         AELTESTE("Älteste zuerst"),
         TITEL("Titel A–Z"),
@@ -321,7 +322,8 @@ public class BibliothekView extends VerticalLayout {
     }
 
     // passende Sortier-Regel zur Auswahl
-    private Comparator<Bibliothekseintrag> vergleicher(Sortierung auswahl) {
+    // static und package-private, damit die Sortierung ohne Oberfläche getestet werden kann
+    static Comparator<Bibliothekseintrag> vergleicher(Sortierung auswahl) {
         return switch (auswahl) {
             case NEUESTE -> Comparator.comparing(Bibliothekseintrag::getHinzugefuegtAm).reversed(); // reversed() = Reihenfolge umdrehen, neueste zuerst
             case AELTESTE -> Comparator.comparing(Bibliothekseintrag::getHinzugefuegtAm);
