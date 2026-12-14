@@ -1,8 +1,8 @@
 package com.softwareprojekt.gruppe8.bibliothek.views;
 
-import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
-import com.softwareprojekt.gruppe8.bibliothek.service.RegalService;
-import com.softwareprojekt.gruppe8.bibliothek.service.WunschlisteService;
+import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.RegalService;
+import com.softwareprojekt.gruppe8.bibliothek.WunschlisteService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;

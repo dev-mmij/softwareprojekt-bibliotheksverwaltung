@@ -1,4 +1,4 @@
-package com.softwareprojekt.gruppe8.bibliothek.service;
+package com.softwareprojekt.gruppe8.bibliothek;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
