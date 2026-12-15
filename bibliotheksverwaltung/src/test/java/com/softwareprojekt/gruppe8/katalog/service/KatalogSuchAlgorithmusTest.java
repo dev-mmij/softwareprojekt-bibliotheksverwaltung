@@ -110,6 +110,63 @@ class KatalogSuchAlgorithmusTest {
         assertThat(ergebnisse.get(0).buch().getId()).isEqualTo(1L);
     }
 
+    @Test
+    void sortiertNachTitelAlphabetischUndNachSeitenzahl() {
+        var nachTitel = algorithmus.sucheUndBewerte(
+                testBuecher, "", Set.of(), "Alle Sprachen", "Alle Bewertungen", false, Map.of(), "Titel (A–Z)"
+        );
+        assertThat(nachTitel).extracting(r -> r.buch().getTitel())
+                .containsExactly("Dune", "Dune Messiah", "Harry Potter und der Stein der Weisen");
+
+        var nachSeitenAbsteigend = algorithmus.sucheUndBewerte(
+                testBuecher, "", Set.of(), "Alle Sprachen", "Alle Bewertungen", false, Map.of(), "Seitenzahl (absteigend)"
+        );
+        assertThat(nachSeitenAbsteigend).extracting(r -> r.buch().getSeitenzahl())
+                .containsExactly(800, 352, 336);
+    }
+
+    @Test
+    void gibtLeereListeZurueckWennSuchbegriffNichtGefundenWird() {
+        var ergebnisse = algorithmus.sucheUndBewerte(
+                testBuecher, "QuantenphysikXYZ", Set.of(), "Alle Sprachen", "Alle Bewertungen", false, Map.of(), "Relevanz"
+        );
+
+        assertThat(ergebnisse).isEmpty();
+    }
+
+    @Test
+    void findetBuchUeberVerlagOderBeschreibung() {
+        var ergebnisse = algorithmus.sucheUndBewerte(
+                testBuecher, "Arrakis Spice", Set.of(), "Alle Sprachen", "Alle Bewertungen", false, Map.of(), "Relevanz"
+        );
+
+        assertThat(ergebnisse).hasSize(1);
+        assertThat(ergebnisse.get(0).buch().getTitel()).isEqualTo("Dune");
+    }
+
+    @Test
+    void berechneAehnlichkeitBehandeltNullUndIdentischeStringsKorrekt() {
+        assertThat(algorithmus.berechneAehnlichkeit(null, "Dune")).isEqualTo(0.0);
+        assertThat(algorithmus.berechneAehnlichkeit("dune", "dune")).isEqualTo(1.0);
+        assertThat(algorithmus.berechneAehnlichkeit("harry", "hary")).isGreaterThanOrEqualTo(0.75);
+    }
+
+    @Test
+    void bewertungsQualitaetsBoostHebtBesserBewerteteBuecherAn() {
+        Map<Long, RatingSummaryDto> ratings = Map.of(
+                2L, new RatingSummaryDto(2L, 10L, 4.9),
+                3L, new RatingSummaryDto(3L, 10L, 2.0)
+        );
+
+        var ergebnisse = algorithmus.sucheUndBewerte(
+                testBuecher, "Herbert", Set.of(), "Alle Sprachen", "Alle Bewertungen", false, ratings, "Relevanz"
+        );
+
+        assertThat(ergebnisse).hasSize(2);
+        assertThat(ergebnisse.get(0).buch().getId()).isEqualTo(2L);
+        assertThat(ergebnisse.get(0).score()).isGreaterThan(ergebnisse.get(1).score());
+    }
+
     private Buch erstelleBuch(Long id, String titel, String isbn, String beschreibung, String sprache,
                             Integer seitenzahl, String leseprobe, Verlag verlag, Set<Autor> autoren, Set<Genre> genres) {
         Buch b = new Buch();
