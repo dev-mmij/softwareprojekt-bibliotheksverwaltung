@@ -30,11 +30,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Testet den {@link PasswortResetService} mit Mocks. Geprüft werden das Erzeugen
+ * Testet den PasswortResetService mit Mocks. Geprüft werden das Erzeugen
  * und Versenden des Codes, das Zählen von Fehlversuchen, die Gültigkeit des Codes
- * und das Setzen des neuen Passworts.
- *
- * @author ...
+ * und das Setzen des neuen Passworts
  */
 @ExtendWith(MockitoExtension.class)
 class PasswortResetServiceTest {

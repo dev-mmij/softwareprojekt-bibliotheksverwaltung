@@ -10,10 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet {@link PasswortResetCode}: Standardwerte, Fehlversuchszähler und die
+ * Testet Passwortreset: Standardwerte, Fehlversuchszähler und die
  * Ablaufprüfung.
- *
- * @author ...
  */
 class PasswortResetCodeTest {
     @Test

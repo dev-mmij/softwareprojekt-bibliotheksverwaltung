@@ -19,14 +19,6 @@ import java.util.Set;
 
 /**
  * Freundschaften und Freundschaftsanfragen.
- *
- * <p>Die Klasse ist als Ganzes schreibgeschuetzt transaktional; nur die
- * Methoden, die tatsaechlich schreiben, tragen ein eigenes
- * {@code @Transactional} und heben die Read-Only-Optimierung auf.</p>
- *
- * <p>Keine Methode gibt Entities mit unaufgeloesten Proxies an die View.
- * Anfragen und Freunde werden zu {@link AnfrageAnzeige} bzw.
- * {@link FreundAnzeige} verdichtet, solange die Session offen ist.</p>
  */
 @Service
 @Transactional(readOnly = true)
@@ -161,11 +153,7 @@ public class FreundschaftService {
     }
 
     /**
-     * Baut die Anzeigeliste der Freunde.
-     *
-     * <p>Ungelesen-Zaehler und Stummschaltungen werden fuer alle Freunde in
-     * je einer Abfrage geholt; die Zaehler sind mit Null vorbelegt, damit
-     * Freunde ohne ungelesene Nachrichten nicht in der Ergebnismenge fehlen.</p>
+     * Baut die Anzeigeliste der Freunde
      */
     public List<FreundAnzeige> findeFreundeFuerAnzeige(User user) {
         if (user == null) {

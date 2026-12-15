@@ -6,11 +6,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Kleine Hilfsklasse fuer die Freundschaftspruefung aus anderen Services.
- *
- * <p>Sie greift nur auf das Repository zu und haengt nicht an
- * {@link FreundschaftService}. Dadurch bleibt der Abhaengigkeitsgraph
- * azyklisch: {@code FreundschaftService} -> {@code NachrichtService} ->
- * {@code FreundschaftLookup}.</p>
  */
 @Component
 @Transactional(readOnly = true)

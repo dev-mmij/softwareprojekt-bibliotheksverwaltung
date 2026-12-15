@@ -15,10 +15,6 @@ import java.util.Map;
 
 /**
  * Nachrichten zwischen befreundeten Nutzern.
- *
- * <p>Die Lesemethoden arbeiten mit IDs statt mit geladenen {@code User}-
- * Instanzen. Die frueheren {@code findById}-Aufrufe waren reine
- * Existenzpruefungen und kosteten pro Aufruf zwei zusaetzliche Abfragen.</p>
  */
 @Service
 @Transactional(readOnly = true)

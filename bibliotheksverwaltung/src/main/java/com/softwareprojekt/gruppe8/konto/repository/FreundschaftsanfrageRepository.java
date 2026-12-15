@@ -12,12 +12,6 @@ import java.util.List;
 
 /**
  * Datenzugriff fuer Freundschaftsanfragen.
- *
- * <p>Fuer die Anzeige laden die beiden {@code ...MitProfil}-Methoden die
- * Gegenpartei samt Profil in derselben Abfrage. Das ist noetig, weil
- * {@code spring.jpa.open-in-view=false} gesetzt ist: die Session ist beim
- * Rendern zu, ein nachtraegliches Laden des Profils wuerde mit
- * "Could not initialize proxy" abbrechen.</p>
  */
 public interface FreundschaftsanfrageRepository
         extends JpaRepository<Freundschaftsanfrage, Long> {

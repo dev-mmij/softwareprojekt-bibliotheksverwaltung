@@ -10,11 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet die Standardwerte und die Getter/Setter des {@link User}.
- * Insbesondere wird abgesichert, dass ein {@code null}-Verifizierungsstatus
- * nie nach außen dringt.
- *
- * @author ...
+ * Testet die Standardwerte und die Getter/Setter des Users.
  */
 class UserTest {
     @Test

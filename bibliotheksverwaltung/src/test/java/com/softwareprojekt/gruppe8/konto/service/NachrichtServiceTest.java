@@ -28,11 +28,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Testet den {@link NachrichtService}: das Senden mit seinen Prüfungen in der
+ * Testet den NachrichtService: das Senden mit seinen Prüfungen in der
  * festgelegten Reihenfolge, das Laden der Unterhaltung und die Zähler für
  * ungelesene Nachrichten.
- *
- * @author ...
  */
 @ExtendWith(MockitoExtension.class)
 class NachrichtServiceTest {

@@ -139,10 +139,6 @@ public class RegistrierenView extends VerticalLayout {
         emailField.getElement().setAttribute("autocapitalize", "off");
     }
 
-    /**
-     * Ohne Platzhalter, wenn keiner noetig ist: der Hinweis zur
-     * Mindestlaenge steht bei Bedarf im Helper-Text.
-     */
     private void configurePasswordField(PasswordField field, String hinweis) {
         field.setWidthFull();
         field.setRevealButtonVisible(true);
@@ -154,10 +150,6 @@ public class RegistrierenView extends VerticalLayout {
         field.addValueChangeListener(event -> field.setInvalid(false));
     }
 
-    /**
-     * Ein Feld mit Beschriftung. Der VerticalLayout wird ausdruecklich
-     * links ausgerichtet, sonst zentriert Vaadin den Inhalt.
-     */
     private VerticalLayout createField(String labelText, Component field) {
         VerticalLayout block = new VerticalLayout();
         block.addClassName("feld-block");

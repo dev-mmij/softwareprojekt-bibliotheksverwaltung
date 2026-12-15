@@ -92,9 +92,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
     /**
      * Fasst den eigentlichen Profilbereich in einem eigenen, zentrierten Block
-     * zusammen. Die Überschrift bleibt davon unberührt und beginnt links.
-     *
-     * @return zentrierter Inhaltsbereich
+     * zusammen. Die Überschrift bleibt davon unberührt und beginnt links
      */
     private Component erstelleInhalt() {
         VerticalLayout inhalt = new VerticalLayout(erstelleProfilbereich());
@@ -311,7 +309,6 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
 
         int kante = ProfilbildUtil.KANTENLAENGE_GESPEICHERT;
 
-        // Kürzere Seite auf die Zielkante bringen, längere bleibt zunächst größer
         double skalierung = (double) kante
                 / Math.min(quelle.getWidth(), quelle.getHeight());
         int breite = (int) Math.round(quelle.getWidth() * skalierung);
@@ -333,7 +330,6 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                     RenderingHints.KEY_ANTIALIASING,
                     RenderingHints.VALUE_ANTIALIAS_ON
             );
-            // Mittelpunkt des skalierten Bildes auf den Mittelpunkt der Zielkante legen
             g.drawImage(
                     quelle,
                     (kante - breite) / 2,
@@ -537,10 +533,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     }
 
     /**
-     * Findet das umgebende Hauptlayout über die UI. Die Hierarchie über
-     * {@code getParent()} liefert es nicht zuverlässig, weil die View hinter
-     * einem Router-Wrapper liegt.
-     *
+     * Findet das umgebende Hauptlayout über die UI zum aktualisieren
      * @return Layout oder {@code null}, wenn es noch nicht in der UI hängt
      */
     private MainLayout findeLayout() {
@@ -554,9 +547,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
     }
 
     /**
-     * Ermittelt den MIME-Typ oder {@code null}, wenn kein Bild vorhanden ist.
-     * Die Nullprüfung verhindert, dass {@link ImageIO} mit einem leeren Array
-     * aufgerufen wird.
+     * Ermittelt den MIME-Typ des Bildes oder {@code null}, wenn kein gültiges Bild vorliegt.
      */
     private String contentTypOderNull(byte[] bild) {
         if (bild == null || bild.length == 0) {

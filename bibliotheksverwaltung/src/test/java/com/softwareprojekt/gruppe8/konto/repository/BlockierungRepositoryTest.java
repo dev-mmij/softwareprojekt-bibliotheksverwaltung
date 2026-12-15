@@ -14,10 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet die abgeleiteten Abfragen des {@link BlockierungRepository}. Die
+ * Testet die abgeleiteten Abfragen des BlockierungsRepository. Die
  * Blockierung ist gerichtet, deshalb prüfen die Tests beide Richtungen.
- *
- * @author ...
+
  */
 @SpringBootTest
 @Transactional

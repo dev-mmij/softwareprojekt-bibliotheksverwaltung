@@ -28,11 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Testet den {@link FreundschaftService} an den Stellen, an denen Regeln
- * durchgesetzt werden: Anfrage senden, annehmen, ablehnen, zurückziehen und
- * Freund entfernen. Die Anzeige-Methoden werden nur auf ihre Randfälle geprüft.
- *
- * @author ...
+ * Testet den FreundschaftsService auf Logik und Anzeigen auf Randfälle
  */
 @ExtendWith(MockitoExtension.class)
 class FreundschaftServiceTest {
