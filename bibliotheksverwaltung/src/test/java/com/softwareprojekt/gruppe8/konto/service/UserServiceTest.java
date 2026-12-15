@@ -37,11 +37,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Testet den {@link UserService} als reinen Unit-Test mit Mocks. Der Fokus liegt
- * auf der Reihenfolge der Löschung: Erst werden alle abhängigen Datensätze
- * entfernt, danach der Nutzer selbst.
- *
- * @author ...
+ * Testet den UserService, Fokus liegt auf der Reihenfolge der Löschung:
+ * Erst werden alle abhängigen Datensätze entfernt, danach der Nutzer selbst
  */
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {

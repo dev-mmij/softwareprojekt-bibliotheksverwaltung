@@ -133,8 +133,6 @@ public class FreundeView extends VerticalLayout {
     /**
      * Fasst Anfragen und den Hauptbereich in einem eigenen, zentrierten Block
      * zusammen. Die Überschrift bleibt davon unberührt und beginnt links.
-     *
-     * @return zentrierter Inhaltsbereich
      */
     private Component erstelleInhalt() {
         VerticalLayout inhalt = new VerticalLayout(
@@ -390,8 +388,6 @@ public class FreundeView extends VerticalLayout {
                 return;
             }
 
-            // Alle Karten in einem Rutsch: ein Tree-Changes-Paket statt eines
-            // Rundlaufs pro Karte.
             List<Component> karten = alleAnfragen.stream()
                     .map(this::erstelleAnfrageKarte)
                     .map(Component.class::cast)
@@ -406,8 +402,7 @@ public class FreundeView extends VerticalLayout {
     }
 
     /**
-     * Zaehlt nur noch, statt beide Anfragelisten zu laden: fuer die
-     * Beschriftung wurden vorher zwei vollstaendige Abfragen ausgefuehrt.
+     * Zaehlt Anfragelisten.
      */
     private void aktualisiereAnfrageUmschalter() {
         if (aktuellerUser == null
@@ -442,9 +437,7 @@ public class FreundeView extends VerticalLayout {
     }
 
     /**
-     * Baut die Karte aus dem fertigen Anzeigeobjekt. Der frueher hier
-     * stehende Zugriff auf anfrage.getAbsender().getProfil() ist entfallen;
-     * ohne offene Session brach er mit "Could not initialize proxy" ab.
+     * Baut die Karte aus dem fertigen Anzeigeobjekt
      */
     private Component erstelleAnfrageKarte(AnfrageAnzeige anfrage) {
         Span name = new Span(anfrage.anzeigename());
@@ -669,9 +662,6 @@ public class FreundeView extends VerticalLayout {
             zeile.add(badge);
         }
 
-        // Der Klick-Handler ist eine Lambda und darf nur effectively final
-        // Variablen lesen. badge wird oben erst zugewiesen, deshalb hier eine
-        // unveraenderliche Kopie fuer die Lambda.
         final Span badgeFuerKlick = badge;
 
         Div eintrag = new Div(zeile);

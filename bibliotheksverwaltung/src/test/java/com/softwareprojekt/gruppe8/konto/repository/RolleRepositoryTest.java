@@ -11,11 +11,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet die abgeleitete Abfrage des {@link RolleRepository}. Wichtig ist, dass
+ * Testet die abgeleitete Abfrage des RollenRepository. Wichtig ist, dass
  * {@code findByName} die Rolle über den Enum-Typ findet, weil darauf die
  * Rollenvergabe beim Anlegen von Nutzern aufbaut.
- *
- * @author ...
  */
 @SpringBootTest
 @Transactional
@@ -33,9 +31,6 @@ class RolleRepositoryTest {
 
     @Test
     void findByNameLiefertLeerBeiNichtAngelegterRolle() {
-        // RolleType.AUTHOR wird hier absichtlich nicht angelegt
-        if (rolleRepository.findByName(RoleType.AUTHOR).isEmpty()) {
-            assertTrue(rolleRepository.findByName(RoleType.AUTHOR).isEmpty());
-        }
+        assertTrue(rolleRepository.findByName(RoleType.AUTHOR).isEmpty());
     }
 }

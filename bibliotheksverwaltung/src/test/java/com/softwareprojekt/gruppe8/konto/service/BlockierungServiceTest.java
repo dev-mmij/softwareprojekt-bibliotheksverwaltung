@@ -22,11 +22,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Testet den {@link BlockierungService}: Setzen, Aufheben und Prüfen einer
+ * Testet den BlockierungsService: Setzen, Aufheben und Prüfen einer
  * Blockierung. Die Blockierung ist gerichtet, deshalb wird auch geprüft, dass
  * die Reihenfolge der beiden Nutzer erhalten bleibt.
- *
- * @author ...
  */
 @ExtendWith(MockitoExtension.class)
 class BlockierungServiceTest {

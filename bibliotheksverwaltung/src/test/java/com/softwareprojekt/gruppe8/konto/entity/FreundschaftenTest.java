@@ -15,8 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Testet die Entitäten rund um Freundschaft, Blockierung, Stummschaltung und
  * Nachrichten: Konstruktoren, Standardwerte und Getter/Setter.
- *
- * @author ...
  */
 class FreundschaftenTest {
 

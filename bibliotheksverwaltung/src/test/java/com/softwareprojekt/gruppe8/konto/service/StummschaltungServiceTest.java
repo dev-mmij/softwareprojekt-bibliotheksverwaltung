@@ -29,11 +29,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Testet den {@link StummschaltungService}: das Umschalten als Kernfunktion
+ * Testet den StummschaltungService: das Umschalten als Kernfunktion
  * sowie die beiden Prüfungen. Beim Umschalten wird geprüft, dass ein zweiter
- * Aufruf die Stummschaltung wieder entfernt.
- *
- * @author ...
+ * Aufruf die Stummschaltung wieder entfernt
  */
 @ExtendWith(MockitoExtension.class)
 class StummschaltungServiceTest {

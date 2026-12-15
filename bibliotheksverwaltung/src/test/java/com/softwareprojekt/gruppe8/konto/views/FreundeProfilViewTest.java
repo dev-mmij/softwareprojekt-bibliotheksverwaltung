@@ -6,10 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet die reinen Rechenfunktionen der {@link FreundeProfilView}. Die View
+ * Testet die  Rechenfunktionen der FreundeProfilView. Die View
  * selbst braucht einen laufenden Kontext und wird hier nicht geprüft.
- *
- * @author ...
  */
 class FreundeProfilViewTest {
 

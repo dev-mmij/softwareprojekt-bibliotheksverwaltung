@@ -18,10 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet die eigenen Abfragen des {@link StummschaltungRepository}. Die
+ * Testet die eigenen Abfragen des StummschaltungRepository. Die
  * Stummschaltung ist gerichtet, deshalb prüfen die Tests beide Richtungen.
- *
- * @author ...
  */
 @SpringBootTest
 @Transactional

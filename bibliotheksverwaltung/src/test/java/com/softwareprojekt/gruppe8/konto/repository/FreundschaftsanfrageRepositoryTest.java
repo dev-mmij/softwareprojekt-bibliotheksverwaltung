@@ -20,9 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet die eigenen Abfragen des {@link FreundschaftsanfrageRepository}.
- *
- * @author ...
+ * Testet die eigenen Abfragen des FreundschaftsanfragenRepository
  */
 @SpringBootTest
 @Transactional

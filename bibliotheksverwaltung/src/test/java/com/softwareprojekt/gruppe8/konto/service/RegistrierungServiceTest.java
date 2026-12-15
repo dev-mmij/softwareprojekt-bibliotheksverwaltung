@@ -26,11 +26,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Testet den {@link RegistrierungService}: das Anlegen eines neuen Kontos mit
+ * Testet den RegistrierungService: das Anlegen eines neuen Kontos mit
  * der Standardrolle USER sowie die Prüfungen, die eine Registrierung
- * verhindern. Die Wiederholung des Passworts wird im Service geprüft.
- *
- * @author ...
+ * verhindern. Die Wiederholung des Passworts wird im Service geprüft
  */
 @ExtendWith(MockitoExtension.class)
 class RegistrierungServiceTest {

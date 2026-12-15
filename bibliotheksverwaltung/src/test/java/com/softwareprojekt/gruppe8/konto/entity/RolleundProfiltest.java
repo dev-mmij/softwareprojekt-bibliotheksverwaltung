@@ -8,10 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet {@link Rolle} und {@link Profil}: Konstruktoren, Getter/Setter und den
+ * Testet Rolle und Profilbild: Konstruktoren, Getter/Setter und den
  * zusammengesetzten Namen.
- *
- * @author ...
  */
 class RolleundProfiltest {
     @Test

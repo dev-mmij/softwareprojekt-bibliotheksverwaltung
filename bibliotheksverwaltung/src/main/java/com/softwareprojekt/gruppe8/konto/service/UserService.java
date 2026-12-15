@@ -19,9 +19,6 @@ import java.util.Optional;
 
 /**
  * Benutzerverwaltung.
- *
- * <p>Die rein lesenden Methoden sind als {@code readOnly} markiert, damit
- * Hibernate kein Dirty-Checking und keinen Flush vorbereiten muss.</p>
  */
 @Service
 @Transactional(readOnly = true)
@@ -126,9 +123,6 @@ public class UserService {
         user.setGesperrt(true);
     }
 
-    /**
-     * Hebt eine bestehende Sperre wieder auf.
-     */
     @Transactional
     public void entsperren(Long userId) {
         User user = findeNutzerOderFehler(userId);
@@ -137,11 +131,6 @@ public class UserService {
 
     /**
      * Loescht den Nutzer mit allen abhaengigen Datensaetzen.
-     *
-     * <p>Die Nachrichten des Nutzers werden ueber ein Massen-UPDATE
-     * entfernt, damit keine Fremdschluessel auf einen geloeschten Nutzer
-     * zeigen. Achtung: die konkreten Repository-Methoden muessen zu euren
-     * Entitaeten passen.</p>
      */
     @Transactional
     public void loeschen(Long userId) {

@@ -12,12 +12,6 @@ import java.util.Set;
 
 /**
  * Datenzugriff fuer Stummschaltungen.
- *
- * <p>Die Feldnamen {@code nutzer} und {@code freund} sowie der Entitaetsname
- * {@code Stummschaltung} stammen aus euren bestehenden Methoden
- * ({@code existsByNutzer_IdAndFreund_Id}, {@code new Stummschaltung(...)}) und
- * sollten so stimmen. Falls die Assoziation anders heisst, nur den Pfad im
- * JPQL anpassen.</p>
  */
 public interface StummschaltungRepository
         extends JpaRepository<Stummschaltung, Long> {
@@ -30,11 +24,7 @@ public interface StummschaltungRepository
             Long nutzerId, Long freundId);
 
     /**
-     * Sammelabfrage gegen das N+1: die stummgeschalteten Freunde des Nutzers
-     * in einer Abfrage, gefiltert auf die uebergebene Kandidatenmenge.
-     *
-     * <p>Nur der Schluessel des Freundes wird selektiert, keine Entitaeten —
-     * die Liste braucht allein die IDs.</p>
+     * IDs der Stummgeschalteten Freunde
      */
     @Query("""
             select s.freund.id

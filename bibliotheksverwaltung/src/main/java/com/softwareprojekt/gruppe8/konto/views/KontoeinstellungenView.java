@@ -91,8 +91,6 @@ public class KontoeinstellungenView extends VerticalLayout {
     /**
      * Fasst Karten und Hinweis in einem eigenen, zentrierten Block zusammen.
      * Die Überschrift bleibt davon unberührt und beginnt am linken Rand.
-     *
-     * @return zentrierter Inhaltsbereich
      */
     private Component createInhalt() {
         VerticalLayout inhalt = new VerticalLayout(

@@ -11,17 +11,11 @@ import java.util.List;
 
 /**
  * Datenzugriff fuer Nachrichten.
- *
- * <p>Alle Abfragen arbeiten mit IDs statt mit geladenen Entitaeten: Die
- * ID-Varianten kommen ohne Join auf {@code user} aus und erzeugen keinen
- * zusaetzlichen Persistence-Context-Eintrag.</p>
  */
 public interface NachrichtRepository extends JpaRepository<Nachricht, Long> {
 
     /**
-     * Ladet die vollstaendige Unterhaltung in einer Abfrage. Der Absender
-     * wird per Join Fetch mitgeladen, weil er fuer die Zuordnung
-     * "eigene / fremde Nachricht" gebraucht wird.
+     * Ladet die vollstaendige Unterhaltung in einer Abfrage
      */
     @Query("""
             select n
@@ -53,8 +47,6 @@ public interface NachrichtRepository extends JpaRepository<Nachricht, Long> {
 
     /**
      * Ungelesen-Zaehler fuer mehrere Absender in einer Abfrage.
-     *
-     * @return je Zeile [Absender-Id, Anzahl]
      */
     @Query("""
             select n.absender.id, count(n)
@@ -71,8 +63,6 @@ public interface NachrichtRepository extends JpaRepository<Nachricht, Long> {
 
     /**
      * Ein UPDATE statt Laden, Aendern und Speichern jeder Nachricht.
-     * {@code clearAutomatically} raeumt den Persistence Context auf, damit
-     * danach keine veralteten {@code Nachricht}-Instanzen im Speicher liegen.
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
@@ -88,9 +78,7 @@ public interface NachrichtRepository extends JpaRepository<Nachricht, Long> {
     );
 
     /**
-     * Nachrichten eines Nutzers entfernen. Passt nur, wenn Nachricht genau
-     * einen Empfaenger hat; bei einer Mehrfachbeziehung statt der
-     * Empfaenger-ID eine Beziehungstabelle loeschen.
+     * Nachrichten eines Nutzers entfernen
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""

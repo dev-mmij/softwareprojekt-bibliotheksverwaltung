@@ -21,10 +21,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Testet den {@link KontoeinstellungenService}: das Ändern von E-Mail und
+ * Testet den KontoeinstellungenService: das Ändern von E-Mail und
  * Passwort sowie die Prüfungen, die eine Änderung verhindern.
- *
- * @author ...
  */
 @ExtendWith(MockitoExtension.class)
 class KontoeinstellungenServiceTest {

@@ -10,10 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet die Filterregel der {@link AdminView}. Sie ist die einzige Stelle der
- * View, die ohne Oberfläche prüfbar ist.
- *
- * @author ...
+ * Testet die Filterregel der AdminView
  */
 class AdminViewTest {
 

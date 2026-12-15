@@ -16,9 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Testet die eigenen Abfragen des {@link NachrichtRepository}.
- *
- * @author ...
+ * Testet die eigenen Abfragen des NachrichtenRepository
  */
 @SpringBootTest
 @Transactional
