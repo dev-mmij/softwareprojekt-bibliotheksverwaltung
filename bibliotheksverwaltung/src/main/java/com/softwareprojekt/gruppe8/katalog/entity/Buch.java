@@ -63,7 +63,7 @@ public class Buch {
         // 1. Prüfen, ob ein lokales Cover im static-Ordner existiert
         for (String ext : new String[]{".jpg", ".jpeg", ".png", ".webp"}) {
             String relativePath = "images/covers/" + cleanIsbn + ext;
-            if (new ClassPathResource("static/" + relativePath).exists()) {
+            if (new ClassPathResource("META-INF/resources/" + relativePath).exists()) {
                 return "/" + relativePath;
             }
         }
