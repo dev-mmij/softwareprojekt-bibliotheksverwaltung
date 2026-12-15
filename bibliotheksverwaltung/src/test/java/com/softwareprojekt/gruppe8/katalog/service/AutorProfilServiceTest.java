@@ -84,4 +84,57 @@ class AutorProfilServiceTest {
         assertThat(aktualisiert.getBiografie()).isEqualTo("Thriller-Autor aus Berlin");
         assertThat(aktualisiert.getWebsite()).isEqualTo("https://sebastianfitzek.de");
     }
+
+    @Test
+    void istEigeneAutorSeiteGibtFalseBeiNullOderUnverifiziertemUserZurueck() {
+        assertThat(autorProfilService.istEigeneAutorSeite(null)).isFalse();
+
+        Autor autor = mock(Autor.class);
+        User pendingUser = new User();
+        pendingUser.setAutorVerifizierungStatus(AutorVerifizierungStatus.PENDING);
+        pendingUser.setAutor(autor);
+
+        when(authenticatedUser.get()).thenReturn(Optional.of(pendingUser));
+        when(userRepository.findById(any())).thenReturn(Optional.of(pendingUser));
+
+        assertThat(autorProfilService.istEigeneAutorSeite(3L)).isFalse();
+    }
+
+    @Test
+    void aktualisiereAutorProfilWirftExceptionBeiLeeremNamen() {
+        Autor autor = mock(Autor.class);
+        when(autor.getId()).thenReturn(3L);
+
+        User user = new User();
+        user.setAutorVerifizierungStatus(AutorVerifizierungStatus.VERIFIED);
+        user.setAutor(autor);
+
+        when(authenticatedUser.get()).thenReturn(Optional.of(user));
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> autorProfilService.aktualisiereAutorProfil(3L, "   ", "Bio", null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("darf nicht leer sein");
+    }
+
+    @Test
+    void aktualisiereAutorProfilSetztWebsiteAufNullWennLeerUndBehaeltHttps() {
+        Autor autor = spy(new Autor());
+        when(autor.getId()).thenReturn(3L);
+
+        User user = new User();
+        user.setAutorVerifizierungStatus(AutorVerifizierungStatus.VERIFIED);
+        user.setAutor(autor);
+
+        when(authenticatedUser.get()).thenReturn(Optional.of(user));
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+        when(autorRepository.findById(3L)).thenReturn(Optional.of(autor));
+        when(autorRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Autor ohneWebsite = autorProfilService.aktualisiereAutorProfil(3L, "Autor", null, "   ");
+        assertThat(ohneWebsite.getWebsite()).isNull();
+
+        Autor mitHttps = autorProfilService.aktualisiereAutorProfil(3L, "Autor", "Bio", "https://example.org");
+        assertThat(mitHttps.getWebsite()).isEqualTo("https://example.org");
+    }
 }

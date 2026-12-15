@@ -91,4 +91,69 @@ class BuchUploadValidatorTest {
         assertThat(result.valid()).isFalse();
         assertThat(result.statusMessage()).contains("eine gültige ISBN");
     }
+
+    @Test
+    void erkenntFehlendenAutorAlsEinzelnesFehlendesFeld() {
+        mockGueltigeEingaben();
+        when(angabenCard.getAutor()).thenReturn("");
+
+        var result = validator.validate(angabenCard, hochladenCard, true);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.statusMessage()).contains("fehlt noch Autor/in");
+    }
+
+    @Test
+    void erkenntFehlendesGenreAlsEinzelnesFehlendesFeld() {
+        mockGueltigeEingaben();
+        when(angabenCard.getGenre()).thenReturn(null);
+
+        var result = validator.validate(angabenCard, hochladenCard, true);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.statusMessage()).contains("fehlt noch das Genre");
+    }
+
+    @Test
+    void erkenntFehlendenKlappentextAlsEinzelnesFehlendesFeld() {
+        mockGueltigeEingaben();
+        when(angabenCard.getKlappentext()).thenReturn("   ");
+
+        var result = validator.validate(angabenCard, hochladenCard, true);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.statusMessage()).contains("fehlt noch der Klappentext");
+    }
+
+    @Test
+    void erkenntFehlendeSpracheAlsEinzelnesFehlendesFeld() {
+        mockGueltigeEingaben();
+        when(angabenCard.getSprache()).thenReturn("");
+
+        var result = validator.validate(angabenCard, hochladenCard, true);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.statusMessage()).contains("fehlt noch die Sprache");
+    }
+
+    @Test
+    void erkenntNullSeitenzahlAlsUngueltig() {
+        mockGueltigeEingaben();
+        when(angabenCard.getSeiten()).thenReturn(null);
+
+        var result = validator.validate(angabenCard, hochladenCard, true);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.statusMessage()).contains("fehlt noch die Seitenzahl");
+    }
+
+    @Test
+    void erkenntFehlendeRechtebestaetigung() {
+        mockGueltigeEingaben();
+
+        var result = validator.validate(angabenCard, hochladenCard, false);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.statusMessage()).contains("fehlt noch die Rechtebestätigung");
+    }
 }

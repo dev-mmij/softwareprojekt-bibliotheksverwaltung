@@ -100,4 +100,62 @@ class BuchServiceTest {
         verify(autorRepository).save(autorCaptor.capture());
         assertThat(autorCaptor.getValue().getName()).isEqualTo("Neue Autorin");
     }
+
+    @Test
+    void searchByTitelTrimmtSuchbegriffUndSuchtCaseInsensitive() {
+        Buch buch = new Buch();
+        buch.setTitel("Clean Code");
+        when(buchRepository.findByTitelContainingIgnoreCase("Clean")).thenReturn(List.of(buch));
+
+        List<Buch> result = buchService.searchByTitel("  Clean  ");
+
+        assertThat(result).containsExactly(buch);
+        verify(buchRepository).findByTitelContainingIgnoreCase("Clean");
+    }
+
+    @Test
+    void deleteBuchIgnoriertNullUndLoeschtGueltigesBuch() {
+        buchService.deleteBuch(null);
+        verify(buchRepository, never()).delete(any());
+
+        Buch buch = new Buch();
+        buchService.deleteBuch(buch);
+        verify(buchRepository).delete(buch);
+    }
+
+    @Test
+    void getAlleAutorenNamenGibtAlphabetischSortierteListeZurueck() {
+        Autor a1 = new Autor();
+        a1.setName("Zweig");
+        Autor a2 = new Autor();
+        a2.setName("Allende");
+        when(autorRepository.findAll()).thenReturn(List.of(a1, a2));
+
+        assertThat(buchService.getAlleAutorenNamen()).containsExactly("Allende", "Zweig");
+    }
+
+    @Test
+    void getAlleGenreBezeichnungenGibtAlphabetischSortierteListeZurueck() {
+        Genre g1 = new Genre();
+        g1.setBezeichnung("Thriller");
+        Genre g2 = new Genre();
+        g2.setBezeichnung("Biografie");
+        when(genreRepository.findAll()).thenReturn(List.of(g1, g2));
+
+        assertThat(buchService.getAlleGenreBezeichnungen()).containsExactly("Biografie", "Thriller");
+    }
+
+    @Test
+    void veroeffentlicheBuchOhneIsbnUndOhneSeitenzahlSetztFelderNicht() {
+        when(autorRepository.findAll()).thenReturn(List.of());
+        when(genreRepository.findAll()).thenReturn(List.of());
+        when(autorRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(buchRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Buch result = buchService.veroeffentlicheBuch("Titel", "Autor", "UnbekanntesGenre", "Text", "Englisch", null, "   ");
+
+        assertThat(result.getIsbn()).isNull();
+        assertThat(result.getSeitenzahl()).isNull();
+        assertThat(result.getGenres()).isEmpty();
+    }
 }

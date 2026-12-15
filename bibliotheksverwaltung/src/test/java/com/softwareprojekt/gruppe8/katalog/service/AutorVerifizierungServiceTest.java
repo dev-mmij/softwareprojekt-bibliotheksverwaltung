@@ -100,4 +100,60 @@ class AutorVerifizierungServiceTest {
         assertThat(user.getAutorVerifizierungStatus()).isEqualTo(AutorVerifizierungStatus.REJECTED);
         verify(userRepository).save(user);
     }
+
+    @Test
+    void antragStellenWirftAccessDeniedWennNichtEingeloggt() {
+        when(authenticatedUser.get()).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> verifizierungService.antragStellen("Name", "Grund"))
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+    }
+
+    @Test
+    void antragStellenWirftExceptionWennBereitsVerifiziert() {
+        User user = new User();
+        user.setAutorVerifizierungStatus(AutorVerifizierungStatus.VERIFIED);
+        when(authenticatedUser.get()).thenReturn(Optional.of(user));
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> verifizierungService.antragStellen("Name", "Grund"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("bereits als Autor/in verifiziert");
+    }
+
+    @Test
+    void antragStellenWirftExceptionBeiLeeremKuenstlernamen() {
+        User user = new User();
+        when(authenticatedUser.get()).thenReturn(Optional.of(user));
+        when(userRepository.findById(any())).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> verifizierungService.antragStellen("   ", "Grund"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void antragFreigebenBehaeltAdminRolleBei() {
+        User admin = new User();
+        admin.setAutorAntragName("Admin Autor");
+        Rolle adminRolle = mock(Rolle.class);
+        when(adminRolle.getName()).thenReturn(RoleType.ADMIN);
+        admin.setRolle(adminRolle);
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(autorRepository.findAll()).thenReturn(List.of());
+        when(autorRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        verifizierungService.antragFreigeben(1L);
+
+        assertThat(admin.getRolle()).isEqualTo(adminRolle);
+        verify(rolleRepository, never()).findByName(RoleType.AUTHOR);
+    }
+
+    @Test
+    void antragAblehnenWirftExceptionWennUserNichtExistiert() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> verifizierungService.antragAblehnen(99L))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }
