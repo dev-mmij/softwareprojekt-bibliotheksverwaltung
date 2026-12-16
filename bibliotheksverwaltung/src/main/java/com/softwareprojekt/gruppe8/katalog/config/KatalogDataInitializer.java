@@ -19,7 +19,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+/**
+CommandLineRunner, der beim Start der Anwendung ausgeführt wird und den Katalog mit Daten aus einer CSV-Datei initialisiert.
+Wenn die Bücher bereits in der Datenbank vorhanden sind, werden sie nicht erneut hinzugefügt.
+Neu hinzugefügte Bücher werden in der Konsole ausgegeben.
 
+@author Marco Mijatovic
+*/
 @Configuration
 public class KatalogDataInitializer {
 
@@ -35,6 +41,7 @@ public class KatalogDataInitializer {
                     .filter(Objects::nonNull)
                     .collect(Collectors.toSet());
 
+            // Key-Value Paare aus dem Namen und dem vollständigen Objekt aus der DB
             Map<String, Verlag> verlagCache = verlagRepo.findAll().stream()
                     .collect(Collectors.toMap(Verlag::getName, Function.identity(), (a, b) -> a));
 
@@ -115,10 +122,12 @@ public class KatalogDataInitializer {
                 }
             }
 
+            // Falls neue Bücher gefunden wurden, diese in die Datenbank speichern
             if (!neueBuecher.isEmpty()) {
                 buchRepo.saveAll(neueBuecher);
                 System.out.println(neueBuecher.size() + " neue Bücher aus CSV importiert!");
-            } else {
+            } 
+            else {
                 System.out.println("Katalog ist bereits auf dem aktuellen Stand der CSV.");
             }
         };
