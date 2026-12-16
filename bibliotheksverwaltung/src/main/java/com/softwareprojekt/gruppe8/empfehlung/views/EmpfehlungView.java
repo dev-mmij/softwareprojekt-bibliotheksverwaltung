@@ -177,7 +177,7 @@ public class EmpfehlungView extends VerticalLayout {
         try {
             empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
         } catch (RuntimeException e) {
-            zeigeFehler("Neue Empfehlungen konnten nicht geladen werden.", e);
+            zeigeFehler("Neue Empfehlungen konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.", e);
             return; // Abbruch der Methode
         }
         if (!empfehlungen.isEmpty()) {
