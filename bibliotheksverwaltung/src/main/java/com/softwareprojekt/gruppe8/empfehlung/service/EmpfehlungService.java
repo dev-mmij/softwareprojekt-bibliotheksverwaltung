@@ -127,7 +127,8 @@ public class EmpfehlungService {
     /**
      * Speichert das Feedback eines Benutzers zum Buch einer Empfehlung. Das Feedback gilt für das Buch und
      * bleibt daher auch erhalten, wenn das Buch später erneut empfohlen wird. Bei {@code Feedback.NICHT_BEWERTET}
-     * wird ein vorhandenes Feedback gelöscht.
+     * wird ein vorhandenes Feedback gelöscht. Zusammen mit dem Feedback wird der aktuelle Stand des Verlaufs
+     * gespeichert, aus dem später das Alter einer Bewertung für den Verfall berechnet wird.
      *
      * @param empfehlungId ID der bewerteten Empfehlung
      * @param feedback     neues Feedback
