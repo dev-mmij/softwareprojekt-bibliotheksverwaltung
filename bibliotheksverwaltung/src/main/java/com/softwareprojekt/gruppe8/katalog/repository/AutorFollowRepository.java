@@ -8,7 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.Set;
 
 /**
- * AutorFollowRepository ist ein Repository-Interface, das die CRUD-Operationen für die AutorFollow-Entität bereitstellt.
+ * AutorFollowRepository ist ein Repository-Interface, das CRUD-Operationen für die AutorFollow-Entität bereitstellt.
  * 
  * @author Marco Mijatovic
  */
