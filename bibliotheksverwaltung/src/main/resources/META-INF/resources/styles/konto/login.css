@@ -87,3 +87,23 @@
     font-size: 12px;
     text-decoration: none;
 }
+
+.login-view vaadin-login-form {
+    display: block;
+    width: 100%;
+}
+
+.login-view vaadin-login-form::part(form) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+}
+
+.login-view vaadin-login-form::part(form) {
+    padding-top: 0;
+}
+
+.login-view vaadin-login-form vaadin-text-field::part(input-field),
+.login-view vaadin-login-form vaadin-password-field::part(input-field) {
+    background-color: var(--readly-flaeche-gedaempft);
+}
