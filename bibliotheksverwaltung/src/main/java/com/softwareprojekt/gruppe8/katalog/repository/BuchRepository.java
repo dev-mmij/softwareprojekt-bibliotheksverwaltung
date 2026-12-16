@@ -6,6 +6,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * BuchRepository ist ein Repository-Interface, das CRUD-Operationen für die Buch-Entität bereitstellt.
+ * 
+ * @author Marco Mijatovic
+ */
+
 public interface BuchRepository extends JpaRepository<Buch, Long> {
     @EntityGraph(attributePaths = {"autoren", "genres", "verlag"})
     Optional<Buch> findByIsbn(String isbn);
