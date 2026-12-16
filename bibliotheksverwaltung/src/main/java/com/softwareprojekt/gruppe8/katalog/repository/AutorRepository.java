@@ -15,6 +15,6 @@ public interface AutorRepository extends JpaRepository<Autor, Long> {
     
     Optional<Autor> findByNameIgnoreCase(String name);
     
-    // Nützlich für Suchfelder in Vaadin (findet z. B. "King" in "Stephen King")
+    // z.B. nützlich für Suchfelder in Vaadin (findet z. B. "King" in "Stephen King")
     List<Autor> findByNameContainingIgnoreCase(String nameFragment);
 }

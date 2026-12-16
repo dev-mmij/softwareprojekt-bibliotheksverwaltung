@@ -15,13 +15,20 @@ import java.util.List;
 import java.util.Set;
 import java.util.Optional;
 
+/**
+ * Service zur Verwaltung von Autor-Abonnements (Follow-Funktion) sowie zum
+ * abrufen von Autorendaten und deren veröffentlichten Büchern.
+ * 
+ * @author Marco Mijatovic
+ */
+
 @Service
 public class AutorFollowService {
 
     private final AutorRepository autorRepository;
     private final BuchRepository buchRepository;
     private final AutorFollowRepository autorFollowRepository;
-    private final AuthenticatedUser authenticatedUser; // deinen bestehenden Import beibehalten
+    private final AuthenticatedUser authenticatedUser;
 
     public AutorFollowService(AutorRepository autorRepository,
                             BuchRepository buchRepository,
@@ -41,6 +48,11 @@ public class AutorFollowService {
         return autorRepository.findById(autorId);
     }
 
+    /**
+     * Ermittelt alle Bücher, an denen der angegebene Autor beteiligt ist.
+     *
+     * @return Liste der zugehörigen Bücher (leer, falls keine gefunden wurden)
+     */
     @Transactional(readOnly = true)
     public List<Buch> findBuecherVonAutor(Long autorId) {
         return buchRepository.findAll().stream()
@@ -49,6 +61,11 @@ public class AutorFollowService {
                 .toList();
     }
 
+    /**
+     * Prüft, ob der aktuell angemeldete Nutzer dem angegebenen Autor folgt
+     *
+     * @return true, wenn ein Follow-Eintrag existiert; false, wenn nicht oder kein Nutzer eingeloggt ist
+     */
     @Transactional(readOnly = true)
     public boolean isFollowing(Long autorId) {
         return authenticatedUser.get()
@@ -61,6 +78,13 @@ public class AutorFollowService {
         return autorFollowRepository.countByAutorId(autorId);
     }
 
+    /**
+     * Wechselt den Follow-Status des aktuell angemeldeten Nutzers für einen Auto
+     *
+     * @return true, wenn dem Autor nach dem Aufruf gefolgt wird; false, wenn entfolgt wurde
+     * @throws AccessDeniedException    falls kein Nutzer angemeldet ist
+     * @throws IllegalArgumentException falls kein Autor mit der angegebenen ID existiert
+     */
     @Transactional
     public boolean toggleFollow(Long autorId) {
         var currentUser = authenticatedUser.get()
@@ -83,6 +107,11 @@ public class AutorFollowService {
         }
     }
 
+    /**
+     * Lädt die IDs aller Autoren, denen ein bestimmter Nutzer folgt.
+     *
+     * @return Menge der gefolgten Autoren-IDs (leer, falls userId null ist)
+     */
     @Transactional(readOnly = true)
     public Set<Long> ladeGefolgteAutorIds(Long userId) {
         if (userId == null) {
