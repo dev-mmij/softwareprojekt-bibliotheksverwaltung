@@ -198,6 +198,11 @@
     padding-right: 48px; /* Platz lassen für den Speichernbutton rechts daneben */
 }
 
+/* Link im Buch-Titel behält die normale Textfarbe */
+.empfehlung-view .empfehlungskarte .buch-titel a {
+    color: inherit;
+}
+
 /* Button zum Speichern einer Empfehlung in der Bibliothek */
 .empfehlung-view .empfehlungskarte .speichern-button {
     position: absolute;

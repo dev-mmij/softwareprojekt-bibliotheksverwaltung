@@ -23,6 +23,8 @@ public interface EmpfehlungRepository extends ListCrudRepository<Empfehlung, Lon
 
     List<Empfehlung> findTop10ByBenutzerOrderByPositionDesc(User benutzer);
 
+    List<Empfehlung> findAllByBenutzerAndEmpfehlungIdGreaterThanEqualOrderByPosition(User benutzer, Long empfehlungId);
+
     /**
      * Löscht alle Empfehlungen eines Benutzers mit einer einzigen Abfrage, statt jede Empfehlung
      * einzeln zu laden und zu löschen.

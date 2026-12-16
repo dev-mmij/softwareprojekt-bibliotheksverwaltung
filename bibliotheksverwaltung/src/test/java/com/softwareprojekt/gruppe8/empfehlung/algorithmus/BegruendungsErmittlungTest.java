@@ -284,4 +284,31 @@ class BegruendungsErmittlungTest {
         assertEquals(Begruendungsart.LIEBLINGSGENRE, begruendung.art());
         assertEquals("Fantasy", begruendung.bezug());
     }
+
+    @Test
+    void abgelehntesGenreWirdBeiSchwachemAutorNichtGenannt() {
+        AlgorithmusInput input = new AlgorithmusInput(
+                List.of(harryPotter2, hobbit, harryPotter),
+                new Verlauf(
+                        List.of(new VerlaufEintrag(HARRY_POTTER_2_ID, 1), new VerlaufEintrag(HOBBIT_ID, 300)),
+                        List.of(new FeedbackEintrag(HARRY_POTTER_2_ID, Feedback.LIKE, 1),
+                                new FeedbackEintrag(HOBBIT_ID, Feedback.DISLIKE, 300))),
+                Set.of(),
+                Set.of(),
+                Set.of(),
+                301);
+
+        Map<EmpfehlungsparameterDefinition, Double> parameter = standardparameter();
+        Interessenprofil profil = new Interessenprofil(input, parameter);
+
+        BegruendungsErmittlung ermittlung = new BegruendungsErmittlung(profil, input,
+                parameter.get(EmpfehlungsparameterDefinition.ANTEIL_AUTOR));
+
+        Begruendung begruendung = ermittlung.bestimme(new Kandidat(harryPotter, Kandidatenklasse.NEU, 0.0), false);
+
+        // J.K. Rowling ist nur noch knapp positiv und liegt unter dem Schwellenwert, Fantasy ist durch das Disliken negativ bewertet.
+        // Ein abgelehntes Genre darf nicht genannt werden, daher wird trotzdem der Autor genannt
+        assertEquals(Begruendungsart.GEMOCHTER_AUTOR, begruendung.art());
+        assertEquals("J.K. Rowling", begruendung.bezug());
+    }
 }

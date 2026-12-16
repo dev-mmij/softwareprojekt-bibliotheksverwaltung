@@ -179,6 +179,24 @@ public class EmpfehlungService {
     }
 
     /**
+     * Lädt eine Empfehlung und alle danach erzeugten Empfehlungen eines Benutzers.
+     *
+     * @param benutzer     Benutzer, dessen Empfehlungen geladen werden
+     * @param empfehlungId ID der Empfehlung, bei der begonnen wird
+     * @return Empfehlungen in aufsteigender Reihenfolge ihrer Position
+     */
+    @Transactional
+    public List<EmpfehlungDto> ladeEmpfehlungenAb(User benutzer, Long empfehlungId) {
+        Set<Long> ausgeschlosseneBuchIds = bibliothekService.ladeBuchIds(benutzer);
+        Map<Long, Feedback> feedbackNachBuchId = ladeFeedbackNachBuchId(benutzer);
+        return empfehlungRepository.findAllByBenutzerAndEmpfehlungIdGreaterThanEqualOrderByPosition(benutzer, empfehlungId).stream()
+                .filter(empfehlung -> !ausgeschlosseneBuchIds.contains(empfehlung.getBuch().getId()))
+                .map(empfehlung -> zuEmpfehlungDto(empfehlung,
+                        feedbackNachBuchId.getOrDefault(empfehlung.getBuch().getId(), Feedback.NICHT_BEWERTET)))
+                .toList();
+    }
+
+    /**
      * Löscht alle vergangenen Empfehlungen eines Benutzers und sein Feedback zu den empfohlenen Büchern.
      * Die Lieblingsgenres bleiben dabei erhalten.
      *
@@ -257,7 +275,7 @@ public class EmpfehlungService {
             genreBezeichnungen.add(genre.getBezeichnung());
         }
         return new EmpfehlungDto(empfehlung.getEmpfehlungId(), empfehlung.getBuch().getId(), empfehlung.getBuch().getTitel(),
-                autorenNamen, genreBezeichnungen, empfehlung.getBuch().getCoverUrl(),
+                empfehlung.getBuch().getIsbn(), autorenNamen, genreBezeichnungen, empfehlung.getBuch().getCoverUrl(),
                 empfehlung.getGrund(), feedback, empfehlung.istExploration());
     }
 

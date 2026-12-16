@@ -21,7 +21,7 @@
  *     <li><b>Verfall in Karten statt in Tagen:</b> Ältere Bewertungen zählen nach {@code HALBWERTSZEIT_BEWERTUNG} Karten
  *     nur noch halb so stark. Entscheidend ist, wie viele Empfehlungen seit der Bewertung gezeigt wurden. Eine erneute
  *     Anzeige des Buches macht eine alte Bewertung nicht wieder aktuell, erst eine neue Bewertung.</li>
- *     <li><b>Entdeckungsplätze:</b> Pro Runde werden Plätze für Bücher aus unbekannten Genres oder von unbekannten Autoren
+ *     <li><b>Entdeckungsplätze:</b> Pro Runde werden Plätze für Bücher aus unbekannten Genres und von unbekannten Autoren
  *     reserviert, damit der Benutzer nicht nur Bekanntes sieht.</li>
  *     <li><b>Vielfalt mit weichen Grenzen:</b> Pro Runde gibt es Höchstgrenzen je Autor und je Genre. Bei Genres zählt nur
  *     das stärkste Genre eines Buches. Die Grenze von 3 Büchern pro Genre ist bewusst niedrig gewählt, damit auch bei

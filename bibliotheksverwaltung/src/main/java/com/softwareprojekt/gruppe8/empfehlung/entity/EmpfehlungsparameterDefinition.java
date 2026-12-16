@@ -21,7 +21,7 @@ public enum EmpfehlungsparameterDefinition {
     GEWICHT_MAX(0.5, 1.0, 0.01, 1.0, "Höchster Wert, auf den das Interesse an einem Genre oder Autor durch Daumen hoch steigen kann."),
     ANTEIL_AUTOR(0.0, 1.0, 0.01, 0.5, "Wie stark die Autoren im Vergleich zu den Genres zählen. 0 = nur Genres, 1 = nur Autoren."),
     ZUFALL_MAX(0.0, 0.5, 0.01, 0.2, "Größter Zufallsanteil im Punktewert (Je höher, desto abwechslungsreicher)."),
-    ENTDECKUNGSPLAETZE(0.0, 5.0, 1.0, 2.0, "Anzahl der Karten pro 10 Karten, die ein Buch aus noch unbekannten Genres oder von unbekannten Autoren zeigen."),
+    ENTDECKUNGSPLAETZE(0.0, 5.0, 1.0, 2.0, "Anzahl der Karten pro 10 Karten, die ein Buch aus noch unbekannten Genres und von unbekannten Autoren zeigen."),
     MINDESTABSTAND_WIEDERHOLUNG(20.0, 50.0, 1.0, 20.0, "Anzahl Karten, nach denen ein bereits gezeigtes Buch frühestens wieder erscheinen darf."),
     BONUS_NEU(0.0, 1.0, 0.01, 0.2, "Bonus für Bücher, die dem Benutzer noch nie gezeigt wurden."),
     ABZUG_UEBERSPRUNGENE(0.0, 1.0, 0.01, 0.1, "Abzug für bereits gezeigte Bücher, die der Benutzer nicht bewertet hat."),

@@ -69,7 +69,7 @@ public class BegruendungsErmittlung {
         if (gewichtStaerksterAutor <= 0 && gewichtStaerkstesGenre <= 0) {
             return new Begruendung(Begruendungsart.ALLGEMEIN, "");
         }
-        if (gewichtStaerksterAutor > MINDESTBEITRAG_AUTOR) {
+        if (gewichtStaerksterAutor > MINDESTBEITRAG_AUTOR || gewichtStaerkstesGenre <= 0) {
             Long autorId = staerksterAutorId.orElseThrow();
             String autorName = buch.autoren().get(autorId);
             if (input.gefolgteAutorIds().contains(autorId)) {
