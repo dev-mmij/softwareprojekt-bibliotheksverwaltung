@@ -190,7 +190,7 @@ public class KontoeinstellungenView extends VerticalLayout {
         VerticalLayout card = new VerticalLayout(
                 createSectionTitle("E-Mail-Adresse"),
                 createCurrentEmailBlock(),
-                createDivider("Neue E-Mail-Adresse"),
+                createDivider(),
                 neueEmailField,
                 emailSpeichernButton,
                 kontoLoeschenButton
@@ -444,14 +444,11 @@ public class KontoeinstellungenView extends VerticalLayout {
         return title;
     }
 
-    private Div createDivider(String labelText) {
-        Span label = new Span(labelText);
-        label.addClassName("trennzeile-label");
-
+    private Div createDivider() {
         Div line = new Div();
         line.addClassName("trennzeile-linie");
 
-        HorizontalLayout row = new HorizontalLayout(label, line);
+        HorizontalLayout row = new HorizontalLayout(line);
         row.addClassName("trennzeile");
         row.setWidthFull();
         row.setPadding(false);
