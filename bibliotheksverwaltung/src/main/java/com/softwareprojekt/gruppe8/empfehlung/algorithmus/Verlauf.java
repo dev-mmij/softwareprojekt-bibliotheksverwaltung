@@ -66,8 +66,8 @@ public class Verlauf {
 
     /**
      * Prüft, ob ein Buch kürzlich empfohlen wurde.
-     * Als kürzlich gilt ein Buch, wenn der Abstand zwischen der nächsten Position und der Position seines
-     * neuesten Empfehlung kleiner als der Mindestabstand ist:
+     * Als kürzlich empfohlen gilt ein Buch, wenn der Abstand zwischen der nächsten Position und der Position seiner
+     * neusten Empfehlung kleiner als der Mindestabstand ist:
      * <p>
      * naechstePosition − letzte Position &lt; mindestabstand
      *
