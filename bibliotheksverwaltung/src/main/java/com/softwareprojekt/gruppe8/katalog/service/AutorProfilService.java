@@ -12,6 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+/**
+ * Service zur Berechtigungsprüfung und Bearbeitung von verifizierten Autorenprofilen.
+ *
+ * @author Marco Mijatovic
+ */
+
 @Service
 public class AutorProfilService {
 
@@ -27,6 +33,13 @@ public class AutorProfilService {
         this.authenticatedUser = authenticatedUser;
     }
 
+    /**
+     * Prüft, ob der aktuell angemeldete Nutzer als verifizierter Inhaber
+     * der angegebenen Autorenseite berechtigt ist.
+     *
+     * @return true, wenn der Nutzer eingeloggt, verifiziert ({@link AutorVerifizierungStatus#VERIFIED})
+     *         und mit genau diesem Autor verknüpft ist; sonst false
+     */
     @Transactional(readOnly = true)
     public boolean istEigeneAutorSeite(Long autorId) {
         if (autorId == null) {
@@ -39,6 +52,18 @@ public class AutorProfilService {
                 .orElse(false);
     }
 
+    /**
+     * Aktualisiert Name, Biografie und Website eines Autorenprofils nach erfolgreicher
+     * Besitz- und Eingabeprüfung.
+     *
+     * @param autorId   ID des zu bearbeitenden Autors
+     * @param name      neuer Autoren- bzw. Künstlername (darf nicht leer sein)
+     * @param biografie neuer Biografietext (optional)
+     * @param website   neue Website-URL (optional; wird automatisch mit {@code https://} ergänzt)
+     * @return das aktualisierte und gespeicherte {@link Autor}-Objekt
+     * @throws AccessDeniedException    falls der aktuelle Nutzer nicht Inhaber der Autorenseite ist
+     * @throws IllegalArgumentException falls {@code name} leer ist oder kein Autor zur ID existiert
+     */
     @Transactional
     public Autor aktualisiereAutorProfil(Long autorId, String name, String biografie, String website) {
         if (!istEigeneAutorSeite(autorId)) {
