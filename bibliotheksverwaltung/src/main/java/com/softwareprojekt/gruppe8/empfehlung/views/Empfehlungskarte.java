@@ -2,6 +2,7 @@ package com.softwareprojekt.gruppe8.empfehlung.views;
 
 import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
 import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
+import com.softwareprojekt.gruppe8.katalog.views.BuchDetailsView;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
@@ -13,6 +14,7 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.router.RouterLink;
 
 import java.util.function.Consumer;
 
@@ -28,6 +30,7 @@ public class Empfehlungskarte extends Div {
 
     private final Consumer<Feedback> beiFeedback;
     private final Consumer<Boolean> beiSpeichern;
+    private final Consumer<Long> beiBuchOeffnen;
     private Feedback aktuellesFeedback;
     private boolean istGespeichert;
     private final Button daumenHoch;
@@ -41,11 +44,14 @@ public class Empfehlungskarte extends Div {
      * @param beiFeedback      wird mit dem neuen Feedback aufgerufen, wenn der Benutzer bewertet
      * @param beiSpeichern     wird mit {@code true} aufgerufen, wenn das Buch gespeichert wird,
      *                         und mit {@code false}, wenn es wieder entfernt wird
+     * @param beiBuchOeffnen   wird mit der ID der Empfehlung aufgerufen, wenn der Benutzer die Detailseite des Buches öffnet
      */
-    public Empfehlungskarte(EmpfehlungDto empfehlungsdaten, Consumer<Feedback> beiFeedback, Consumer<Boolean> beiSpeichern) {
+    public Empfehlungskarte(EmpfehlungDto empfehlungsdaten, Consumer<Feedback> beiFeedback, Consumer<Boolean> beiSpeichern,
+                            Consumer<Long> beiBuchOeffnen) {
         addClassName("empfehlungskarte");
         this.beiFeedback = beiFeedback;
         this.beiSpeichern = beiSpeichern;
+        this.beiBuchOeffnen = beiBuchOeffnen;
         aktuellesFeedback = empfehlungsdaten.feedback();
 
         // Hinweis-Tag für Entdeckungsempfehlungen
@@ -70,7 +76,15 @@ public class Empfehlungskarte extends Div {
         }
 
         // Titel mit Speichern-Button
-        H4 buchTitel = new H4(empfehlungsdaten.buchTitel());
+        H4 buchTitel = new H4();
+        // Der Titel führt zur Detailseite des Buches, sofern eine ISBN vorhanden ist
+        if (empfehlungsdaten.isbn() != null && !empfehlungsdaten.isbn().isBlank()) {
+            RouterLink buchLink = new RouterLink(empfehlungsdaten.buchTitel(), BuchDetailsView.class, empfehlungsdaten.isbn());
+            buchLink.getElement().addEventListener("click", event -> beiBuchOeffnen.accept(empfehlungsdaten.empfehlungId()));
+            buchTitel.add(buchLink);
+        } else {
+            buchTitel.setText(empfehlungsdaten.buchTitel());
+        }
         buchTitel.addClassName("buch-titel");
         speichernButton = new Button(new Icon(VaadinIcon.BOOKMARK_O));
         speichernButton.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_TERTIARY);

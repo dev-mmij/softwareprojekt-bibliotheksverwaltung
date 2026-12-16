@@ -192,4 +192,14 @@ class EmpfehlungServiceTest {
         // Ein zurückgenommenes Feedback wird nicht als NICHT_BEWERTET gespeichert, sondern gelöscht
         assertTrue(empfehlungsfeedbackRepository.findByBenutzerAndBuch(benutzer, buch).isEmpty());
     }
+
+    @Test
+    void feedBeginntBeiDerGeoeffnetenEmpfehlung() {
+        EmpfehlungDto geoeffnet = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer).getLast();
+        empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer);
+
+        // Auch wenn schon eine weitere Runde geladen wurde, steht die geöffnete Empfehlung wieder vorne
+        assertEquals(geoeffnet.empfehlungId(),
+                empfehlungService.ladeEmpfehlungenAb(benutzer, geoeffnet.empfehlungId()).getFirst().empfehlungId());
+    }
 }

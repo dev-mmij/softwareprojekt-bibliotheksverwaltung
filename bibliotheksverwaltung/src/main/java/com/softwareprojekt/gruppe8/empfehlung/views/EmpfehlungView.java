@@ -8,6 +8,8 @@ import com.softwareprojekt.gruppe8.empfehlung.service.LieblingsgenreService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.ClientCallable;
+import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.StyleSheet;
@@ -63,6 +65,10 @@ public class EmpfehlungView extends VerticalLayout {
      * Abstand zum Ende einer Runde für das Nachladen.
      */
     private static final int NEULADE_POSITION_VOR_ENDE = 2;
+    /**
+     * Schlüssel, unter dem die zuletzt geöffnete Empfehlung für den aktuellen Browser-Tab gemerkt wird.
+     */
+    private static final String GEOEFFNETE_EMPFEHLUNG = "geoeffneteEmpfehlung";
 
     private final EmpfehlungService empfehlungService;
     private final LieblingsgenreService lieblingsgenreService;
@@ -105,7 +111,7 @@ public class EmpfehlungView extends VerticalLayout {
             lieblingsgenresAendern.addClickListener(e -> oeffneLieblingsgenreAenderung());
             Button verlaufZuruecksetzen = new Button(new Icon(VaadinIcon.TIME_BACKWARD));
             verlaufZuruecksetzen.setTooltipText("Verlauf zurücksetzen");
-            verlaufZuruecksetzen.setAriaLabel("Vrelauf zurücksetzen"); // Barrierefreiheit
+            verlaufZuruecksetzen.setAriaLabel("Verlauf zurücksetzen"); // Barrierefreiheit
             verlaufZuruecksetzen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
             verlaufZuruecksetzen.addClickListener(e -> oeffneVerlaufZuruecksetzen());
             Div seitenkopfButtons = new Div(lieblingsgenresAendern, verlaufZuruecksetzen);
@@ -130,7 +136,7 @@ public class EmpfehlungView extends VerticalLayout {
             scrollNachUnten.addThemeVariants(ButtonVariant.LUMO_ICON);
             scrollNachUnten.addClassName("navigation-button");
             scrollNachUnten.setTooltipText("Nächstes Buch");
-            scrollNachUnten.setAriaLabel("Nachstes Buch"); // Barrierefreiheit
+            scrollNachUnten.setAriaLabel("Nächstes Buch"); // Barrierefreiheit
             scrolltBeiKlick(scrollNachUnten, 1);
 
             Div navigationsleiste = new Div(scrollNachOben, scrollNachUnten);
@@ -159,12 +165,26 @@ public class EmpfehlungView extends VerticalLayout {
      * wird direkt eine neue Runde erzeugt.
      */
     private void zeigeEmpfehlungen() {
-        List<EmpfehlungDto> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
+        List<EmpfehlungDto> letzteEmpfehlungen = ladeGespeicherteEmpfehlungen();
         if (letzteEmpfehlungen.isEmpty()) {
             ladeNaechsteRunde();
         } else {
             zeigeKarten(letzteEmpfehlungen);
         }
+    }
+
+    /**
+     * Lädt die gespeicherten Empfehlungen. Kommt der Benutzer von der Detailseite eines Buches zurück,
+     * beginnen sie bei der dort geöffneten Empfehlung.
+     *
+     * @return anzuzeigende Empfehlungen
+     */
+    private List<EmpfehlungDto> ladeGespeicherteEmpfehlungen() {
+        UI ui = UI.getCurrent();
+        Long geoeffneteId = (Long) ComponentUtil.getData(ui, GEOEFFNETE_EMPFEHLUNG);
+        ComponentUtil.setData(ui, GEOEFFNETE_EMPFEHLUNG, null); // Löscht die zwischengespeicherte UI
+        return geoeffneteId == null ? empfehlungService.ladeLetzteEmpfehlungen(benutzer.get())
+                : empfehlungService.ladeEmpfehlungenAb(benutzer.get(), geoeffneteId);
     }
 
     /**
@@ -204,7 +224,8 @@ public class EmpfehlungView extends VerticalLayout {
             Empfehlungskarte karte = new Empfehlungskarte(
                     aktuelleEmpfehlung,
                     feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback),
-                    istGespeichert -> speichernKlickErhalten(aktuelleEmpfehlung, istGespeichert));
+                    istGespeichert -> speichernKlickErhalten(aktuelleEmpfehlung, istGespeichert),
+                    empfehlungId -> ComponentUtil.setData(UI.getCurrent(), GEOEFFNETE_EMPFEHLUNG, empfehlungId));
 
             // Math.max soll verhindern, dass eine negative Position entsteht,
             // wenn eine Runde weniger Karten hat als der Abstand zum Ende groß ist
