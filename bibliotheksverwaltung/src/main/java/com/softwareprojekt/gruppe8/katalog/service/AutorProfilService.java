@@ -56,13 +56,13 @@ public class AutorProfilService {
      * Aktualisiert Name, Biografie und Website eines Autorenprofils nach erfolgreicher
      * Besitz- und Eingabeprüfung.
      *
-     * @param autorId   ID des zu bearbeitenden Autors
-     * @param name      neuer Autoren- bzw. Künstlername (darf nicht leer sein)
-     * @param biografie neuer Biografietext (optional)
-     * @param website   neue Website-URL (optional; wird automatisch mit {@code https://} ergänzt)
-     * @return das aktualisierte und gespeicherte {@link Autor}-Objekt
+     * @param autorId   ID des Autors
+     * @param name      neuer Autorname
+     * @param biografie neuer Biografietext
+     * @param website   neue Website-URL 
+     * @return das aktualisierte und gespeicherte Autor Objekt
      * @throws AccessDeniedException    falls der aktuelle Nutzer nicht Inhaber der Autorenseite ist
-     * @throws IllegalArgumentException falls {@code name} leer ist oder kein Autor zur ID existiert
+     * @throws IllegalArgumentException falls 'name' leer ist oder kein Autor zur ID existiert
      */
     @Transactional
     public Autor aktualisiereAutorProfil(Long autorId, String name, String biografie, String website) {
@@ -87,6 +87,9 @@ public class AutorProfilService {
         return authenticatedUser.get().flatMap(u -> userRepository.findById(u.getId()));
     }
 
+    /**
+     * Bereinigt eine eingegebene Website-URL und ergänzt (falls nicht vorhanden) fehlendes https://
+     */
     private String normalisiereWebsite(String website) {
         if (website == null || website.isBlank()) {
             return null;
