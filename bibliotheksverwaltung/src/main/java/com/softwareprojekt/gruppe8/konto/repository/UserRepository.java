@@ -21,6 +21,7 @@ public interface UserRepository
     @EntityGraph(attributePaths = "profil")
     Optional<User> findByEmailIgnoreCase(String email);
 
+    // @author Marco Mijatovic
     @EntityGraph(attributePaths = "profil")
     List<User> findByAutorVerifizierungStatus(AutorVerifizierungStatus status);
 }

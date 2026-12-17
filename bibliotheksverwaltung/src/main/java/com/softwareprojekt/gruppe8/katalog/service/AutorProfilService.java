@@ -89,6 +89,8 @@ public class AutorProfilService {
 
     /**
      * Bereinigt eine eingegebene Website-URL und ergänzt (falls nicht vorhanden) fehlendes https://
+     * 
+     * @return die bereinigte URL oder null, falls die Eingabe null oder leer war
      */
     private String normalisiereWebsite(String website) {
         if (website == null || website.isBlank()) {
