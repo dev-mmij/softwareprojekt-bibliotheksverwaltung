@@ -17,7 +17,6 @@ public class Profil {
     @Column(name = "profil_id")
     private Long profilId;
 
-    @Lob
     @Column(name = "profilbild", columnDefinition = "bytea")
     private byte[] profilbild;
 
