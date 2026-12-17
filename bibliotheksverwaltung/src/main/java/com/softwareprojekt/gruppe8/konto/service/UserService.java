@@ -1,12 +1,21 @@
 package com.softwareprojekt.gruppe8.konto.service;
 
+import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
+import com.softwareprojekt.gruppe8.bibliothek.repository.RegalRepository;
+import com.softwareprojekt.gruppe8.bibliothek.repository.WunschlisteneintragRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
+import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsfeedbackRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorFollowRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.BlockierungRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
 import com.softwareprojekt.gruppe8.konto.repository.NachrichtRepository;
 import com.softwareprojekt.gruppe8.konto.repository.PasswortResetCodeRepository;
+import com.softwareprojekt.gruppe8.konto.repository.StummschaltungRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.marktplatz.repository.AngebotRepository;
 import org.springframework.data.domain.Page;
@@ -27,33 +36,60 @@ public class UserService {
     private final UserRepository repository;
     private final PasswortResetService passwortResetService;
     private final EmpfehlungRepository empfehlungRepository;
+    private final EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository;
     private final AutorFollowRepository autorFollowRepository;
     private final PasswortResetCodeRepository passwortResetCodeRepository;
     private final FreundschaftRepository freundschaftRepository;
     private final FreundschaftsanfrageRepository freundschaftsanfrageRepository;
     private final AngebotRepository angebotRepository;
     private final NachrichtRepository nachrichtRepository;
+    private final BlockierungRepository blockierungRepository;
+    private final StummschaltungRepository stummschaltungRepository;
+    private final BibliothekseintragRepository bibliothekseintragRepository;
+    private final RegalRepository regalRepository;
+    private final WunschlisteneintragRepository wunschlisteneintragRepository;
+    private final CommentLikeRepository commentLikeRepository;
+    private final CommentRepository commentRepository;
+    private final RatingRepository ratingRepository;
 
     public UserService(
             UserRepository repository,
             PasswortResetService passwortResetService,
             EmpfehlungRepository empfehlungRepository,
+            EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository,
             AutorFollowRepository autorFollowRepository,
             PasswortResetCodeRepository passwortResetCodeRepository,
             FreundschaftRepository freundschaftRepository,
             FreundschaftsanfrageRepository freundschaftsanfrageRepository,
             AngebotRepository angebotRepository,
-            NachrichtRepository nachrichtRepository
+            NachrichtRepository nachrichtRepository,
+            BlockierungRepository blockierungRepository,
+            StummschaltungRepository stummschaltungRepository,
+            BibliothekseintragRepository bibliothekseintragRepository,
+            RegalRepository regalRepository,
+            WunschlisteneintragRepository wunschlisteneintragRepository,
+            CommentLikeRepository commentLikeRepository,
+            CommentRepository commentRepository,
+            RatingRepository ratingRepository
     ) {
         this.repository = repository;
         this.passwortResetService = passwortResetService;
         this.empfehlungRepository = empfehlungRepository;
+        this.empfehlungsfeedbackRepository = empfehlungsfeedbackRepository;
         this.autorFollowRepository = autorFollowRepository;
         this.passwortResetCodeRepository = passwortResetCodeRepository;
         this.freundschaftRepository = freundschaftRepository;
         this.freundschaftsanfrageRepository = freundschaftsanfrageRepository;
         this.angebotRepository = angebotRepository;
         this.nachrichtRepository = nachrichtRepository;
+        this.blockierungRepository = blockierungRepository;
+        this.stummschaltungRepository = stummschaltungRepository;
+        this.bibliothekseintragRepository = bibliothekseintragRepository;
+        this.regalRepository = regalRepository;
+        this.wunschlisteneintragRepository = wunschlisteneintragRepository;
+        this.commentLikeRepository = commentLikeRepository;
+        this.commentRepository = commentRepository;
+        this.ratingRepository = ratingRepository;
     }
 
     public Optional<User> get(Long id) {
@@ -65,10 +101,7 @@ public class UserService {
     }
 
     /**
-     * Laedt den Nutzer anhand der E-Mail. {@code findByEmailIgnoreCase} legt
-     * in der Regel einen vollstaendigen Nutzer samt Profil in den
-     * Persistence Context, sodass nachfolgende Zugriffe keine weitere
-     * Abfrage ausloesen.
+     * Lädt den Nutzer anhand der E-Mail-Adresse.
      */
     public Optional<User> findeNachEmail(String email) {
         if (email == null || email.isBlank()) {
@@ -84,8 +117,7 @@ public class UserService {
     }
 
     /**
-     * Einstiegspunkt fuer die Loeschung. Die Transaktion umfasst das Entfernen
-     * der abhaengigen Datensaetze und anschliessend des Nutzers.
+     * Einstiegspunkt für die Löschung.
      */
     @Transactional
     public void delete(Long id) {
@@ -113,10 +145,6 @@ public class UserService {
         return (int) repository.count();
     }
 
-    /**
-     * Sperrt den Nutzer dauerhaft fuer die Anmeldung. Die Sperre bleibt
-     * bestehen, bis sie ueber {@link #entsperren(Long)} aufgehoben wird.
-     */
     @Transactional
     public void sperren(Long userId) {
         User user = findeNutzerOderFehler(userId);
@@ -130,21 +158,43 @@ public class UserService {
     }
 
     /**
-     * Loescht den Nutzer mit allen abhaengigen Datensaetzen.
+     * Löscht den Nutzer mit den hier explizit behandelten abhängigen Daten.
      */
     @Transactional
     public void loeschen(Long userId) {
         User user = findeNutzerOderFehler(userId);
 
         empfehlungRepository.deleteAllByBenutzer(user);
+        empfehlungsfeedbackRepository.deleteAllByBenutzer(user);
         autorFollowRepository.deleteAllByUser_Id(userId);
         passwortResetCodeRepository.loescheAlleVon(user);
         freundschaftRepository.loescheAlleVonNutzer(userId);
         freundschaftsanfrageRepository.loescheAlleVonNutzer(userId);
+        blockierungRepository.loescheAlleVonNutzer(userId);
+        stummschaltungRepository.loescheAlleVonNutzer(userId);
+
         angebotRepository.loescheAlleVonVerkaeufer(userId);
         nachrichtRepository.loescheAlleVonNutzer(userId);
 
-        // Das Profil wird durch CascadeType.ALL und orphanRemoval mitgeloescht.
+        wunschlisteneintragRepository.loescheAlleVonNutzer(userId);
+
+        // Erst Join-Tabellen-Verknüpfungen, dann Regale und Einträge löschen.
+        regalRepository.loescheRegalVerknuepfungenVonNutzer(userId);
+        bibliothekseintragRepository
+                .loescheRegalVerknuepfungenZuBibliothekseintraegen(userId);
+
+        regalRepository.loescheAlleVonNutzer(userId);
+        bibliothekseintragRepository.loescheAlleVonNutzer(userId);
+
+        // Likes des Nutzers und Likes auf seinen Kommentaren zuerst löschen.
+        commentLikeRepository.loescheLikesVonNutzer(userId);
+        commentLikeRepository.loescheLikesAufKommentarenVonNutzer(userId);
+        commentRepository.loescheAlleVonNutzer(userId);
+
+        ratingRepository.loescheAlleVonNutzer(userId);
+
+        // Das Profil wird laut bisherigem Code durch CascadeType.ALL
+        // und orphanRemoval mitgelöscht.
         repository.delete(user);
     }
 

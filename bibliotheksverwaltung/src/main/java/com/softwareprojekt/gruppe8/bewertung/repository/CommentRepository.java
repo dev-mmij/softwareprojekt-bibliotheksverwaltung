@@ -4,8 +4,11 @@ import com.softwareprojekt.gruppe8.bewertung.entity.Comment;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.Optional;
 import java.time.Instant;
@@ -71,4 +74,9 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             @Param("currentUserId") Long currentUserId,
             Pageable pageable
     );
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("DELETE FROM Comment c WHERE c.user.id = :userId")
+    int loescheAlleVonNutzer(@Param("userId") Long userId);
+
 }

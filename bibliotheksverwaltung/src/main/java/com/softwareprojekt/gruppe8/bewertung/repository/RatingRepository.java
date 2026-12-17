@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 import java.util.List;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Greift auf die Sternebewertungen zu: Sie sucht die Bewertung eines Nutzers für ein Buch,
@@ -55,4 +57,9 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
             nativeQuery = true
     )
     List<RatingSummaryRow> findAllRatingSummaries();
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("DELETE FROM Rating r WHERE r.user.id = :userId")
+    int loescheAlleVonNutzer(@Param("userId") Long userId);
 }

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Greift auf die Likes von Kommentaren zu: Sie sucht den Like eines Nutzers, zählt
@@ -36,4 +37,14 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Long> 
             nativeQuery = true
     )
     int deleteLikesByCommentId(@Param("commentId") Long commentId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("DELETE FROM CommentLike l WHERE l.user.id = :userId")
+    int loescheLikesVonNutzer(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("DELETE FROM CommentLike l WHERE l.comment.user.id = :userId")
+    int loescheLikesAufKommentarenVonNutzer(@Param("userId") Long userId);
 }
