@@ -1,0 +1,34 @@
+.autor-bearbeiten-dialog__title {
+    font-family: var(--readly-schrift-ueberschrift, Georgia, serif);
+    margin: 0;
+    color: var(--readly-text, #2b211e);
+}
+
+.autor-bearbeiten-dialog__field {
+    --lumo-border-radius-m: 6px;
+    --lumo-contrast-10pct: var(--readly-rahmen, #E5DCD0);
+    --lumo-primary-color: #7A2E3A;
+}
+
+.autor-bearbeiten-dialog__textarea {
+    min-height: 140px;
+}
+
+.autor-bearbeiten-dialog__btn-cancel {
+    background: transparent;
+    color: #7A2E3A;
+    border: 1px solid #7A2E3A;
+    cursor: pointer;
+}
+
+.autor-bearbeiten-dialog__btn-save {
+    background: #7A2E3A;
+    color: white;
+    cursor: pointer;
+}
+
+.autor-bearbeiten-dialog__footer {
+    border-top: 1px solid var(--readly-rahmen, #E5DCD0);
+    padding-top: 14px;
+    margin-top: 6px;
+}
