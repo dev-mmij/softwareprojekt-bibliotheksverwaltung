@@ -7,8 +7,11 @@ import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.Set;
+
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class StummschaltungService {
 
     private final StummschaltungRepository stummschaltungRepository;
@@ -22,12 +25,31 @@ public class StummschaltungService {
         this.userRepository = userRepository;
     }
 
-    @Transactional(readOnly = true)
     public boolean istStummgeschaltet(Long nutzerId, Long freundId) {
+        if (nutzerId == null || freundId == null) {
+            return false;
+        }
+
         return stummschaltungRepository
                 .existsByNutzer_IdAndFreund_Id(nutzerId, freundId);
     }
 
+    public Set<Long> stummgeschalteteIds(
+            Long nutzerId,
+            Collection<Long> freundIds
+    ) {
+        if (nutzerId == null
+                || freundIds == null
+                || freundIds.isEmpty()) {
+            return Set.of();
+        }
+
+        return stummschaltungRepository.findeStummgeschalteteIds(
+                nutzerId, freundIds
+        );
+    }
+
+    @Transactional
     public boolean umschalten(Long nutzerId, Long freundId) {
         if (nutzerId == null || freundId == null) {
             throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
@@ -49,19 +71,24 @@ public class StummschaltungService {
             return false;
         }
 
-        User nutzer = userRepository.findById(nutzerId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Benutzer wurde nicht gefunden."
-                        ));
-
-        User freund = userRepository.findById(freundId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Freund wurde nicht gefunden."
-                        ));
+        // getReferenceById liefert einen Proxy: der Fremdschluessel steht
+        // fest, es braucht kein SELECT fuer Nutzer und Freund.
+        User nutzer = userRepository.getReferenceById(nutzerId);
+        User freund = userRepository.getReferenceById(freundId);
 
         stummschaltungRepository.save(new Stummschaltung(nutzer, freund));
         return true;
+    }
+
+    /**
+     * Prueft, ob ueberhaupt eine Stummschaltung des Nutzers existiert.
+     * Aufrufer entscheiden danach ueber die Darstellung.
+     */
+    public boolean hatStummschaltungen(Long nutzerId) {
+        if (nutzerId == null) {
+            return false;
+        }
+
+        return stummschaltungRepository.existsByNutzer_Id(nutzerId);
     }
 }

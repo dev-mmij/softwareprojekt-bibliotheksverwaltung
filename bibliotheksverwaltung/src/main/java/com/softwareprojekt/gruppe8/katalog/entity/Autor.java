@@ -1,9 +1,14 @@
 package com.softwareprojekt.gruppe8.katalog.entity;
 
 import jakarta.persistence.*;
-import com.softwareprojekt.gruppe8.konto.entity.User;
 import java.util.HashSet;
 import java.util.Set;
+
+/**
+ * Autorentität, die einen Autor eines Buches repräsentiert.
+ * 
+ * @author Marco Mijatovic
+ */
 
 @Entity
 @Table(name = "autor")
@@ -17,17 +22,24 @@ public class Autor {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "biografie", length = 2000)
+    private String biografie;
+
+    @Column(name = "website")
+    private String website;
+
     @ManyToMany(mappedBy = "autoren", fetch = FetchType.LAZY)
     private Set<Buch> buecher = new HashSet<>();
-
-    @ManyToMany(mappedBy = "gefolgteAutoren", fetch = FetchType.LAZY)
-    private Set<User> follower = new HashSet<>();
 
     public Autor() {}
 
     // Getter & Setter
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getName() {
@@ -38,12 +50,20 @@ public class Autor {
         this.name = name;
     }
 
-    public Set<User> getFollower() {
-        return follower;
+    public String getBiografie() {
+        return biografie;
     }
 
-    public void setFollower(Set<User> follower) {
-        this.follower = follower;
+    public void setBiografie(String biografie) {
+        this.biografie = biografie;
+    }
+
+    public String getWebsite() {
+        return website;
+    }
+
+    public void setWebsite(String website) {
+        this.website = website;
     }
 
     public Set<Buch> getBuecher() {

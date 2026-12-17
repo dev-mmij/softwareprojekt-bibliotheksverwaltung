@@ -3,6 +3,7 @@
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeHinweisService;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.ClientCallable;
@@ -14,17 +15,14 @@ import com.vaadin.flow.shared.Registration;
 import org.slf4j.LoggerFactory;
 
 // Zeigt neue Challenges im SideNav-Suffix, ohne das globale UI-Polling zu verändern.
+@StyleSheet("styles/tagebuch/challenge-menue-badge.css")
 public class ChallengeMenueBadge extends Span {
     private final ChallengeHinweisService service;
     private Registration listener;
 
     public ChallengeMenueBadge(ChallengeHinweisService service) {
         this.service = service;
-        getStyle().set("display", "none").set("min-width", "20px").set("height", "20px")
-                .set("padding", "0 5px").set("border-radius", "999px").set("box-sizing", "border-box")
-                .set("align-items", "center").set("justify-content", "center")
-                .set("background", "var(--readly-primaer, #873b50)").set("color", "white")
-                .set("font-weight", "600").set("font-size", "0.75rem");
+        addClassName("challenge-menue-badge");
         getElement().setAttribute("aria-live", "polite");
     }
 
@@ -62,7 +60,7 @@ public class ChallengeMenueBadge extends Span {
             zeigeAnzahl(service.zaehle());
         } catch (RuntimeException e) {
             setText("");
-            getStyle().set("display", "none");
+            removeClassName("challenge-menue-badge-sichtbar");
             LoggerFactory.getLogger(ChallengeMenueBadge.class).warn("Challenge-Hinweise konnten nicht geladen werden", e);
         }
     }
@@ -71,7 +69,7 @@ public class ChallengeMenueBadge extends Span {
     private void zeigeAnzahl(ChallengeHinweisService.Anzahl anzahl) {
         long gesamt = anzahl.gesamt();
         setText(gesamt == 0 ? "" : Long.toString(gesamt));
-        getStyle().set("display", gesamt == 0 ? "none" : "inline-flex");
+        setClassName("challenge-menue-badge-sichtbar", gesamt > 0);
         getElement().setAttribute("title", anzahl.offiziell() + " neue Challenges, " + anzahl.freunde() + " neue Einladungen");
         getElement().setAttribute("aria-label", gesamt + " ungesehene Challenges");
     }

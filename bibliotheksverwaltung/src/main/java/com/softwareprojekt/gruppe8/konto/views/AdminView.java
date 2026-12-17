@@ -1,183 +1,263 @@
 package com.softwareprojekt.gruppe8.konto.views;
 
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
+import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.datepicker.DatePicker;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
+import java.util.List;
+import java.util.Locale;
 
 @Route(value = "admin/nutzer", layout = MainLayout.class)
 @PageTitle("Nutzerverwaltung")
-@Menu(title = "Nutzerverwaltung", order = 950, icon = LineAwesomeIconUrl.USER_COG_SOLID)
+@Menu(
+        title = "Nutzerverwaltung",
+        order = 950,
+        icon = LineAwesomeIconUrl.USER_COG_SOLID
+)
 @RolesAllowed("ADMIN")
+@StyleSheet("context://styles/konto/admin.css")
 public class AdminView extends VerticalLayout {
 
     private final UserService userService;
-    private final Grid<User> grid = new Grid<>(User.class, false);
+    private final Div userList = new Div();
+
+    private List<User> alleNutzer = List.of();
 
     public AdminView(UserService userService) {
         this.userService = userService;
 
+        addClassName("admin-view");
         setSizeFull();
         setPadding(true);
         setSpacing(true);
 
         add(new H3("Nutzerverwaltung"));
 
-        grid.addColumn(user -> user.getEmail() == null ? "–" : user.getEmail())
-                .setHeader("E-Mail")
-                .setAutoWidth(true);
+        TextField suche = new TextField();
+        suche.setPlaceholder("Nach E-Mail suchen");
+        suche.setClearButtonVisible(true);
+        suche.setWidthFull();
+        suche.setMaxWidth("500px");
+        suche.setValueChangeMode(ValueChangeMode.EAGER);
+        suche.addValueChangeListener(
+                event -> filtereNutzer(event.getValue())
+        );
 
-        grid.addColumn(user -> {
-            Instant gesperrtBis = user.getGesperrtBis();
-            if (gesperrtBis == null || !user.istAktuellGesperrt()) {
-                return "Nicht gesperrt";
-            }
-            return "Gesperrt bis " + gesperrtBis;
-        }).setHeader("Timeout").setAutoWidth(true);
+        add(suche);
 
-        grid.addComponentColumn(this::createActions)
-                .setHeader("Aktionen")
-                .setAutoWidth(true);
+        userList.addClassName("nutzerliste");
+        userList.setWidthFull();
 
-        grid.setSizeFull();
-        add(grid);
+        add(userList);
+        expand(userList);
 
         aktualisiereNutzerliste();
     }
 
-    private HorizontalLayout createActions(User user) {
-        Button ansehenButton = new Button("Ansehen", event -> zeigeDetails(user));
+    private Div createUserCard(User user) {
+        Div card = new Div();
+        card.addClassName("nutzer-karte");
 
-        Button timeoutButton = new Button(
-                user.istAktuellGesperrt() ? "Timeout aufheben" : "Timeout setzen",
-                event -> {
-                    if (user.istAktuellGesperrt()) {
-                        timeoutAufheben(user);
-                    } else {
-                        zeigeTimeoutDialog(user);
-                    }
-                }
+        String email = user.getEmail() == null ? "–" : user.getEmail();
+
+        H4 name = new H4(email);
+        name.addClassName("nutzer-email");
+
+        Div kopf = new Div();
+        kopf.addClassName("karten-kopf");
+        kopf.add(name);
+
+        if (user.isGesperrt()) {
+            Span badge = new Span("Gesperrt");
+            badge.addClassName("status-badge");
+            kopf.add(badge);
+        }
+
+        Div actions = new Div();
+        actions.addClassName("karten-aktionen");
+
+        Button ansehenButton = new Button(
+                "Ansehen",
+                event -> zeigeDetails(user)
         );
 
-        Button passwortButton = new Button(
-                "Passwort zurücksetzen",
-                event -> bestaetigePasswortReset(user)
+        Button sperrButton = new Button(
+                user.isGesperrt() ? "Entsperren" : "Sperren",
+                event -> {
+                    if (user.isGesperrt()) {
+                        entsperre(user);
+                    } else {
+                        bestaetigeSperren(user);
+                    }
+                }
         );
 
         Button loeschenButton = new Button(
                 "Löschen",
                 event -> bestaetigeLoeschen(user)
         );
+        loeschenButton.addThemeVariants(ButtonVariant.LUMO_ERROR);
 
-        return new HorizontalLayout(
-                ansehenButton, timeoutButton, passwortButton, loeschenButton
-        );
+        Button[] buttons = {
+                ansehenButton,
+                sperrButton,
+                loeschenButton
+        };
+
+        for (Button button : buttons) {
+            button.setWidthFull();
+            actions.add(button);
+        }
+
+        card.add(kopf, actions);
+        return card;
+    }
+
+    private void filtereNutzer(String suchbegriff) {
+        List<User> gefilterteNutzer = filtereListe(alleNutzer, suchbegriff);
+
+        userList.removeAll();
+
+        if (gefilterteNutzer.isEmpty()) {
+            Paragraph keineTreffer = new Paragraph("Keine Nutzer gefunden.");
+            keineTreffer.addClassName("keine-treffer");
+            userList.add(keineTreffer);
+            return;
+        }
+
+        gefilterteNutzer.stream()
+                .map(this::createUserCard)
+                .forEach(userList::add);
+    }
+
+    /**
+     * Prueft, ob ein Nutzer zum Suchbegriff passt. Eine fehlende E-Mail
+     * zaehlt nie als Treffer und darf keine Exception ausloesen.
+     */
+    static boolean passtZumFilter(User user, String filter) {
+        String email = user.getEmail();
+        return email != null && email.toLowerCase(Locale.ROOT).contains(filter);
+    }
+
+    /**
+     * Filtert die uebergebene Liste. {@code null} wirkt wie ein leerer
+     * Suchbegriff, damit die Liste ungefiltert bleibt.
+     */
+    static List<User> filtereListe(List<User> nutzer, String suchbegriff) {
+        String filter = suchbegriff == null
+                ? ""
+                : suchbegriff.trim().toLowerCase(Locale.ROOT);
+
+        return nutzer.stream()
+                .filter(user -> passtZumFilter(user, filter))
+                .toList();
     }
 
     private void zeigeDetails(User user) {
+        User geladenerUser = userService.get(user.getId())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Nutzer nicht gefunden"));
+
+        Profil profil = geladenerUser.getProfil();
+
+        String vorname = profil == null || profil.getVorname() == null
+                ? "–"
+                : profil.getVorname();
+
+        String nachname = profil == null || profil.getNachname() == null
+                ? "–"
+                : profil.getNachname();
+
+        String anzeigename = profil == null || profil.getAnzeigename() == null
+                ? "–"
+                : profil.getAnzeigename();
+
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Nutzerdetails");
 
         VerticalLayout inhalt = new VerticalLayout(
-                new Span(
-                        "E-Mail: "
-                                + (user.getEmail() == null ? "–" : user.getEmail())
-                ),
-                new Span(
-                        "Timeout bis: " + (user.getGesperrtBis() == null
-                                ? "Kein Timeout"
-                                : user.getGesperrtBis())
-                )
+                new Span("E-Mail: " + (geladenerUser.getEmail() == null
+                        ? "–"
+                        : geladenerUser.getEmail())),
+                new Span("Vorname: " + vorname),
+                new Span("Nachname: " + nachname),
+                new Span("Anzeigename: " + anzeigename),
+                new Span("Status: " + (geladenerUser.isGesperrt()
+                        ? "Gesperrt"
+                        : "Aktiv"))
         );
 
-        Button schliessen = new Button("Schließen", event -> dialog.close());
+        Button schliessen = new Button(
+                "Schließen",
+                event -> dialog.close()
+        );
+
         dialog.add(inhalt);
         dialog.getFooter().add(schliessen);
         dialog.open();
     }
 
-    private void bestaetigePasswortReset(User user) {
+    private void bestaetigeSperren(User user) {
         Dialog dialog = new Dialog();
-        dialog.setHeaderTitle("Passwort zurücksetzen?");
+        dialog.setHeaderTitle("Nutzer sperren?");
 
-        String email = user.getEmail() == null ? "dieser Nutzer" : user.getEmail();
-        dialog.add("Für „" + email + "“ soll ein Passwort-Reset ausgelöst werden.");
+        String email = user.getEmail() == null
+                ? "diesen Nutzer"
+                : user.getEmail();
 
-        Button abbrechen = new Button("Abbrechen", event -> dialog.close());
+        dialog.add(
+                "Soll der Nutzer „" + email
+                        + "“ für die Anmeldung gesperrt werden? Die Sperre "
+                        + "bleibt bestehen, bis sie manuell aufgehoben wird."
+        );
 
-        Button bestaetigen = new Button("Reset auslösen", event -> {
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
+
+        Button bestaetigen = new Button("Sperren", event -> {
             try {
-                userService.passwortZuruecksetzen(user.getId());
-                dialog.close();
-                Notification.show("Passwort-Reset wurde ausgelöst.");
-            } catch (RuntimeException exception) {
-                Notification.show("Passwort-Reset konnte nicht ausgelöst werden.");
-            }
-        });
-
-        dialog.getFooter().add(abbrechen, bestaetigen);
-        dialog.open();
-    }
-
-    private void zeigeTimeoutDialog(User user) {
-        Dialog dialog = new Dialog();
-        dialog.setHeaderTitle("Nutzer timeouten");
-
-        DatePicker datumPicker = new DatePicker("Gesperrt bis");
-        datumPicker.setMin(LocalDate.now().plusDays(1));
-
-        Button abbrechen = new Button("Abbrechen", event -> dialog.close());
-        Button bestaetigen = new Button("Timeout setzen", event -> {
-            LocalDate datum = datumPicker.getValue();
-
-            if (datum == null) {
-                Notification.show("Bitte ein Datum auswählen.");
-                return;
-            }
-
-            Instant bis = datum.plusDays(1)
-                    .atStartOfDay(ZoneId.systemDefault())
-                    .toInstant();
-
-            try {
-                userService.timeout(user.getId(), bis);
+                userService.sperren(user.getId());
                 dialog.close();
                 aktualisiereNutzerliste();
-                Notification.show("Timeout wurde gesetzt.");
+                Notification.show("Nutzer wurde gesperrt.");
             } catch (RuntimeException exception) {
-                Notification.show("Timeout konnte nicht gesetzt werden.");
+                Notification.show("Nutzer konnte nicht gesperrt werden.");
             }
         });
+        bestaetigen.addThemeVariants(ButtonVariant.LUMO_ERROR);
 
-        dialog.add(datumPicker);
         dialog.getFooter().add(abbrechen, bestaetigen);
         dialog.open();
     }
 
-    private void timeoutAufheben(User user) {
+    private void entsperre(User user) {
         try {
-            userService.timeoutAufheben(user.getId());
+            userService.entsperren(user.getId());
             aktualisiereNutzerliste();
-            Notification.show("Timeout wurde aufgehoben.");
+            Notification.show("Sperre wurde aufgehoben.");
         } catch (RuntimeException exception) {
-            Notification.show("Timeout konnte nicht aufgehoben werden.");
+            Notification.show("Sperre konnte nicht aufgehoben werden.");
         }
     }
 
@@ -185,10 +265,20 @@ public class AdminView extends VerticalLayout {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Nutzer löschen?");
 
-        String email = user.getEmail() == null ? "diesen Nutzer" : user.getEmail();
-        dialog.add("Soll der Nutzer „" + email + "“ wirklich gelöscht werden?");
+        String email = user.getEmail() == null
+                ? "diesen Nutzer"
+                : user.getEmail();
 
-        Button abbrechen = new Button("Abbrechen", event -> dialog.close());
+        dialog.add(
+                "Soll der Nutzer „" + email
+                        + "“ wirklich gelöscht werden?"
+        );
+
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
+
         Button loeschen = new Button("Löschen", event -> {
             try {
                 userService.delete(user.getId());
@@ -199,14 +289,17 @@ public class AdminView extends VerticalLayout {
                 Notification.show("Nutzer konnte nicht gelöscht werden.");
             }
         });
+        loeschen.addThemeVariants(ButtonVariant.LUMO_ERROR);
 
         dialog.getFooter().add(abbrechen, loeschen);
         dialog.open();
     }
 
     private void aktualisiereNutzerliste() {
-        grid.setItems(userService.list(
+        alleNutzer = userService.list(
                 org.springframework.data.domain.Pageable.unpaged()
-        ).getContent());
+        ).getContent();
+
+        filtereNutzer("");
     }
 }

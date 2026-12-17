@@ -2,11 +2,12 @@
 
 package com.softwareprojekt.gruppe8.tagebuch.service;
 
-import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
+import com.softwareprojekt.gruppe8.bibliothek.repository.WunschlisteneintragRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import com.softwareprojekt.gruppe8.tagebuch.datatransfer.Buchabschluss;
 import com.softwareprojekt.gruppe8.tagebuch.datatransfer.ChallengeStatistik;
 import com.softwareprojekt.gruppe8.tagebuch.datatransfer.TaeglicheChallengeStatistik;
 import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTeilnahme;
@@ -51,6 +52,8 @@ public class ChallengeService {
     private final ChallengeTeilnahmeRepository teilnahmeRepository;
 
     private final BibliothekseintragRepository bibliothekRepository;
+    private final WunschlisteneintragRepository wunschlisteRepository;
+    private final LeseabschlussService leseabschlussService;
 
     private final TagebucheintragRepository tagebuchRepository;
 
@@ -65,6 +68,8 @@ public class ChallengeService {
             LesechallengeRepository challengeRepository,
             ChallengeTeilnahmeRepository teilnahmeRepository,
             BibliothekseintragRepository bibliothekRepository,
+            WunschlisteneintragRepository wunschlisteRepository,
+            LeseabschlussService leseabschlussService,
             TagebucheintragRepository tagebuchRepository,
             ChallengeBelohnungRepository belohnungRepository,
             AuthenticatedUser authenticatedUser) {
@@ -72,6 +77,8 @@ public class ChallengeService {
         this.challengeRepository = challengeRepository;
         this.teilnahmeRepository = teilnahmeRepository;
         this.bibliothekRepository = bibliothekRepository;
+        this.wunschlisteRepository = wunschlisteRepository;
+        this.leseabschlussService = leseabschlussService;
         this.tagebuchRepository = tagebuchRepository;
         this.belohnungRepository = belohnungRepository;
         this.authenticatedUser = authenticatedUser;
@@ -280,82 +287,53 @@ public class ChallengeService {
             return ChallengeStatistik.ohneDaten();
         }
 
-        return berechneBuchstatistik(challenge, bibliothekRepository.findByBenutzer(aktuell));
+        return berechneBuchstatistik(challenge, ladeBuchstatistikDaten(aktuell, List.of(challenge), LocalDate.now()));
     }
 
-    // Berechnet den Fortschritt anhand der bereits geladenen Bibliothek.
-    private ChallengeStatistik berechneBuchstatistik(Lesechallenge challenge, List<Bibliothekseintrag> eintraege) {
-        LocalDate start = challenge.getStartdatum();
-        LocalDate ende = challenge.getEnddatum();
+    private record BuchstatistikDaten(List<LocalDate> abschluesse, int geplant, int wunschliste) {}
 
+    private BuchstatistikDaten ladeBuchstatistikDaten(User benutzer, List<Lesechallenge> challenges, LocalDate heute) {
+        List<LocalDate> abschluesse = ladeBuchabschluesse(benutzer.getId(), challenges, heute);
+        int geplant = Math.toIntExact(bibliothekRepository.countByBenutzerAndLesestatus(
+                benutzer, Lesestatus.MOECHTE_ICH_LESEN));
+        int wunschliste = wunschlisteRepository.findBuchIdsByBenutzer(benutzer).size();
+        return new BuchstatistikDaten(abschluesse, geplant, wunschliste);
+    }
+
+    private List<LocalDate> ladeBuchabschluesse(Long benutzerId, List<Lesechallenge> buchchallenges, LocalDate heute) {
+        if (buchchallenges.isEmpty()) {
+            return List.of();
+        }
+        LocalDate start = buchchallenges.stream().map(Lesechallenge::getStartdatum).min(LocalDate::compareTo).orElseThrow();
+        LocalDate ende = buchchallenges.stream().map(Lesechallenge::getEnddatum).max(LocalDate::compareTo).orElseThrow();
+        return leseabschlussService.findeAbschluesse(benutzerId, start, ende, heute)
+                .stream().map(Buchabschluss::datum).toList();
+    }
+
+    private ChallengeStatistik berechneBuchstatistik(Lesechallenge challenge, BuchstatistikDaten daten) {
         int geleseneBuecher = 0;
-        int geplanteBuecher = 0;
-
         List<Integer> buecherProMonat = new ArrayList<>();
-
-        for (int monat = 1; monat <= 12; monat++) {
+        for (int monat = 0; monat < 12; monat++) {
             buecherProMonat.add(0);
         }
 
-        for (Bibliothekseintrag eintrag : eintraege) {
-
-            if (eintrag.getLesestatus()
-                    == Lesestatus.MOECHTE_ICH_LESEN) {
-
-                geplanteBuecher++;
-            }
-
-            if (eintrag.getLesestatus()
-                    != Lesestatus.GELESEN) {
-
+        for (LocalDate datum : daten.abschluesse()) {
+            if (!liegtImZeitraum(datum, challenge)) {
                 continue;
             }
-
-            LocalDate beendetAm = eintrag.getBeendetAm();
-
-            if (beendetAm == null) {
-                continue;
-            }
-
-            boolean imZeitraum =
-                    !beendetAm.isBefore(start)
-                            && !beendetAm.isAfter(ende) && !beendetAm.isAfter(LocalDate.now());
-
-            if (!imZeitraum) {
-                continue;
-            }
-
             geleseneBuecher++;
-
-            int monatsIndex = beendetAm.getMonthValue() - 1;
-
-            buecherProMonat.set(
-                    monatsIndex,
-                    buecherProMonat.get(monatsIndex) + 1
-            );
+            int monatsIndex = datum.getMonthValue() - 1;
+            buecherProMonat.set(monatsIndex, buecherProMonat.get(monatsIndex) + 1);
         }
 
-        Integer monatsziel = null;
-
-        if (challenge.getTyp()
-                == ChallengeTyp.MONATSCHALLENGE) {
-
-            monatsziel = challenge.getZielWert();
-        }
-
-        Double lesetempo = null;
-
-        return new ChallengeStatistik(
-                challenge.getZielWert(),
-                geleseneBuecher,
-                geplanteBuecher,
-                geplanteBuecher,
-                monatsziel,
-                lesetempo,
-                buecherProMonat
-        );
+        Integer monatsziel = challenge.getTyp() == ChallengeTyp.MONATSCHALLENGE ? challenge.getZielWert() : null;
+        return new ChallengeStatistik(challenge.getZielWert(), geleseneBuecher, daten.geplant(),
+                daten.wunschliste(), monatsziel, null, buecherProMonat);
     }
 
+    private boolean liegtImZeitraum(LocalDate datum, Lesechallenge challenge) {
+        return !datum.isBefore(challenge.getStartdatum()) && !datum.isAfter(challenge.getEnddatum());
+    }
 
     // Berechnet den täglichen Lesefortschritt.
     @Transactional(readOnly = true)
@@ -428,7 +406,7 @@ public class ChallengeService {
         }
     }
 
-    // Berechnet alle angezeigten Fortschritte mit höchstens einer Bibliotheks- und einer Tagessummenabfrage.
+    // Lädt je Datenquelle gemeinsame Zahlen für alle angezeigten Challenges.
     @Transactional(readOnly = true)
     public Map<Long, ChallengeFortschritt> berechneFortschritte(Long benutzerId, List<Lesechallenge> challenges) {
         User benutzer = pruefeBenutzerId(benutzerId);
@@ -438,8 +416,10 @@ public class ChallengeService {
 
     // Verwendet dieselben Daten für alle Fortschrittsberechnungen einer Operation.
     private Map<Long, ChallengeFortschritt> berechneFortschritte(User benutzer, List<Lesechallenge> challenges, LocalDate heute) {
-        List<Bibliothekseintrag> bibliothek = challenges.stream().anyMatch(c -> c.getTyp() != ChallengeTyp.TAEGLICHE_CHALLENGE)
-                ? bibliothekRepository.findByBenutzer(benutzer) : List.of();
+        List<Lesechallenge> buchchallenges = challenges.stream()
+                .filter(c -> c.getTyp() != ChallengeTyp.TAEGLICHE_CHALLENGE).toList();
+        BuchstatistikDaten buchdaten = buchchallenges.isEmpty()
+                ? null : ladeBuchstatistikDaten(benutzer, buchchallenges, heute);
         Map<LocalDate, Integer> tagessummen = ladeTagessummen(benutzer.getId(), challenges, heute);
         Map<Long, ChallengeFortschritt> fortschritte = new HashMap<>();
         for (Lesechallenge challenge : challenges) {
@@ -447,7 +427,7 @@ public class ChallengeService {
                     ? new ChallengeFortschritt(null, berechneTaeglicheStatistik(challenge, heute, tagessummen),
                     heute.isBefore(challenge.getStartdatum()) || heute.isAfter(challenge.getEnddatum())
                             ? 0 : Math.max(0, tagessummen.getOrDefault(heute, 0)))
-                    : new ChallengeFortschritt(berechneBuchstatistik(challenge, bibliothek), null);
+                    : new ChallengeFortschritt(berechneBuchstatistik(challenge, buchdaten), null);
             fortschritte.put(challenge.getId(), fortschritt);
         }
         return fortschritte;
@@ -493,6 +473,39 @@ public class ChallengeService {
         pruefeAdminBerechtigung();
         findeChallenge(challengeId);
         return teilnahmeRepository.findByLesechallenge_Id(challengeId);
+    }
+
+    // Enthält den für die Verwaltung ermittelten Teilnahmestatus.
+    public record AdminTeilnahmeAnzeige(Long benutzerId, LocalDate beitrittsdatum, String status) {}
+
+    // Lädt die Teilnehmer und ihre tatsächlichen Anzeigestatus ohne Schreiboperationen.
+    @Transactional(readOnly = true)
+    public List<AdminTeilnahmeAnzeige> findeAdminTeilnahmeAnzeigen(Long challengeId) {
+        pruefeAdminBerechtigung();
+        Lesechallenge challenge = findeChallenge(challengeId);
+        LocalDate heute = LocalDate.now();
+        List<ChallengeTeilnahme> teilnahmen = teilnahmeRepository.findByLesechallenge_Id(challengeId);
+        if (teilnahmen.isEmpty()) return List.of();
+
+        // Bereits vergebene Belohnungen bleiben auch nach einer Löschung gültig.
+        Set<Long> belohnteBenutzer = new HashSet<>();
+        for (ChallengeBelohnung belohnung : belohnungRepository.findByLesechallenge_Id(challengeId)) {
+            belohnteBenutzer.add(belohnung.getBenutzerId());
+        }
+        return teilnahmen.stream()
+                .map(t -> new AdminTeilnahmeAnzeige(t.getBenutzerId(), t.getBeitrittsdatum(),
+                        anzeigeAdminTeilnahmeStatus(challenge, t.getStatus(), heute,
+                                belohnteBenutzer.contains(t.getBenutzerId()))))
+                .toList();
+    }
+
+    // Unterscheidet den gespeicherten Teilnahmestatus vom aktuellen Challenge-Zustand.
+    private String anzeigeAdminTeilnahmeStatus(Lesechallenge challenge, TeilnahmeStatus status,
+                                               LocalDate heute, boolean belohnt) {
+        if (belohnt || status == TeilnahmeStatus.ABGESCHLOSSEN) return "Erfolgreich abgeschlossen";
+        if (status == null || status == TeilnahmeStatus.ABGEBROCHEN) return "Nicht teilgenommen";
+        if (!istVerfuegbar(challenge, heute)) return "Nicht abgeschlossen";
+        return "Aktiv";
     }
 
     // Prüft, ob die Bedingungen einer Challenge bereits verwendet wurden.
@@ -651,39 +664,44 @@ public class ChallengeService {
 
         // Lädt die Challenge-Daten gesammelt, ohne alle Challenge-Zeilen zu sperren.
         List<Long> challengeIds = teilnahmen.stream().map(t -> t.getLesechallenge().getId()).distinct().toList();
-        Map<Long, Lesechallenge> challenges = new HashMap<>();
-        challengeRepository.findAllById(challengeIds).forEach(c -> challenges.put(c.getId(), c));
         LocalDate heute = LocalDate.now();
-        List<Lesechallenge> pruefbare = challenges.values().stream()
-                .filter(c -> !c.isGeloescht() && c.isAktiv() && !heute.isBefore(c.getStartdatum())).toList();
-        Map<Long, ChallengeFortschritt> fortschritte = berechneFortschritte(benutzer, pruefbare, heute);
+        Map<Long, Lesechallenge> pruefbare = new HashMap<>();
+        challengeRepository.findAllById(challengeIds).stream()
+                .filter(c -> !c.isGeloescht() && c.isAktiv() && !heute.isBefore(c.getStartdatum()))
+                .forEach(c -> pruefbare.put(c.getId(), c));
+        List<Lesechallenge> buchchallenges = pruefbare.values().stream()
+                .filter(c -> c.getTyp() != ChallengeTyp.TAEGLICHE_CHALLENGE).toList();
+        List<LocalDate> buchabschluesse = ladeBuchabschluesse(benutzerId, buchchallenges, heute);
+        Map<LocalDate, Integer> tagessummen = ladeTagessummen(benutzerId, List.copyOf(pruefbare.values()), heute);
         Set<Long> bereitsBelohnt = null;
         int anzahl = 0;
         for (ChallengeTeilnahme teilnahme : teilnahmen) {
-            Lesechallenge challenge = challenges.get(teilnahme.getLesechallenge().getId());
-            ChallengeFortschritt fortschritt = fortschritte.get(challenge.getId());
-            if (teilnahme.getStatus() != TeilnahmeStatus.AKTIV || fortschritt == null) continue;
-            boolean fertig;
-            if (challenge.getTyp() == ChallengeTyp.TAEGLICHE_CHALLENGE) {
-                long tage = ChronoUnit.DAYS.between(challenge.getStartdatum(), challenge.getEnddatum()) + 1;
-                fertig = fortschritt.tagesstatistik().erfolgreicheTage() == tage;
-            } else {
-                Integer gelesen = fortschritt.buchstatistik().geleseneBuecher();
-                fertig = gelesen != null && gelesen >= challenge.getZielWert();
+            Lesechallenge challenge = pruefbare.get(teilnahme.getLesechallenge().getId());
+            if (teilnahme.getStatus() != TeilnahmeStatus.AKTIV || challenge == null
+                    || !istZielErreicht(challenge, heute, tagessummen, buchabschluesse)) {
+                continue;
             }
-            if (fertig) {
-                if (bereitsBelohnt == null) {
-                    bereitsBelohnt = new HashSet<>(belohnungRepository.findeBelohnteChallengeIds(benutzerId));
-                }
-                if (bereitsBelohnt.add(challenge.getId())) {
-                    belohnungRepository.save(new ChallengeBelohnung(benutzerId, challenge,
-                            challenge.getBelohnungPunkte(), challenge.getAbzeichenName(), heute));
-                    anzahl++;
-                }
-                teilnahme.setStatus(TeilnahmeStatus.ABGESCHLOSSEN);
+            if (bereitsBelohnt == null) {
+                bereitsBelohnt = new HashSet<>(belohnungRepository.findeBelohnteChallengeIds(benutzerId));
             }
+            if (bereitsBelohnt.add(challenge.getId())) {
+                belohnungRepository.save(new ChallengeBelohnung(benutzerId, challenge,
+                        challenge.getBelohnungPunkte(), challenge.getAbzeichenName(), heute));
+                anzahl++;
+            }
+            teilnahme.setStatus(TeilnahmeStatus.ABGESCHLOSSEN);
         }
         return anzahl;
+    }
+
+    private boolean istZielErreicht(Lesechallenge challenge, LocalDate heute, Map<LocalDate, Integer> tagessummen,
+                                    List<LocalDate> buchabschluesse) {
+        if (challenge.getTyp() == ChallengeTyp.TAEGLICHE_CHALLENGE) {
+            long tage = ChronoUnit.DAYS.between(challenge.getStartdatum(), challenge.getEnddatum()) + 1;
+            return berechneTaeglicheStatistik(challenge, heute, tagessummen).erfolgreicheTage() == tage;
+        }
+        long gelesen = buchabschluesse.stream().filter(datum -> liegtImZeitraum(datum, challenge)).count();
+        return gelesen >= challenge.getZielWert();
     }
 
 

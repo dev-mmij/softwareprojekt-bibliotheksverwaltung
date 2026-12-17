@@ -1,0 +1,38 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.buecherarchiv-raster {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.buecherarchiv-suche {
+    flex: 1 1 200px;
+}
+
+.buecherarchiv-karte {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+}
+
+.buecherarchiv-buchtitel {
+    margin: 0;
+    font-size: 1.1rem;
+    font-family: var(--readly-schrift-ueberschrift);
+}
+
+.buecherarchiv-status {
+    color: var(--lumo-success-text-color);
+    font-size: 0.85rem;
+}
+
+.buecherarchiv-details {
+    color: var(--readly-primaer);
+    font-weight: 600;
+    margin-top: auto;
+}

@@ -4,9 +4,9 @@ import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.katalog.util.BuchUploadValidator;
-import com.softwareprojekt.gruppe8.katalog.views.components.BuchAngabenCard;
-import com.softwareprojekt.gruppe8.katalog.views.components.BuchCoverCard;
-import com.softwareprojekt.gruppe8.katalog.views.components.BuchHochladenCard;
+import com.softwareprojekt.gruppe8.katalog.views.components.buchhochladen.BuchAngabenCard;
+import com.softwareprojekt.gruppe8.katalog.views.components.buchhochladen.BuchCoverCard;
+import com.softwareprojekt.gruppe8.katalog.views.components.buchhochladen.BuchHochladenCard;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -19,14 +19,22 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 
 import java.util.List;
 
+/**
+ * View zum Hochladen und Veröffentlichen eines neuen Buches
+ * Nur für Nutzerinnen und Nutzer mit der Rolle AUTHOR oder ADMIN zugänglich.
+ * Kombiniert BuchAngabenCard, BuchCoverCard und BuchHochladenCard
+ * inklusive Validierung über BuchUploadValidator
+ * 
+ * @author Marco Mijatovic
+ */
 @Route(value = "buch-hochladen", layout = MainLayout.class)
 @PageTitle("Buch hochladen | Readly")
 @StyleSheet("styles/katalog/buch-erstellen.css")
-@PermitAll
+@RolesAllowed({"AUTHOR", "ADMIN"})
 public class BuchHochladenView extends Div {
 
     private final BuchService buchService;
@@ -39,6 +47,10 @@ public class BuchHochladenView extends Div {
     private final Span footerHint = new Span();
     private final Button publishButton = new Button("Buch veröffentlichen");
 
+    /**
+     * Erstellt die Upload-View, lädt verfügbare Autoren und Genres aus dem BuchService,
+     * baut das zweispaltige Formular-Layout auf und führt die initiale Validierung aus.
+     */
     public BuchHochladenView(BuchService buchService) {
         this.buchService = buchService;
 
@@ -62,6 +74,7 @@ public class BuchHochladenView extends Div {
         updateFormState();
     }
 
+    // Erstellt den Kopfbereich mit Seitentitel, Untertitel und Status-Badge
     private Div createHeader() {
         H1 title = new H1("Buch hochladen");
         title.addClassName("buch-hochladen-title");
@@ -79,6 +92,10 @@ public class BuchHochladenView extends Div {
         return header;
     }
 
+    /**
+     * Erstellt das zweispaltige Haupt-Grid: links die Buchangaben und die Rechte-Bestätigung,
+     * rechts die Cover-Vorschau und der Datei-Upload.
+     */
     private Div createMainGrid() {
         Div rightsCard = new Div();
         rightsCard.addClassName("readly-upload-card");
@@ -101,6 +118,10 @@ public class BuchHochladenView extends Div {
         return grid;
     }
 
+    /**
+     * Erstellt den Footer-Bereich mit Validierungshinweis und dem (initial deaktivierten)
+     * „Buch veröffentlichen“-Button.
+     */
     private Div createFooter() {
         footerHint.addClassName("footer-validation-hint");
 
@@ -113,6 +134,10 @@ public class BuchHochladenView extends Div {
         return footer;
     }
 
+    /**
+     * Aktualisiert bei jeder Formularänderung die Live-Vorschau in der BuchCoverCard
+     * und prüft über den BuchUploadValidator, ob das Buch veröffentlicht werden darf.
+     */
     private void updateFormState() {
         coverCard.updateCover(
                 angabenCard.getTitel(),
@@ -131,6 +156,10 @@ public class BuchHochladenView extends Div {
         publishButton.setEnabled(result.valid());
     }
 
+    /**
+     * Speichert das neue Buch, zeigt eine Erfolgsmeldung
+     * und navigiert anschließend direkt zur BuchDetailsView des veröffentlichten Buches
+     */
     private void handlePublish() {
         Buch gespeichert = buchService.veroeffentlicheBuch(
                 angabenCard.getTitel(),

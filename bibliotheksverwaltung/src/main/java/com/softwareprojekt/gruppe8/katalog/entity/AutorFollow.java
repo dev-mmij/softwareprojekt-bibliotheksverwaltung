@@ -13,6 +13,13 @@ import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDateTime;
 
+/**
+ * AutorFollow-Entität, die die Beziehung zwischen einem Benutzer und einem Autor darstellt, dem der Benutzer folgt.
+ * Diese Entität dient der Entkoppelung der Benutzer- und Autor-Entitäten und ermöglicht es, die Follower-Beziehungen zu verwalten.
+ * 
+ * @author Marco Mijatovic
+ */
+
 @Entity
 @Table(
         name = "autor_follow",
@@ -34,8 +41,13 @@ public class AutorFollow {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Getter und Setter
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public User getUser() {

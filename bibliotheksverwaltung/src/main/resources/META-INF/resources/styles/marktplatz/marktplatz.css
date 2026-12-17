@@ -1,0 +1,167 @@
+.marktplatz-seite{
+    min-width: 0;
+    box-sizing: border-box;
+
+}
+
+.marktplatz-kopf{
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-l) var(--lumo-space-l) 0 var(--lumo-space-l);
+    text-align: left;
+
+}
+
+.marktplatz-container{
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--lumo-space-m) var(--lumo-space-l) var(--lumo-space-l) var(--lumo-space-l);
+}
+
+.marktplatz-titel{
+    margin: 0;
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 2.1rem;
+    color: var(--readly-text);
+    overflow-wrap: anywhere;
+}
+
+.marktplatz-untertitel{
+    margin: 0 0 var(--lumo-space-m) 0;
+    color: var(--readly-text-sekundaer);
+}
+
+.marktplatz-karte{
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 12px;
+    padding: var(--lumo-space-l);
+}
+
+.marktplatz-detail{
+    flex-wrap: wrap;
+    gap: var(--lumo-space-l);
+    align-items: flex-start;
+}
+
+.marktplatz-cover-container{
+    aspect-ratio: 2/3;
+    flex-shrink: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--readly-rahmen);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.marktplatz-cover-container img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.marktplatz-infos{
+    flex: 1 1 250px;
+    min-width: 0;
+}
+
+.marktplatz-preis{
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: var(--readly-primaer);
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .marktplatz-container,
+    .marktplatz-kopf {
+        padding-left: var(--lumo-space-s);
+        padding-right: var(--lumo-space-s);
+    }
+
+    .marktplatz-titel{
+        font-size: 1.6rem;
+    }
+
+    .marktplatz-karte{
+        padding: var(--lumo-space-m);
+    }
+
+    .marktplatz-detail{
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .marktplatz-infos{
+        width: 100%;
+    }
+}
+
+    .marktplatz-raster {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: var(--lumo-space-xl) var(--lumo-space-l);
+    width: 100%;
+    }
+
+    .angebot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+    cursor: pointer;
+    min-width: 0;
+    }
+
+    .angebot-cover {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    transition: transform 0.2s;
+    margin-bottom: var(--lumo-space-s);
+    }
+
+    .angebot:hover .angebot-cover {
+    transform: translateY(-6px);
+    }
+
+    .angebot-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--readly-text);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    }
+
+    .angebot-preis {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--readly-primaer);
+    }
+
+    .angebot-text{
+        font-size: var(--lumo-font-size-s);
+        color: var(--readly-text-sekundaer);
+    }
+
+    .marktplatz-leiste {
+        flex-wrap: wrap;
+    }
+
+    .marktplatz-leiste-button {
+        margin-left: auto;
+    }
+
+    .angebot.ohne-klick{
+        cursor: default;
+    }

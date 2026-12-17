@@ -1,0 +1,89 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.freunde-challenge-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    margin: 0;
+}
+
+.freunde-challenge-kartentitel {
+    font-family: var(--readly-schrift-ueberschrift);
+    margin: 0 0 8px;
+}
+
+.freunde-challenge-teilnehmername {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.freunde-challenge-fortschrittswert.freunde-challenge-ziel-erreicht {
+    color: var(--lumo-success-text-color);
+}
+
+.freunde-challenge-fortschrittswert {
+    font-weight: 600;
+    margin-inline-start: auto;
+    white-space: nowrap;
+    color: var(--readly-primaer);
+}
+
+.freunde-challenge-fortschrittsfuellung.freunde-challenge-ziel-erreicht {
+    background: var(--lumo-success-color);
+}
+
+.freunde-challenge-fortschrittsbalken {
+    height: 9px;
+}
+
+.freunde-challenge-seiten {
+    font-size: 0.9rem;
+}
+
+.freunde-challenge-zielstatus {
+    gap: 6px;
+    font-size: 0.9rem;
+}
+
+.freunde-challenge-fortschrittsbereich {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+    min-width: 0;
+}
+
+vaadin-dialog-overlay.freunde-challenge-dialog::part(overlay) {
+    width: min(720px, 94vw);
+}
+
+/* Teilnehmerdialog: responsive Breite für die Overlay-Struktur von Vaadin 24 und 25. */
+vaadin-dialog.freunde-challenge-teilnehmerdialog::part(overlay),
+vaadin-dialog-overlay.freunde-challenge-teilnehmerdialog::part(overlay) {
+    width: min(900px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    box-sizing: border-box;
+}
+
+/* Teilnehmer bleiben bei vielen Einträgen innerhalb des Dialogs scrollbar. */
+.freunde-challenge-teilnehmerinhalt {
+    min-width: 0;
+    max-width: 100%;
+    max-height: 65vh;
+    max-height: 65dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.freunde-challenge-teilnehmerinhalt > * {
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    .freunde-challenge-teilnehmerinhalt > .challenge-karte {
+        padding: 16px;
+    }
+}

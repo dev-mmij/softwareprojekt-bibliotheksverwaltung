@@ -1,0 +1,113 @@
+/*
+ * Mein Profil (eigene Angaben, Profilbild, Profil-ID)
+ * Nutzt ausschliesslich die Tokens aus styles/styles.css.
+ *
+ * @author ...
+ */
+
+.profil-view {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 24px 24px 32px;
+    background: var(--readly-hintergrund);
+}
+
+.profil-view .inhalt {
+    box-sizing: border-box;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.profil-view .ueberschrift {
+    text-align: left;
+}
+
+.profil-view .seitentitel {
+    font-family: var(--readly-schrift-ueberschrift);
+    color: var(--readly-text);
+    margin: 0;
+    text-align: left;
+}
+
+.profil-view .seitenuntertitel {
+    color: var(--readly-text-sekundaer);
+    margin: 0;
+    text-align: left;
+}
+
+.profil-view .abschnitt-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.15rem;
+    margin: 0;
+    color: var(--readly-text);
+}
+
+.profil-view .profil-karte {
+    box-sizing: border-box;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 8px;
+}
+
+.profil-view .button-primaer {
+    background: var(--readly-primaer);
+    color: #ffffff;
+}
+
+.profil-view .aktions-zeile {
+    border-top: 1px solid var(--readly-rahmen);
+    padding-top: 16px;
+}
+
+/* Profilbild-Vorschau und Upload */
+.profil-view .profilbild-vorschau {
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--readly-primaer-gedaempft);
+    cursor: pointer;
+}
+
+.profil-view .profil-anzeigename {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.15rem;
+    margin: 12px 0 0;
+    color: var(--readly-text);
+}
+
+.profil-view .profil-voller-name {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.85rem;
+}
+
+.profil-view .profil-standort {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.8rem;
+    margin-top: 12px;
+}
+
+.profil-view .trennlinie {
+    height: 1px;
+    background: var(--readly-rahmen);
+    margin: 14px 0;
+}
+
+.profil-view .profil-id-titel {
+    font-size: 0.75rem;
+    color: var(--readly-text-sekundaer);
+}
+
+.profil-view .profil-hinweis {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--readly-text-sekundaer);
+    margin: 8px 0 0;
+}
+
+/* Felder des Profilformulars */
+.profil-view {
+    --lumo-border-radius-m: 6px;
+    --lumo-contrast-10pct: var(--readly-rahmen);
+    --lumo-primary-color: var(--readly-primaer);
+}

@@ -1,0 +1,107 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.tagebuch-abzeichen-symbol {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+}
+
+.tagebuch-abzeichen-symbol > vaadin-icon {
+    width: 1em;
+    height: 1em;
+    color: var(--readly-primaer);
+}
+
+/* Einheitliche Abzeichenkarten für Leseserie und gelesene Seiten. */
+.tagebuch-abzeichen-sammlungskarte {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    overflow-wrap: anywhere;
+}
+
+.tagebuch-abzeichen-sammlungskarte .challenge-name {
+    margin: 4px 0;
+}
+
+.tagebuch-abzeichen-sammlungskarte .tagebuch-abzeichen-status {
+    margin: auto 0 0;
+    padding-top: 6px;
+    color: var(--readly-text-sekundaer);
+}
+
+.tagebuch-abzeichen-erhalten .tagebuch-abzeichen-status {
+    color: var(--lumo-success-text-color);
+}
+
+/* Der Symbolträger bleibt sichtbar, der Inhalt gesperrter Abzeichen nicht. */
+.tagebuch-abzeichen-vorschau {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--readly-primaer) 8%, var(--readly-flaeche));
+}
+
+.challenge-abzeichenraster .tagebuch-abzeichen-vorschau > .tagebuch-abzeichen-symbol {
+    font-size: 2.5rem;
+    line-height: 1;
+    background: none;
+    min-width: 0;
+    min-height: 0;
+}
+
+.tagebuch-abzeichen-gesperrt > .tagebuch-abzeichen-symbol {
+    filter: brightness(0) blur(2.4px);
+    opacity: .28;
+    user-select: none;
+}
+
+.tagebuch-abzeichen-vorschau > .tagebuch-abzeichen-schloss {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    padding: 6px;
+    border-radius: 50%;
+    border: 2px solid var(--readly-flaeche);
+    background: var(--readly-primaer);
+    color: white;
+}
+
+/* Fortschritt zum nächsten noch nicht erreichten Meilenstein. */
+.tagebuch-abzeichen-naechste {
+    margin: 12px 0 20px;
+    padding: 16px;
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--readly-primaer) 5%, var(--readly-flaeche));
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.tagebuch-abzeichen-naechste > h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.tagebuch-abzeichen-naechste .challenge-stand {
+    margin: 8px 0;
+    color: var(--readly-text);
+}
+
+.tagebuch-abzeichen-naechste > p {
+    margin: 8px 0 0;
+    color: var(--readly-text-sekundaer);
+    font-size: var(--lumo-font-size-s);
+}

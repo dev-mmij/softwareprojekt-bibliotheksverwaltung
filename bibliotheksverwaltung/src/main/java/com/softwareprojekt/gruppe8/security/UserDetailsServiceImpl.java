@@ -43,9 +43,18 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             );
         }
 
+        /*
+         * accountNonLocked = !gesperrt. Spring Security weist den Login dann
+         * mit einer LockedException ab und legt sie in die Session; die
+         * LoginView liest sie dort aus und zeigt eine eigene Meldung.
+         */
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getHashedPassword(),
+                true,                    // enabled
+                true,                    // accountNonExpired
+                true,                    // credentialsNonExpired
+                !user.isGesperrt(),      // accountNonLocked
                 List.of(
                         new SimpleGrantedAuthority(
                                 "ROLE_" + user.getRolle().getName().name()

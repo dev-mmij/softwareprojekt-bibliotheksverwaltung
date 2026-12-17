@@ -1,13 +1,15 @@
 package com.softwareprojekt.gruppe8.empfehlung.views;
 
-import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
 import com.softwareprojekt.gruppe8.empfehlung.dto.EmpfehlungDto;
-import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
 import com.softwareprojekt.gruppe8.empfehlung.dto.GenreAuswahlDto;
+import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
+import com.softwareprojekt.gruppe8.empfehlung.service.EmpfehlungService;
 import com.softwareprojekt.gruppe8.empfehlung.service.LieblingsgenreService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.ClientCallable;
+import com.vaadin.flow.component.ComponentUtil;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.StyleSheet;
@@ -18,15 +20,24 @@ import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import jakarta.annotation.security.PermitAll;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * Startseite mit den persönlichen Buchempfehlungen. Die Empfehlungen werden als Karten
@@ -38,7 +49,7 @@ import java.util.*;
  *
  * @author Niklas Prell
  */
-@PageTitle("Für Dich")
+@PageTitle("Für dich")
 @Route("fuer-dich")
 @RouteAlias("")
 @Menu(order = 0, icon = LineAwesomeIconUrl.STAR)
@@ -47,9 +58,17 @@ import java.util.*;
 public class EmpfehlungView extends VerticalLayout {
 
     /**
-     * Anzahl der Karten vor dem Ende einer Runde, ab der die nächste Runde nachgeladen wird
+     * Protokolliert Fehler, die beim Laden oder Speichern auftreten
+     */
+    private static final Logger LOG = LoggerFactory.getLogger(EmpfehlungView.class);
+    /**
+     * Abstand zum Ende einer Runde für das Nachladen.
      */
     private static final int NEULADE_POSITION_VOR_ENDE = 2;
+    /**
+     * Schlüssel, unter dem die zuletzt geöffnete Empfehlung für den aktuellen Browser-Tab gemerkt wird.
+     */
+    private static final String GEOEFFNETE_EMPFEHLUNG = "geoeffneteEmpfehlung";
 
     private final EmpfehlungService empfehlungService;
     private final LieblingsgenreService lieblingsgenreService;
@@ -92,6 +111,7 @@ public class EmpfehlungView extends VerticalLayout {
             lieblingsgenresAendern.addClickListener(e -> oeffneLieblingsgenreAenderung());
             Button verlaufZuruecksetzen = new Button(new Icon(VaadinIcon.TIME_BACKWARD));
             verlaufZuruecksetzen.setTooltipText("Verlauf zurücksetzen");
+            verlaufZuruecksetzen.setAriaLabel("Verlauf zurücksetzen"); // Barrierefreiheit
             verlaufZuruecksetzen.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
             verlaufZuruecksetzen.addClickListener(e -> oeffneVerlaufZuruecksetzen());
             Div seitenkopfButtons = new Div(lieblingsgenresAendern, verlaufZuruecksetzen);
@@ -109,12 +129,14 @@ public class EmpfehlungView extends VerticalLayout {
             scrollNachOben.addThemeVariants(ButtonVariant.LUMO_ICON);
             scrollNachOben.addClassName("navigation-button");
             scrollNachOben.setTooltipText("Vorheriges Buch");
+            scrollNachOben.setAriaLabel("Vorheriges Buch"); // Barrierefreiheit
             scrolltBeiKlick(scrollNachOben, -1);
 
             Button scrollNachUnten = new Button(new Icon(VaadinIcon.CHEVRON_DOWN));
             scrollNachUnten.addThemeVariants(ButtonVariant.LUMO_ICON);
             scrollNachUnten.addClassName("navigation-button");
             scrollNachUnten.setTooltipText("Nächstes Buch");
+            scrollNachUnten.setAriaLabel("Nächstes Buch"); // Barrierefreiheit
             scrolltBeiKlick(scrollNachUnten, 1);
 
             Div navigationsleiste = new Div(scrollNachOben, scrollNachUnten);
@@ -143,7 +165,7 @@ public class EmpfehlungView extends VerticalLayout {
      * wird direkt eine neue Runde erzeugt.
      */
     private void zeigeEmpfehlungen() {
-        List<EmpfehlungDto> letzteEmpfehlungen = empfehlungService.ladeLetzteEmpfehlungen(benutzer.get());
+        List<EmpfehlungDto> letzteEmpfehlungen = ladeGespeicherteEmpfehlungen();
         if (letzteEmpfehlungen.isEmpty()) {
             ladeNaechsteRunde();
         } else {
@@ -152,17 +174,39 @@ public class EmpfehlungView extends VerticalLayout {
     }
 
     /**
+     * Lädt die gespeicherten Empfehlungen. Kommt der Benutzer von der Detailseite eines Buches zurück,
+     * beginnen sie bei der dort geöffneten Empfehlung.
+     *
+     * @return anzuzeigende Empfehlungen
+     */
+    private List<EmpfehlungDto> ladeGespeicherteEmpfehlungen() {
+        UI ui = UI.getCurrent();
+        Long geoeffneteId = (Long) ComponentUtil.getData(ui, GEOEFFNETE_EMPFEHLUNG);
+        ComponentUtil.setData(ui, GEOEFFNETE_EMPFEHLUNG, null); // Löscht die zwischengespeicherte UI
+        return geoeffneteId == null ? empfehlungService.ladeLetzteEmpfehlungen(benutzer.get())
+                : empfehlungService.ladeEmpfehlungenAb(benutzer.get(), geoeffneteId);
+    }
+
+    /**
      * Erzeugt die nächste Empfehlungsrunde und hängt ihre Karten an den Kartenbereich. Gibt es keine Empfehlungen mehr,
      * wird stattdessen ein entsprechender Hinweis angezeigt.
+     * Schlägt das Laden fehl, wird eine Fehlermeldung angezeigt.
      */
     private void ladeNaechsteRunde() {
-        List<EmpfehlungDto> empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
+        List<EmpfehlungDto> empfehlungen;
+        try {
+            empfehlungen = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer.get());
+        } catch (RuntimeException e) {
+            zeigeFehler("Neue Empfehlungen konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.", e);
+            return; // Abbruch der Methode
+        }
         if (!empfehlungen.isEmpty()) {
             zeigeKarten(empfehlungen);
         } else {
             String anzeigeText = kartenbereich.getComponentCount() == 0 ? "Aktuell gibt es keine Empfehlungen für dich." : "Keine weiteren Empfehlungen verfügbar.";
             Paragraph hinweis = new Paragraph(anzeigeText);
             hinweis.addClassName("empfehlungen-hinweis");
+            hinweis.getElement().setAttribute("role", "status"); // Barrierefreiheit: Screenreader liest Hinweis, sobald dieser sichtbar ist
             kartenbereich.add(hinweis);
         }
     }
@@ -180,7 +224,8 @@ public class EmpfehlungView extends VerticalLayout {
             Empfehlungskarte karte = new Empfehlungskarte(
                     aktuelleEmpfehlung,
                     feedback -> feedbackErhalten(aktuelleEmpfehlung, feedback),
-                    istGespeichert -> speichernKlickErhalten(aktuelleEmpfehlung, istGespeichert));
+                    istGespeichert -> speichernKlickErhalten(aktuelleEmpfehlung, istGespeichert),
+                    empfehlungId -> ComponentUtil.setData(UI.getCurrent(), GEOEFFNETE_EMPFEHLUNG, empfehlungId));
 
             // Math.max soll verhindern, dass eine negative Position entsteht,
             // wenn eine Runde weniger Karten hat als der Abstand zum Ende groß ist
@@ -230,12 +275,18 @@ public class EmpfehlungView extends VerticalLayout {
 
     /**
      * Speichert die Bewertung einer Empfehlung und überträgt sie auf alle Karten desselben Buches.
+     * Schlägt das Speichern fehl, wird eine Fehlermeldung angezeigt und die Karten bleiben unverändert.
      *
      * @param empfehlungsdaten bewertete Empfehlung
      * @param feedback         neues Feedback
      */
     private void feedbackErhalten(EmpfehlungDto empfehlungsdaten, Feedback feedback) {
-        empfehlungService.speichereFeedback(empfehlungsdaten.empfehlungId(), feedback, benutzer.get());
+        try {
+            empfehlungService.speichereFeedback(empfehlungsdaten.empfehlungId(), feedback, benutzer.get());
+        } catch (RuntimeException e) {
+            zeigeFehler("Deine Bewertung konnte nicht gespeichert werden.", e);
+            return; // Abbruch der Methode
+        }
         for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.buchId())) {
             karte.setzeFeedback(feedback);
         }
@@ -244,15 +295,21 @@ public class EmpfehlungView extends VerticalLayout {
     /**
      * Speichert ein Buch in der Bibliothek oder entfernt es wieder und überträgt den Status auf alle
      * Karten desselben Buches.
+     * Schlägt das Speichern fehl, wird eine Fehlermeldung angezeigt und die Karten bleiben unverändert.
      *
      * @param empfehlungsdaten Empfehlung, deren Buch gespeichert oder entfernt wird
      * @param istGespeichert   {@code true}, wenn das Buch gespeichert werden soll
      */
     private void speichernKlickErhalten(EmpfehlungDto empfehlungsdaten, boolean istGespeichert) {
-        if (istGespeichert) {
-            empfehlungService.speichereInBibliothek(benutzer.get(), empfehlungsdaten.buchId());
-        } else {
-            empfehlungService.entferneAusBibliothek(benutzer.get(), empfehlungsdaten.buchId());
+        try {
+            if (istGespeichert) {
+                empfehlungService.speichereInBibliothek(benutzer.get(), empfehlungsdaten.buchId());
+            } else {
+                empfehlungService.entferneAusBibliothek(benutzer.get(), empfehlungsdaten.buchId());
+            }
+        } catch (RuntimeException e) {
+            zeigeFehler("Deine Bibliothek konnte nicht aktualisiert werden.", e);
+            return; // Abbruch der Methode
         }
         for (Empfehlungskarte karte : kartenZuBuch.get(empfehlungsdaten.buchId())) {
             karte.setzeGespeichert(istGespeichert);
@@ -282,7 +339,12 @@ public class EmpfehlungView extends VerticalLayout {
                 hinweisText,
                 buttonText,
                 auswahl -> {
-                    lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    try {
+                        lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    } catch (RuntimeException e) {
+                        zeigeFehler("Deine Lieblingsgenres konnten nicht gespeichert werden.", e);
+                        return; // Fenster bleibt weiterhin geöffnet
+                    }
                     genreDialog.close();
                 });
         genreDialog.add(lieblingsgenreKarte);
@@ -313,7 +375,12 @@ public class EmpfehlungView extends VerticalLayout {
                 hinweisText,
                 buttonText,
                 auswahl -> {
-                    lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    try {
+                        lieblingsgenreService.speichereLieblingsgenres(benutzer.get(), auswahl);
+                    } catch (RuntimeException e) {
+                        zeigeFehler("Deine Lieblingsgenres konnten nicht gespeichert werden.", e);
+                        return; // Fenster bleibt geöffnet
+                    }
                     genreDialog.close();
                     zeigeEmpfehlungen();
                 });
@@ -356,16 +423,24 @@ public class EmpfehlungView extends VerticalLayout {
 
     /**
      * Löscht den Verlauf, entfernt alle angezeigten Karten und erzeugt eine neue erste Runde.
+     * Schlägt das Löschen fehl, bleiben die angezeigten Karten erhalten.
      */
     private void verlaufZuruecksetzen() {
-        empfehlungService.setzeVerlaufZurueck(benutzer.get());
+        try {
+            empfehlungService.setzeVerlaufZurueck(benutzer.get());
+        } catch (RuntimeException e) {
+            zeigeFehler("Der Verlauf konnte nicht zurückgesetzt werden.", e);
+            return; // Abbruch der Methode
+        }
         kartenbereich.removeAll();
         kartenZuBuch.clear();
         zeigeEmpfehlungen();
+        // Zurückscrollen zur ersten Position in der neuen Runde nach dem Zurücksetzen des Verlaufs
+        kartenbereich.getElement().executeJs("this.scrollTo({top: 0, behavior: 'instant'})");
     }
 
     /**
-     * Steuert das Scrollen durch die Karten über Buttonsklicks als Alternative zum Mausradscroll.
+     * Steuert das Scrollen durch die Karten über Pfeil-Buttons als Alternative zum Mausrad oder auch Touchpad.
      * <p>
      * Das Scrollen läuft komplett im Browser ab, ohne Anfrage an den Server. Dadurch reagieren die Pfeile
      * sofort, auch wenn der Server gerade die nächste Empfehlungsrunde lädt.
@@ -379,5 +454,18 @@ public class EmpfehlungView extends VerticalLayout {
         String javaScriptMethode = "this.addEventListener('click', () => "
                 + "$0.scrollBy({top: $1 * $0.clientHeight, behavior: 'smooth'}))";
         button.getElement().executeJs(javaScriptMethode, kartenbereich.getElement(), richtung);
+    }
+
+    /**
+     * Protokolliert einen Fehler und zeigt dem Benutzer eine Fehlermeldung an, statt die Seite mit einer
+     * technischen Fehlermeldung abbrechen zu lassen.
+     *
+     * @param text   Meldung für den Benutzer
+     * @param fehler aufgetretener Fehler
+     */
+    private void zeigeFehler(String text, RuntimeException fehler) {
+        LOG.warn(text, fehler);
+        Notification meldung = Notification.show(text, 4000, Notification.Position.BOTTOM_CENTER);
+        meldung.addThemeVariants(NotificationVariant.LUMO_ERROR);
     }
 }

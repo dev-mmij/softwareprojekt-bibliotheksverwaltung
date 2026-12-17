@@ -4,6 +4,8 @@ import com.softwareprojekt.gruppe8.konto.entity.Anfragestatus;
 import com.softwareprojekt.gruppe8.konto.entity.Freundschaft;
 import com.softwareprojekt.gruppe8.konto.entity.Freundschaftsanfrage;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.entity.records.AnfrageAnzeige;
+import com.softwareprojekt.gruppe8.konto.entity.records.FreundAnzeige;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
@@ -12,9 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
+/**
+ * Freundschaften und Freundschaftsanfragen.
+ */
 @Service
-@Transactional
+@Transactional(readOnly = true)
 public class FreundschaftService {
 
     private final FreundschaftRepository freundschaftRepository;
@@ -37,10 +44,11 @@ public class FreundschaftService {
         this.stummschaltungService = stummschaltungService;
     }
 
+    @Transactional
     public Freundschaftsanfrage sendeAnfrage(User absender, User empfaenger) {
         if (absender == null || empfaenger == null) {
             throw new IllegalArgumentException(
-                    "Absender und Empfänger müssen angegeben sein."
+                    "Absender und Empf\u00e4nger m\u00fcssen angegeben sein."
             );
         }
 
@@ -84,71 +92,113 @@ public class FreundschaftService {
         return anfrageRepository.save(anfrage);
     }
 
-    @Transactional(readOnly = true)
-    public List<Freundschaftsanfrage> findeEingehendeAnfragen(User empfaenger) {
-        return anfrageRepository.findByEmpfaengerAndStatus(
-                empfaenger,
-                Anfragestatus.AUSSTEHEND
+    /**
+     * Liefert die Anfragen als fertige Anzeigeobjekte. Die Gegenpartei und
+     * ihr Profil werden per Join Fetch mitgeladen, der Zugriff auf den
+     * Anzeigenamen findet also noch innerhalb der Transaktion statt.
+     *
+     * @param user     der angemeldete Nutzer
+     * @param ausgehend {@code true} fuer selbst gesendete Anfragen
+     * @return ein Eintrag je offener Anfrage
+     */
+    public List<AnfrageAnzeige> findeAnfragenFuerAnzeige(
+            User user,
+            boolean ausgehend
+    ) {
+        if (user == null) {
+            return List.of();
+        }
+
+        List<Freundschaftsanfrage> anfragen = ausgehend
+                ? anfrageRepository.findeAusgehendeMitProfil(
+                user, Anfragestatus.AUSSTEHEND
+        )
+                : anfrageRepository.findeEingehendeMitProfil(
+                user, Anfragestatus.AUSSTEHEND
+        );
+
+        return anfragen.stream()
+                .map(anfrage -> AnfrageAnzeige.aus(
+                        anfrage.getId(),
+                        anzeigename(
+                                ausgehend
+                                        ? anfrage.getEmpfaenger()
+                                        : anfrage.getAbsender()
+                        ),
+                        ausgehend
+                ))
+                .toList();
+    }
+
+    /**
+     * Zaehlt die offenen Anfragen in einer Richtung, ohne die Anfrage-Objekte
+     * zu laden. Fuer die Beschriftung des Umschalters reicht die Anzahl.
+     */
+    public long zaehleOffeneAnfragen(User user, boolean ausgehend) {
+        if (user == null) {
+            return 0L;
+        }
+
+        return ausgehend
+                ? anfrageRepository.countByAbsenderAndStatus(
+                user, Anfragestatus.AUSSTEHEND
+        )
+                : anfrageRepository.countByEmpfaengerAndStatus(
+                user, Anfragestatus.AUSSTEHEND
         );
     }
 
-    @Transactional(readOnly = true)
-    public List<Freundschaftsanfrage> findeAusgehendeAnfragen(User absender) {
-        return anfrageRepository.findByAbsenderAndStatus(
-                absender,
-                Anfragestatus.AUSSTEHEND
-        );
-    }
-
-    @Transactional(readOnly = true)
     public List<Freundschaft> findeFreunde(User user) {
         return freundschaftRepository.findByNutzer1OrNutzer2(user, user);
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Baut die Anzeigeliste der Freunde
+     */
     public List<FreundAnzeige> findeFreundeFuerAnzeige(User user) {
-        return freundschaftRepository.findByNutzer1OrNutzer2(user, user)
-                .stream()
+        if (user == null) {
+            return List.of();
+        }
+
+        List<Freundschaft> freundschaften =
+                freundschaftRepository.findeMitProfil(user);
+
+        if (freundschaften.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> freundIds = freundschaften.stream()
+                .map(freundschaft -> freundId(freundschaft, user))
+                .toList();
+
+        Map<Long, Long> ungelesenProFreund =
+                nachrichtService.zaehleUngeleseneProAbsender(
+                        user.getId(), freundIds
+                );
+
+        Set<Long> stummgeschaltet =
+                stummschaltungService.stummgeschalteteIds(
+                        user.getId(), freundIds
+                );
+
+        return freundschaften.stream()
                 .map(freundschaft -> {
-                    User freund = gleicherBenutzer(
-                            freundschaft.getNutzer1(),
-                            user
-                    )
-                            ? freundschaft.getNutzer2()
-                            : freundschaft.getNutzer1();
-
-                    String anzeigename = freund.getProfil() == null
-                            ? null
-                            : freund.getProfil().getAnzeigename();
-
-                    byte[] profilbild = freund.getProfil() == null
-                            ? null
-                            : freund.getProfil().getProfilbild();
-
-                    long ungeleseneNachrichten =
-                            nachrichtService.zaehleUngeleseneNachrichten(
-                                    user.getId(),
-                                    freund.getId()
-                            );
-
-                    boolean stummgeschaltet =
-                            stummschaltungService.istStummgeschaltet(
-                                    user.getId(),
-                                    freund.getId()
-                            );
+                    User freund = freundGegenueber(freundschaft, user);
+                    Long freundId = freund.getId();
 
                     return new FreundAnzeige(
-                            freund.getId(),
-                            anzeigename,
-                            profilbild,
+                            freundId,
+                            anzeigename(freund),
+                            profilbild(freund),
                             freundschaft.getSeit(),
-                            ungeleseneNachrichten,
-                            stummgeschaltet
+                            ungelesenProFreund.getOrDefault(freundId, 0L),
+                            stummgeschaltet.contains(freundId)
                     );
                 })
                 .toList();
     }
 
+    @Transactional
     public Freundschaft akzeptiereAnfrage(
             Long anfrageId,
             User angemeldeterUser
@@ -180,6 +230,7 @@ public class FreundschaftService {
         return freundschaftRepository.save(freundschaft);
     }
 
+    @Transactional
     public void lehneAnfrageAb(Long anfrageId, User angemeldeterUser) {
         Freundschaftsanfrage anfrage = anfrageRepository.findById(anfrageId)
                 .orElseThrow(() ->
@@ -201,13 +252,31 @@ public class FreundschaftService {
         anfrageRepository.save(anfrage);
     }
 
-    private boolean gleicherBenutzer(User user1, User user2) {
-        return user1 != null
-                && user2 != null
-                && user1.getId() != null
-                && user1.getId().equals(user2.getId());
+    /**
+     * Zieht eine selbst gesendete, noch offene Anfrage zurueck.
+     */
+    @Transactional
+    public void zieheAnfrageZurueck(Long anfrageId, User angemeldeterUser) {
+        Freundschaftsanfrage anfrage = anfrageRepository.findById(anfrageId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Anfrage nicht gefunden."));
+
+        if (!gleicherBenutzer(anfrage.getAbsender(), angemeldeterUser)) {
+            throw new IllegalStateException(
+                    "Du darfst diese Anfrage nicht zur\u00fcckziehen."
+            );
+        }
+
+        if (anfrage.getStatus() != Anfragestatus.AUSSTEHEND) {
+            throw new IllegalStateException(
+                    "Diese Anfrage ist nicht mehr offen."
+            );
+        }
+
+        anfrageRepository.delete(anfrage);
     }
 
+    @Transactional
     public void entferneFreund(Long eigenerUserId, Long freundId) {
         if (eigenerUserId == null || freundId == null) {
             throw new IllegalArgumentException("Benutzer oder Freund fehlt.");
@@ -218,18 +287,6 @@ public class FreundschaftService {
                     "Du kannst dich nicht selbst als Freund entfernen."
             );
         }
-
-        userRepository.findById(eigenerUserId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Benutzer wurde nicht gefunden."
-                        ));
-
-        userRepository.findById(freundId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Freund wurde nicht gefunden."
-                        ));
 
         int geloeschteFreundschaften =
                 freundschaftRepository.loescheFreundschaft(
@@ -242,5 +299,36 @@ public class FreundschaftService {
                     "Diese Freundschaft wurde nicht gefunden."
             );
         }
+    }
+
+    private boolean gleicherBenutzer(User user1, User user2) {
+        return user1 != null
+                && user2 != null
+                && user1.getId() != null
+                && user1.getId().equals(user2.getId());
+    }
+
+    private User freundGegenueber(Freundschaft freundschaft, User user) {
+        return gleicherBenutzer(freundschaft.getNutzer1(), user)
+                ? freundschaft.getNutzer2()
+                : freundschaft.getNutzer1();
+    }
+
+    private Long freundId(Freundschaft freundschaft, User user) {
+        return freundGegenueber(freundschaft, user).getId();
+    }
+
+    private String anzeigename(User user) {
+        if (user == null || user.getProfil() == null) {
+            return null;
+        }
+        return user.getProfil().getAnzeigename();
+    }
+
+    private byte[] profilbild(User user) {
+        if (user == null || user.getProfil() == null) {
+            return null;
+        }
+        return user.getProfil().getProfilbild();
     }
 }

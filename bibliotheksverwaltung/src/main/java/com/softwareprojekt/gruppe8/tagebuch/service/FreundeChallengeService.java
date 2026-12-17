@@ -8,6 +8,7 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.konto.service.FreundschaftService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import com.softwareprojekt.gruppe8.tagebuch.datatransfer.Buchabschluss;
 import com.softwareprojekt.gruppe8.tagebuch.domain.*;
 import com.softwareprojekt.gruppe8.tagebuch.repository.*;
 import org.springframework.data.domain.Page;
@@ -56,23 +57,23 @@ public class FreundeChallengeService {
     // Liefert ausschließlich bestätigte Freunde, ohne private Profil- oder Nachrichtendaten.
     @Transactional(readOnly = true)
     public List<Freund> findeFreunde(Long id) {
-        return freundeVon(pruefeBenutzer(id));
+        return freundeVon(pruefeBenutzer(id)).stream()
+                .map(freund -> new Freund(freund.getId(), anzeigename(freund)))
+                .distinct()
+                .sorted(Comparator.comparing(Freund::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
-    private List<Freund> freundeVon(User user) {
-        return freundschaften.findeFreunde(user).stream().map(f -> Objects.equals(f.getNutzer1().getId(), user.getId())
-                        ? f.getNutzer2() : f.getNutzer1())
-                .map(f -> new Freund(f.getId(), profilAnzeigename(f)))
-                .distinct().sorted(Comparator.comparing(Freund::name, String.CASE_INSENSITIVE_ORDER)).toList();
+    private List<User> freundeVon(User user) {
+        return freundschaften.findeFreunde(user).stream()
+                .map(f -> Objects.equals(f.getNutzer1().getId(), user.getId()) ? f.getNutzer2() : f.getNutzer1())
+                .toList();
     }
 
-    private String profilAnzeigename(User user) {
-        if (user.getProfil() == null
-                || user.getProfil().getAnzeigename() == null
-                || user.getProfil().getAnzeigename().isBlank()) {
-            return "Nutzer";
-        }
-        return user.getProfil().getAnzeigename();
+    private String anzeigename(User user) {
+        var profil = user.getProfil();
+        String name = profil == null ? null : profil.getAnzeigename();
+        return name == null || name.isBlank() ? "Benutzer #" + user.getId() : name;
     }
 
     // Beschränkt die Suche im bestehenden Katalog auf 30 Treffer.
@@ -98,7 +99,7 @@ public class FreundeChallengeService {
             throw new IllegalArgumentException("Bitte wähle einen gültigen Zeitraum (maximal 366 Tage).");
         if (einladungen == null || einladungen.isEmpty() || einladungen.size() > 9 || einladungen.contains(id))
             throw new IllegalArgumentException("Bitte wähle 1 bis 9 Freunde aus.");
-        Set<Long> freunde = freundeVon(user).stream().map(Freund::id).collect(Collectors.toSet());
+        Set<Long> freunde = freundeVon(user).stream().map(User::getId).collect(Collectors.toSet());
         if (!freunde.containsAll(einladungen)) throw new AccessDeniedException("Nur bestätigte Freunde können eingeladen werden.");
         String buchTitel = null;
         if (typ == FreundeChallengeTyp.BUCH) {
@@ -137,7 +138,7 @@ public class FreundeChallengeService {
         FreundeChallenge c = t.getChallenge();
         Fortschritt eigener = null;
         if (mitFortschritt && t.getStatus() == FreundeTeilnahmeStatus.ANGENOMMEN) {
-            eigener = berechneFortschritte(c, List.of(t), Map.of(user.getId(), profilAnzeigename(user)), heute)
+            eigener = berechneFortschritte(c, List.of(t), Map.of(user.getId(), anzeigename(user)), heute)
                     .get(0);
         }
         return new Anzeige(c.getId(), c.getTitel(), c.getBeschreibung(), c.getTyp(), c.getBuchTitel(), c.getZielwert(),
@@ -164,7 +165,7 @@ public class FreundeChallengeService {
         FreundeChallenge c = sperreOffeneChallenge(id, challengeId);
         FreundeChallengeTeilnahme t = eigeneTeilnahme(id, challengeId);
         if (t.getStatus() != FreundeTeilnahmeStatus.EINGELADEN) throw new IllegalStateException("Einladung ist nicht mehr offen.");
-        if (annehmen && freundeVon(user).stream().noneMatch(f -> Objects.equals(f.id(), c.getErstellerId())))
+        if (annehmen && freundeVon(user).stream().noneMatch(f -> Objects.equals(f.getId(), c.getErstellerId())))
             throw new AccessDeniedException("Die Freundschaft besteht nicht mehr.");
         t.antworten(annehmen, LocalDate.now());
     }
@@ -197,7 +198,7 @@ public class FreundeChallengeService {
         List<FreundeChallengeTeilnahme> mitglieder = teilnahmen.findByChallenge_IdAndStatus(challengeId, FreundeTeilnahmeStatus.ANGENOMMEN);
         List<Long> ids = mitglieder.stream().map(FreundeChallengeTeilnahme::getBenutzerId).toList();
         if (ids.isEmpty()) return List.of();
-        Map<Long, String> namen = benutzer.findAllById(ids).stream().collect(Collectors.toMap(User::getId, this::profilAnzeigename));
+        Map<Long, String> namen = benutzer.findAllById(ids).stream().collect(Collectors.toMap(User::getId, this::anzeigename));
         return berechneFortschritte(c, mitglieder, namen, LocalDate.now());
     }
 
@@ -221,7 +222,8 @@ public class FreundeChallengeService {
             if (c.getTyp() != FreundeChallengeTyp.SEITEN) {
                 for (Object[] r : teilnahmen.findeBuchabschluesse(ids, c.getStartdatum(), ende, heute, c.getBuchId(), Lesestatus.GELESEN)) {
                     Long uid = (Long) r[0];
-                    LocalDate datum = waehleAbschlussdatum((LocalDate) r[2], (Number) r[3], (Number) r[4], (LocalDate) r[5]);
+                    LocalDate datum = Buchabschluss.bestimmeDatum((LocalDate) r[2], (Integer) r[3],
+                            ((Number) r[4]).longValue(), (LocalDate) r[5]);
                     if (liegtImZeitraum(datum, startdaten.get(uid), ende)) abschluesse.merge(uid, 1L, Long::sum);
                 }
             }
@@ -248,13 +250,6 @@ public class FreundeChallengeService {
         int nenner = typ == FreundeChallengeTyp.BUCH ? (buchSeitenzahl == null ? 0 : buchSeitenzahl) : ziel;
         if (nenner <= 0 || zaehler <= 0) return 0;
         return (int) Math.min(99, Math.floor(100.0 * zaehler / nenner));
-    }
-
-    // Nutzt bei vollständiger Dokumentation das tatsächliche Lesedatum statt des Bibliotheksdatums.
-    static LocalDate waehleAbschlussdatum(LocalDate bibliotheksdatum, Number buchseiten, Number dokumentiert, LocalDate letzterLesetag) {
-        if (buchseiten != null && buchseiten.longValue() > 0 && dokumentiert != null
-                && buchseiten.longValue() == dokumentiert.longValue() && letzterLesetag != null) return letzterLesetag;
-        return bibliotheksdatum;
     }
 
     // Prüft den persönlichen Teilnahmezeitraum einschließlich beider Grenzen.

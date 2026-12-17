@@ -18,18 +18,25 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Ein Regal ist eine eigene Sammlung von Büchern, die der Benutzer selbst benennt (z.B. "Klassiker").
+ * Ein Buch kann in mehreren Regalen stehen.
+ */
+
 @Entity
 // ein Benutzer kann nicht zwei Regale mit dem gleichen Namen haben
 @Table(name = "regal",
         uniqueConstraints = @UniqueConstraint(columnNames = {"benutzer_id", "name"}))
 public class Regal {
 
+    // eigene ID, vergibt die Datenbank automatisch (IDENTITY = fortlaufende Nummer)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "regal_id")
     private Long id;
 
-    // Beziehung "legt an" (User 1:n Regal)
+    // ein Benutzer hat viele Regale
+    // Pflichtfeld und LAZY, wie beim Bibliothekseintrag
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "benutzer_id", nullable = false)
     private User benutzer;
@@ -37,24 +44,29 @@ public class Regal {
     @Column(nullable = false)
     private String name;
 
-    private String beschreibung;
+    private String beschreibung; // freiwillig, darf leer bleiben
 
     @Column(name = "erstellt_am", nullable = false)
     private LocalDate erstelltAm;
 
-    // Beziehung "enthaelt" (Regal m:n Bibliothekseintrag)
-    // ein Buch kann in mehreren Regalen stehen, deshalb Zwischentabelle regal_eintrag
+    // ein Regal hat viele Bücher,
+    // und ein Buch kann in vielen Regalen stehen (m:n)
+    // dafür gibt es die Zwischentabelle regal_eintrag mit zwei Spalten: regal_id und eintrag_id
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "regal_eintrag",
             joinColumns = @JoinColumn(name = "regal_id"),
             inverseJoinColumns = @JoinColumn(name = "eintrag_id")
     )
+    // Set = jedes Buch kann pro Regal nur einmal drin sein
+    // = new HashSet<>() damit die Liste nie null ist, sondern am Anfang einfach leer
     private Set<Bibliothekseintrag> eintraege = new HashSet<>();
 
+    // leerer Konstruktor braucht Hibernate
     public Regal() {}
 
     // Getter & Setter
+    // kein setId, die Nummer vergibt nur die Datenbank
     public Long getId() { return id; }
 
     public User getBenutzer() { return benutzer; }
@@ -75,5 +87,4 @@ public class Regal {
 
     public Set<Bibliothekseintrag> getEintraege() { return eintraege; }
 
-    public void setEintraege(Set<Bibliothekseintrag> eintraege) { this.eintraege = eintraege; }
 }

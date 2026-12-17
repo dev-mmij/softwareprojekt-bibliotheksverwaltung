@@ -17,36 +17,49 @@ import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDate;
 
+/**
+ * Ein Buch in der Bibliothek eines Benutzers.
+ * Hier steht alles, was zu diesem Buch bei diesem Benutzer gehört: Lesestatus, Platz auf der Readlist und Daten.
+ * Titel, Autoren usw. stehen nicht hier, sondern im Buch aus dem Katalog.
+ * Eigene Klasse (und Tabelle), weil die Regale auf einzelne Einträge zeigen.
+ */
 @Entity
 // jedes Buch kann pro Benutzer nur einmal in der Bibliothek sein
 @Table(name = "bibliothekseintrag",
         uniqueConstraints = @UniqueConstraint(columnNames = {"benutzer_id", "buch_id"}))
 
 public class Bibliothekseintrag {
-
+    // eigene ID, vergibt die Datenbank automatisch (IDENTITY = fortlaufende Nummer)
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "eintrag_id")
     private Long id;
 
-    // Beziehung "führt" (User 1:n Bibliothekseintrag)
+    // ein Benutzer hat viele Einträge
+    // LAZY = der Benutzer wird erst aus der Datenbank geladen, wenn man ihn wirklich braucht
+    // optional = false / nullable = false = Pflichtfeld: jeder Eintrag gehört zu einem Benutzer
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "benutzer_id", nullable = false)
     private User benutzer;
 
-    // Beziehung "verweist auf" (Bibliothekseintrag n:1 Buch)
+    // jeder Eintrag gehört zu genau einem Buch
+    // Pflichtfeld und LAZY, die Repositories laden Buch und Autoren mit @EntityGraph gleich mit
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "buch_id", nullable = false)
     private Buch buch;
 
-    // als Text speichern und nicht als Zahl, sonst stimmt es nicht mehr wenn man die Reihenfolge im Enum ändert
+    // speichert den Namen (z.B. GELESEN) als Text und nicht als Nummer,
+    // so bleibt es richtig, auch wenn man die Reihenfolge im Enum ändert
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
     private Lesestatus lesestatus;
 
+    // Platz auf der Readlist (1, 2, 3 ...), gibt es nur bei "Möchte ich lesen", sonst leer
+    // deshalb Integer statt int: int kann nicht leer (null) sein
     @Column(name = "readlist_position")
     private Integer readlistPosition;
 
+    // die drei Daten setzt der BibliothekService automatisch beim Hinzufügen und beim Statuswechsel
     @Column(name = "hinzugefuegt_am", nullable = false)
     private LocalDate hinzugefuegtAm;
 
@@ -56,10 +69,12 @@ public class Bibliothekseintrag {
     @Column(name = "beendet_am")
     private LocalDate beendetAm;
 
-    // leerer Konstruktor braucht JPA
+    // leerer Konstruktor: Hibernate erzeugt beim Laden aus der Datenbank zuerst ein leeres Objekt
+    // und füllt dann die Felder
     public Bibliothekseintrag() {}
 
     // Getter & Setter
+    // kein setId, die Nummer vergibt nur die Datenbank
     public Long getId() { return id; }
 
     public User getBenutzer() { return benutzer; }

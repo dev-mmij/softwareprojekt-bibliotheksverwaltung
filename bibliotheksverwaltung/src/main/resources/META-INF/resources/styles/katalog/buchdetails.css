@@ -163,3 +163,40 @@
     min-width: 5.5rem;
     cursor: pointer;
 }
+
+.buchdetails-tabs-wrapper {
+    margin-top: 0.5rem;
+}
+
+.buchdetails-tab-content {
+    margin-top: 1rem;
+}
+
+.buchdetails-about-grid {
+    gap: 1.5rem;
+    align-items: stretch;
+}
+
+.buchdetails-beschreibung-card {
+    flex: 2;
+}
+
+.buchdetails-community-card {
+    flex: 1;
+}
+
+.buchdetails-about-headline {
+    margin: 0 0 0.5rem 0;
+    color: var(--readly-text);
+}
+
+.buchdetails-about-text {
+    color: var(--readly-text);
+    line-height: 1.6;
+}
+
+.buchdetails-about-footer {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.85rem;
+    margin-top: auto;
+}

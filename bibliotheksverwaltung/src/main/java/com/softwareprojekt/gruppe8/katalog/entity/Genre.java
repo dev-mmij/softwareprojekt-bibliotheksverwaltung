@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Genre-Entität, die die Informationen eines Genres in der Bibliotheksverwaltung repräsentiert.
+ * 
+ * @author Marco Mijatovic
+ */
+
 @Entity
 @Table(name = "genre")
 public class Genre {
@@ -24,6 +30,10 @@ public class Genre {
     // Getter & Setter
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getBezeichnung() {

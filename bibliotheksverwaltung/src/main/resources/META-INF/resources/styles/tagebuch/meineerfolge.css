@@ -1,0 +1,315 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.erfolge-view {
+    --erfolge-serienfarbe: #b58a43;
+}
+
+.erfolge-raster {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 12px;
+}
+
+.erfolge-kennzahl-wert {
+    display: block;
+    color: var(--readly-primaer);
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.challenge-karte.erfolge-kennzahl-karte {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 88px;
+    text-align: left;
+    padding: 20px 12px;
+}
+
+.erfolge-kennzahl-symbol {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--readly-primaer) 10%, var(--readly-flaeche));
+}
+
+.erfolge-kennzahl-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--readly-primaer);
+}
+
+.erfolge-verlaufstitel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.65rem;
+    margin: 0;
+}
+
+.erfolge-untertitel {
+    color: var(--readly-text-sekundaer);
+    margin: 4px 0 0;
+}
+
+.erfolge-titelblock {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.erfolge-kopf {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.erfolge-listen-titel {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.erfolge-auswahl-leiste {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.erfolge-filter {
+    margin-inline-start: auto;
+    max-width: 100%;
+}
+
+.erfolge-kartenraster {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(220px, calc((100% - 24px) / 3))), 1fr));
+    gap: 12px;
+}
+
+.erfolge-verlaufszeile.erfolge-fokussiert,
+.erfolge-erfolgskarte.erfolge-fokussiert {
+    border: 2px solid var(--readly-primaer);
+    background: color-mix(in srgb, var(--readly-primaer) 8%, var(--readly-flaeche));
+}
+
+.erfolge-darstellungsschalter {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    margin-inline-start: auto;
+    gap: 6px;
+    max-width: 100%;
+}
+
+.erfolge-darstellungsbutton[aria-pressed="true"] {
+    background: var(--readly-primaer);
+    color: white;
+}
+
+.erfolge-darstellungsbutton {
+    margin: 0;
+    padding: 0 12px;
+    height: 36px;
+    min-width: 0;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--readly-primaer) 7%, var(--readly-flaeche));
+    color: var(--readly-text);
+}
+
+.erfolge-verlauf-symbol {
+    font-size: 1.8rem;
+    min-width: 42px;
+}
+
+.erfolge-verlauf-name {
+    font-weight: 600;
+    display: block;
+}
+
+.erfolge-verlauf-info {
+    flex: 1 1 160px;
+    min-width: 0;
+}
+
+.erfolge-verlauf-punkte {
+    font-weight: 600;
+    color: var(--readly-primaer);
+    white-space: nowrap;
+}
+
+.erfolge-verlaufszeile {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 10px;
+}
+
+.erfolge-karte-symbol {
+    margin-block: 4px 8px;
+    font-size: 2.1rem;
+    line-height: 1.2;
+}
+
+.erfolge-karte-name {
+    margin: 0;
+    font-size: 1.15rem;
+    font-family: var(--readly-schrift-ueberschrift);
+}
+
+.erfolge-karte-aufgabe {
+    margin-top: 5px;
+    font-size: 0.85rem;
+    color: var(--readly-text);
+}
+
+.erfolge-karte-datum {
+    margin-top: 3px;
+    font-size: 0.75rem;
+    color: var(--readly-text-sekundaer);
+}
+
+.erfolge-karte-punkte {
+    margin-top: 10px;
+    color: var(--readly-primaer);
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.erfolge-freigeschaltet {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--lumo-success-color, #28784d) 10%, var(--readly-flaeche));
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--lumo-success-text-color, #28784d);
+}
+
+.erfolge-erfolgskarte {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 180px;
+    padding: 17px 12px;
+    min-width: 0;
+    box-sizing: border-box;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 12px;
+}
+
+.erfolge-ring.erfolge-ring-mit-punkten {
+    background: conic-gradient(var(--readly-primaer, #7a2e3a) 0% var(--erfolge-anteil), var(--erfolge-serienfarbe, #b58a43) var(--erfolge-anteil) 100%);
+}
+
+.erfolge-ring {
+    --erfolge-anteil: 0%;
+    width: 190px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-width: 100%;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--readly-rahmen);
+}
+
+.erfolge-ring-wert {
+    font-size: 2.1rem;
+    font-weight: 600;
+    font-family: var(--readly-schrift-ueberschrift);
+}
+
+.erfolge-mitte {
+    width: 74%;
+    height: 74%;
+    border-radius: 50%;
+    background: var(--readly-flaeche);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.erfolge-ring-bereich {
+    min-width: 0;
+    display: grid;
+    place-items: center;
+}
+
+.erfolge-diagrammtitel {
+    font-size: 1rem;
+    margin: 0;
+}
+
+.erfolge-legende {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.erfolge-diagramm {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+    align-items: center;
+    gap: 24px;
+    padding: 8px 0 16px;
+}
+
+.erfolge-legende-markierung {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--erfolge-kategoriefarbe);
+}
+
+.erfolge-legende-wert {
+    margin-inline-start: auto;
+    font-weight: 600;
+}
+
+.erfolge-legendenzeile {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.erfolge-legende-fuellung {
+    background: var(--erfolge-kategoriefarbe);
+}
+
+.erfolge-kategorie {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.erfolge-legende-challenges {
+    --erfolge-kategoriefarbe: var(--readly-primaer);
+}
+
+.erfolge-legende-leseserie {
+    --erfolge-kategoriefarbe: var(--erfolge-serienfarbe);
+}

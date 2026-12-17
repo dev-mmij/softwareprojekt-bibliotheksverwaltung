@@ -3,6 +3,7 @@
 package com.softwareprojekt.gruppe8.tagebuch.repository;
 
 import com.softwareprojekt.gruppe8.tagebuch.domain.Tagebucheintrag;
+import com.softwareprojekt.gruppe8.tagebuch.datatransfer.Buchabschluss;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -35,8 +36,9 @@ public interface TagebucheintragRepository
 
     // Lädt mögliche Buchabschlüsse einschließlich der gesamten positiven Lesehistorie.
     // Der Zeitraum begrenzt nur die Kandidaten, nicht die Summierung der Buchseiten.
-    @Query("select e.beendetAm, b.titel, b.isbn, b.id, b.seitenzahl, "
-            + "coalesce(sum(t.geleseneSeiten), 0), max(t.datum) "
+    @Query("select b.id as buchId, b.titel as titel, b.isbn as isbn, "
+            + "e.beendetAm as bibliotheksdatum, b.seitenzahl as buchseiten, "
+            + "coalesce(sum(t.geleseneSeiten), 0L) as dokumentierteSeiten, max(t.datum) as letzterLesetag "
             + "from Bibliothekseintrag e join e.buch b "
             + "left join Tagebucheintrag t on t.benutzerId = e.benutzer.id "
             + "and t.buch.id = b.id and t.geleseneSeiten > 0 and t.datum <= :heute "
@@ -45,11 +47,11 @@ public interface TagebucheintragRepository
             + "(select x.id from Tagebucheintrag x where x.benutzerId = :id "
             + "and x.buch.id = b.id and x.geleseneSeiten > 0 and x.datum between :start and :ende)) "
             + "group by e.beendetAm, b.titel, b.isbn, b.id, b.seitenzahl")
-    List<Object[]> findeGeleseneBuecherImZeitraum(@Param("id") Long benutzerId,
-                                                  @Param("status") Lesestatus status,
-                                                  @Param("start") LocalDate start,
-                                                  @Param("ende") LocalDate ende,
-                                                  @Param("heute") LocalDate heute);
+    List<Buchabschluss.Projektion> findeGeleseneBuecherImZeitraum(@Param("id") Long benutzerId,
+                                                                  @Param("status") Lesestatus status,
+                                                                  @Param("start") LocalDate start,
+                                                                  @Param("ende") LocalDate ende,
+                                                                  @Param("heute") LocalDate heute);
 
     // Ermittelt die dokumentierten Seiten und den letzten positiven Lesetag eines eigenen Buches.
     @Query("select coalesce(sum(t.geleseneSeiten), 0), max(t.datum) from Tagebucheintrag t "

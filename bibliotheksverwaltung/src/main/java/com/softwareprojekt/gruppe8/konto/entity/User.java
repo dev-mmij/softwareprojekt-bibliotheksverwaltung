@@ -17,7 +17,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
-import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -45,14 +44,6 @@ public class User extends AbstractEntity {
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-            name = "user_autoren",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "autor_id")
-    )
-    private Set<Autor> gefolgteAutoren = new HashSet<>();
-
-    @ManyToMany(fetch = FetchType.LAZY)
-    @JoinTable(
             name = "user_lieblingsgenre",
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "genre_id")
@@ -75,11 +66,11 @@ public class User extends AbstractEntity {
     private Autor autor;
 
     /**
-     * Zeitpunkt, bis zu dem der Nutzer für die Anmeldung gesperrt ist.
-     * null bedeutet: kein Timeout.
+     * true bedeutet: Der Nutzer ist dauerhaft für die Anmeldung gesperrt.
+     * Die Sperre bleibt bestehen, bis ein Admin sie wieder aufhebt.
      */
-    @Column(name = "gesperrt_bis")
-    private Instant gesperrtBis;
+    @Column(name = "gesperrt", nullable = false)
+    private boolean gesperrt = false;
 
     public String getEmail() {
         return email;
@@ -111,24 +102,6 @@ public class User extends AbstractEntity {
 
     public void setProfil(Profil profil) {
         this.profil = profil;
-    }
-
-    public Set<Autor> getGefolgteAutoren() {
-        return gefolgteAutoren;
-    }
-
-    public void setGefolgteAutoren(Set<Autor> gefolgteAutoren) {
-        this.gefolgteAutoren = gefolgteAutoren;
-    }
-
-    public void autorFolgen(Autor autor) {
-        gefolgteAutoren.add(autor);
-        autor.getFollower().add(this);
-    }
-
-    public void autorNichtMehrFolgen(Autor autor) {
-        gefolgteAutoren.remove(autor);
-        autor.getFollower().remove(this);
     }
 
     public Set<Genre> getLieblingsgenres() {
@@ -171,15 +144,11 @@ public class User extends AbstractEntity {
         this.autor = autor;
     }
 
-    public Instant getGesperrtBis() {
-        return gesperrtBis;
+    public boolean isGesperrt() {
+        return gesperrt;
     }
 
-    public void setGesperrtBis(Instant gesperrtBis) {
-        this.gesperrtBis = gesperrtBis;
-    }
-
-    public boolean istAktuellGesperrt() {
-        return gesperrtBis != null && gesperrtBis.isAfter(Instant.now());
+    public void setGesperrt(boolean gesperrt) {
+        this.gesperrt = gesperrt;
     }
 }

@@ -1,0 +1,105 @@
+/*
+ * Registrierung
+ *
+ * @author ...
+ */
+
+.registrieren-view {
+    box-sizing: border-box;
+    background: var(--readly-hintergrund);
+}
+
+.registrieren-view .registrieren-karte {
+    box-sizing: border-box;
+    width: min(100%, 480px);
+    padding: 34px 34px 26px;
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px var(--readly-schatten);
+    font-family: Arial, sans-serif;
+    color: var(--readly-text);
+}
+
+.registrieren-view .karten-kopf {
+    box-sizing: border-box;
+    margin-bottom: 22px;
+}
+
+.registrieren-view .karten-titel {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.25;
+    margin: 0 0 6px;
+    color: var(--readly-text);
+}
+
+.registrieren-view .karten-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--readly-text-sekundaer);
+    margin: 0;
+}
+
+.registrieren-view .formular {
+    box-sizing: border-box;
+}
+
+.registrieren-view .registrieren-button {
+    width: 100%;
+    height: 46px;
+    margin-top: 6px;
+    background: var(--readly-primaer);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.registrieren-view .fusszeile {
+    box-sizing: border-box;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--readly-rahmen);
+}
+
+.registrieren-view .fusszeile-text {
+    font-size: 12.5px;
+    color: var(--readly-text-sekundaer);
+}
+
+.registrieren-view .fusszeile-link {
+    color: var(--readly-primaer);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.registrieren-view .feld-block {
+    box-sizing: border-box;
+    margin-bottom: 17px;
+}
+
+.registrieren-view .feld-label {
+    display: block;
+    width: 100%;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--readly-text);
+}
+
+/* Eingabefelder der Registrierung */
+.registrieren-view {
+    --vaadin-input-field-background: var(--readly-flaeche-gedaempft);
+    --vaadin-input-field-border-color: var(--readly-feld-rahmen);
+    --vaadin-input-field-border-radius: 7px;
+    --vaadin-input-field-value-font-size: 14px;
+    --vaadin-input-field-label-font-size: 14px;
+    --vaadin-input-field-label-color: var(--readly-text);
+    --vaadin-input-field-helper-font-size: 11.5px;
+    --vaadin-input-field-helper-color: var(--readly-text-sekundaer);
+}

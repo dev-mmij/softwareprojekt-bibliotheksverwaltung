@@ -1,16 +1,13 @@
 package com.softwareprojekt.gruppe8.empfehlung.algorithmus;
 
-import com.softwareprojekt.gruppe8.empfehlung.entity.Feedback;
-
 /**
- * Eine einzelne bisherige Empfehlung eines Buches mit Position und Feedback des Benutzers.
+ * Eine einzelne bisherige Empfehlung eines Buches mit ihrer Position im Verlauf.
  *
  * @param buchId   ID des empfohlenen Buches
  * @param position Position der Empfehlung im Verlauf; je höher, desto neuer
- * @param feedback Feedback des Benutzers zu dieser Empfehlung
  * @author Niklas Prell
  */
-public record VerlaufEintrag(Long buchId, int position, Feedback feedback) {
+public record VerlaufEintrag(Long buchId, int position) {
     /**
      * Prüft, ob dieser Eintrag neuer als ein anderer ist.
      *

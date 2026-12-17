@@ -61,11 +61,16 @@ public class LieblingsgenreService {
      *
      * @param benutzer Benutzer, dessen Lieblingsgenres gespeichert werden
      * @param genreIds IDs der neu ausgewählten Genres
+     * @throws IllegalArgumentException wenn keines der übergebenen Genres existiert
      */
     @Transactional
     public void speichereLieblingsgenres(User benutzer, Set<Long> genreIds) {
-        User neuGeladenerBenutzer = ladeBenutzer(benutzer);
         List<Genre> neuGeladeneGenres = genreRepository.findAllById(genreIds);
+        // Ohne Lieblingsgenre können keine passenden ersten Empfehlungen erzeugt werden
+        if (neuGeladeneGenres.isEmpty()) {
+            throw new IllegalArgumentException("Es muss mindestens ein Lieblingsgenre ausgewählt werden.");
+        }
+        User neuGeladenerBenutzer = ladeBenutzer(benutzer);
         neuGeladenerBenutzer.getLieblingsgenres().clear();
         neuGeladenerBenutzer.getLieblingsgenres().addAll(neuGeladeneGenres);
     }

@@ -17,6 +17,7 @@
     font-family: var(--readly-schrift-ueberschrift);
     font-size: 2rem;
     font-weight: 600;
+    overflow-wrap: anywhere; /* Langes Wort geht in eine neue Zeile */
 }
 
 /* Beschreibung der Seite */

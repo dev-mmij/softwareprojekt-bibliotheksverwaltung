@@ -1,5 +1,7 @@
 package com.softwareprojekt.gruppe8.common.views;
 
+import com.softwareprojekt.gruppe8.common.ProfilbildUtil;
+import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.Component;
@@ -44,26 +46,39 @@ import java.util.Optional;
 @StyleSheet("styles/styles.css")
 public class MainLayout extends AppLayout {
 
+    /**
+     * Kleinster {@code @Menu}-order-Wert für Seiten im Bereich "Lesen"
+     */
+    private static final int ORDER_LESEN = 200;
+    /**
+     * Kleinster {@code @Menu}-order-Wert für Seiten im Bereich "Handel"
+     */
+    private static final int ORDER_HANDEL = 300;
+    /**
+     * Kleinster {@code @Menu}-order-Wert für Seiten im Bereich "Mein Konto"
+     */
+    private static final int ORDER_KONTO = 500;
+    /**
+     * Kleinster {@code @Menu}-order-Wert für Seiten im Bereich "Administration"
+     */
+    private static final int ORDER_ADMINISTRATION = 900;
+
     private final AuthenticatedUser authenticatedUser;
-    private Avatar userAvatar;
-    private Span userNameSpan;
+    private Avatar benutzerAvatar;
+    private Span benutzerNameSpan;
 
     /**
      * Erzeugt das Layout mit Seitenleiste und oberer Leiste.
      *
      * @param authenticatedUser liefert den angemeldeten Benutzer für das Benutzermenü
-     * @param accessChecker     Prüfung der Zugriffsrechte (von Vaadin übergeben)
      */
-    public MainLayout(
-            AuthenticatedUser authenticatedUser,
-            com.vaadin.flow.server.auth.AccessAnnotationChecker accessChecker
-    ) {
+    public MainLayout(AuthenticatedUser authenticatedUser) {
         this.authenticatedUser = authenticatedUser;
 
         // Obere Leiste über die volle Breite, Seitenleiste darunter
         setPrimarySection(Section.NAVBAR);
-        addDrawerContent();
-        addHeaderContent();
+        fuelleSeitenleiste();
+        fuelleKopfleiste();
         addClassName("readly-layout");
     }
 
@@ -75,7 +90,7 @@ public class MainLayout extends AppLayout {
      * @param contentType Bildformat
      */
     public void aktualisiereProfilbild(byte[] profilbild, String contentType) {
-        if (userAvatar == null || profilbild == null || profilbild.length == 0) {
+        if (benutzerAvatar == null || profilbild == null || profilbild.length == 0) {
             return;
         }
 
@@ -92,35 +107,57 @@ public class MainLayout extends AppLayout {
                 )
         );
 
-        userAvatar.setImageHandler(imageHandler);
+        benutzerAvatar.setImageHandler(imageHandler);
     }
 
     public void aktualisiereAnzeigename(String anzeigename) {
-        if (userNameSpan != null) {
-            userNameSpan.setText(anzeigename);
+        if (benutzerNameSpan != null) {
+            benutzerNameSpan.setText(anzeigename);
         }
-        if (userAvatar != null) {
-            userAvatar.setName(anzeigename);
+    }
+
+    /**
+     * Aktualisiert das Benutzermenü nach einer Änderung am Profil: Anzeigename,
+     * Initialen des Avatars und Profilbild.
+     *
+     * @param benutzer Benutzer mit dem aktuellen Profil
+     */
+    public void aktualisiereBenutzer(User benutzer) {
+        if (benutzer == null || benutzer.getProfil() == null) {
+            return;
         }
+
+        Profil profil = benutzer.getProfil();
+
+        aktualisiereAnzeigename(profilAnzeigename(benutzer));
+
+        if (benutzerAvatar != null) {
+            benutzerAvatar.setAbbreviation(ProfilbildUtil.erstelleKuerzel(
+                    profil.getVorname(),
+                    profil.getNachname()
+            ));
+        }
+
+        aktualisiereProfilbild(profil.getProfilbild(), null);
     }
 
     /**
      * Fügt den Button zum Ein- und Ausklappen der Seitenleiste, das Logo und das Benutzermenü
      * in die obere Leiste ein.
      */
-    private void addHeaderContent() {
+    private void fuelleKopfleiste() {
         DrawerToggle toggle = new DrawerToggle();
-        toggle.setAriaLabel("Menu toggle");
+        toggle.setAriaLabel("Navigation ein- und ausklappen");
 
-        addToNavbar(toggle, createLogo(), createUserMenu());
+        addToNavbar(toggle, erstelleLogo(), erstelleBenutzermenue());
     }
 
     /**
      * Fügt die Navigation in die Seitenleiste ein. Der Scroller sorgt dafür, dass sie bei vielen
      * Einträgen scrollbar bleibt.
      */
-    private void addDrawerContent() {
-        addToDrawer(new Scroller(createNavigation()));
+    private void fuelleSeitenleiste() {
+        addToDrawer(new Scroller(erstelleNavigation()));
     }
 
     /**
@@ -129,21 +166,21 @@ public class MainLayout extends AppLayout {
      *
      * @return Navigation mit allen Bereichen
      */
-    private Div createNavigation() {
+    private Div erstelleNavigation() {
         Div nav = new Div();
         nav.addClassName("navigation");
 
-        SideNav entdeckenNav = createSideNavGroup("Entdecken");
-        SideNav lesenNav = createSideNavGroup("Lesen");
-        SideNav kontoNav = createSideNavGroup("Mein Konto");
-        SideNav handelNav = createSideNavGroup("Handel");
-        SideNav adminNav = createSideNavGroup("Administration");
+        SideNav entdeckenNav = erstelleNavigationsbereich("Entdecken");
+        SideNav lesenNav = erstelleNavigationsbereich("Lesen");
+        SideNav kontoNav = erstelleNavigationsbereich("Mein Konto");
+        SideNav handelNav = erstelleNavigationsbereich("Handel");
+        SideNav adminNav = erstelleNavigationsbereich("Administration");
         adminNav.addClassName("admin-navigation");
 
-        List<MenuEntry> menuEntries = MenuConfiguration.getMenuEntries();
+        List<MenuEntry> menueEintraege = MenuConfiguration.getMenuEntries();
 
-        menuEntries.forEach(entry -> {
-            double placement = entry.order() != null ? entry.order() : 0.0;
+        menueEintraege.forEach(entry -> {
+            double reihenfolge = entry.order() != null ? entry.order() : 0.0;
 
             SideNavItem item;
             if (entry.icon() != null) {
@@ -156,13 +193,13 @@ public class MainLayout extends AppLayout {
                 item = new SideNavItem(entry.title(), entry.path());
             }
 
-            if (placement >= 900) {
+            if (reihenfolge >= ORDER_ADMINISTRATION) {
                 adminNav.addItem(item);
-            } else if (placement >= 500) {
+            } else if (reihenfolge >= ORDER_KONTO) {
                 kontoNav.addItem(item);
-            } else if (placement >= 300) {
+            } else if (reihenfolge >= ORDER_HANDEL) {
                 handelNav.addItem(item);
-            } else if (placement >= 200) {
+            } else if (reihenfolge >= ORDER_LESEN) {
                 lesenNav.addItem(item);
             } else {
                 entdeckenNav.addItem(item);
@@ -184,70 +221,58 @@ public class MainLayout extends AppLayout {
      *
      * @return Benutzermenü
      */
-    private Div createUserMenu() {
+    private Div erstelleBenutzermenue() {
         Div layout = new Div();
 
-        Optional<User> maybeUser = authenticatedUser.get();
+        Optional<User> angemeldeterBenutzer = authenticatedUser.get();
 
-        if (maybeUser.isPresent()) {
-            User user = maybeUser.get();
-            String anzeigename = profilAnzeigename(user);
+        if (angemeldeterBenutzer.isPresent()) {
+            User benutzer = angemeldeterBenutzer.get();
+            String anzeigename = profilAnzeigename(benutzer);
 
-            userAvatar = new Avatar(anzeigename);
+            benutzerAvatar = new Avatar(anzeigename);
+            // Initialen aus Vor-/Nachname, damit sie zum Platzhalterbild der Profilseite passen
+            benutzerAvatar.setAbbreviation(avatarInitialen(benutzer));
 
-            byte[] profilbild = user.getProfil() != null
-                    ? user.getProfil().getProfilbild()
+            byte[] profilbild = benutzer.getProfil() != null
+                    ? benutzer.getProfil().getProfilbild()
                     : null;
+            aktualisiereProfilbild(profilbild, null);
 
-            if (profilbild != null && profilbild.length > 0) {
-                DownloadHandler imageHandler = DownloadHandler.fromInputStream(
-                        event -> new DownloadResponse(
-                                new ByteArrayInputStream(profilbild),
-                                "profile-pic",
-                                "image/jpeg",
-                                profilbild.length
-                        )
-                );
+            benutzerAvatar.getElement().setAttribute("tabindex", "-1");
 
-                userAvatar.setImageHandler(imageHandler);
-            }
+            Button einstellungenButton = new Button(VaadinIcon.COG.create());
+            einstellungenButton.setAriaLabel("Kontoeinstellungen");
+            einstellungenButton.setTooltipText("Kontoeinstellungen");
+            einstellungenButton.addClassName("einstellungen-button");
 
-            userAvatar.getElement().setAttribute("tabindex", "-1");
-
-            Button settingsButton = new Button(VaadinIcon.COG.create());
-            settingsButton.setAriaLabel("Kontoeinstellungen");
-            settingsButton.setTooltipText("Kontoeinstellungen");
-            settingsButton.addClassName("einstellungen-button");
-
-            settingsButton.addClickListener(event ->
+            einstellungenButton.addClickListener(event ->
                     getUI().ifPresent(ui -> ui.navigate("konto-einstellungen"))
             );
 
-            MenuBar userMenu = new MenuBar();
-            userMenu.setThemeName("tertiary-inline contrast");
+            MenuBar benutzerMenue = new MenuBar();
+            benutzerMenue.setThemeName("tertiary-inline contrast");
 
-            MenuItem userName = userMenu.addItem("");
+            MenuItem benutzerName = benutzerMenue.addItem("");
 
-            Div userDisplay = new Div();
-            userDisplay.add(userAvatar);
-            userNameSpan = new Span(anzeigename);
-            userDisplay.add(userNameSpan);
-            userDisplay.add(new Icon("lumo", "dropdown"));
-            userDisplay.addClassName("benutzer-anzeige");
+            Div benutzerAnzeige = new Div();
+            benutzerAnzeige.add(benutzerAvatar);
+            benutzerNameSpan = new Span(anzeigename);
+            benutzerAnzeige.add(benutzerNameSpan);
+            benutzerAnzeige.add(new Icon("lumo", "dropdown"));
+            benutzerAnzeige.addClassName("benutzer-anzeige");
 
-            userName.add(userDisplay);
-            userName.getSubMenu().addItem(
+            benutzerName.add(benutzerAnzeige);
+            benutzerName.getSubMenu().addItem(
                     "Abmelden",
                     event -> authenticatedUser.logout()
             );
 
-            layout.add(settingsButton, userMenu);
+            layout.add(einstellungenButton, benutzerMenue);
         } else {
             Anchor loginLink = new Anchor("login", "Anmelden");
-            loginLink.setText("Anmelden");
 
             Anchor registerLink = new Anchor("registrieren", "Registrieren");
-            registerLink.setText("Registrieren");
 
             layout.add(loginLink, registerLink);
         }
@@ -256,15 +281,35 @@ public class MainLayout extends AppLayout {
         return layout;
     }
 
-    private String profilAnzeigename(User user) {
-        if (user.getProfil() == null) {
+    private String profilAnzeigename(User benutzer) {
+        if (benutzer.getProfil() == null) {
             return "Nutzer";
         }
 
-        String anzeigename = user.getProfil().getAnzeigename();
+        String anzeigename = benutzer.getProfil().getAnzeigename();
         return anzeigename == null || anzeigename.isBlank()
                 ? "Nutzer"
                 : anzeigename;
+    }
+
+    /**
+     * Initialen für den Avatar, aus demselben Vor-/Nachname-Verfahren wie das
+     * Platzhalterbild auf der Profilseite.
+     *
+     * @param benutzer angemeldeter Benutzer
+     * @return Initialen in Großbuchstaben
+     */
+    private String avatarInitialen(User benutzer) {
+        Profil profil = benutzer.getProfil();
+
+        if (profil == null) {
+            return "?";
+        }
+
+        return ProfilbildUtil.erstelleKuerzel(
+                profil.getVorname(),
+                profil.getNachname()
+        );
     }
 
     /**
@@ -272,7 +317,7 @@ public class MainLayout extends AppLayout {
      *
      * @return Logo
      */
-    private Component createLogo() {
+    private Component erstelleLogo() {
         Image logoImage = new Image("icons/logo.png", "Readly Logo");
         logoImage.addClassName("logo-image");
 
@@ -288,11 +333,11 @@ public class MainLayout extends AppLayout {
     /**
      * Erzeugt einen leeren Navigationsbereich mit Überschrift.
      *
-     * @param header Überschrift des Bereichs
+     * @param ueberschrift Überschrift des Bereichs
      * @return Navigationsbereich
      */
-    private SideNav createSideNavGroup(String header) {
-        SideNav sideNav = new SideNav(header);
+    private SideNav erstelleNavigationsbereich(String ueberschrift) {
+        SideNav sideNav = new SideNav(ueberschrift);
         sideNav.addClassName("seiten-navigation");
         return sideNav;
     }

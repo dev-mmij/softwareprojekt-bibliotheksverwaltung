@@ -47,7 +47,7 @@ public class SecurityConfiguration {
         );
 
         http.authorizeHttpRequests(authorize ->
-                authorize.requestMatchers("/images/*.png", "/*.css").permitAll()
+                authorize.requestMatchers("/images/*.png", "/*.css", "/images/**").permitAll()
         );
         http.authorizeHttpRequests(authorize ->
                 authorize.requestMatchers("/icons/**").permitAll()

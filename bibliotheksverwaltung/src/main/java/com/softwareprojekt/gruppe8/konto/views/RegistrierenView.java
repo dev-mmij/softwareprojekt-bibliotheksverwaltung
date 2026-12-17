@@ -4,12 +4,14 @@ import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.service.RegistrierungService;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.EmailField;
@@ -29,12 +31,8 @@ import org.springframework.security.web.context.SecurityContextRepository;
 
 @Route(value = "registrieren", layout = MainLayout.class)
 @AnonymousAllowed
+@StyleSheet("context://styles/konto/registrieren.css")
 public class RegistrierenView extends VerticalLayout {
-
-    private static final String BURGUNDER = "#812f3b";
-    private static final String TEXT = "#352c29";
-    private static final String SEKUNDAER = "#82766f";
-    private static final String RAHMEN = "#eadbd0";
 
     private final RegistrierungService registrierungService;
     private final AuthenticationManager authenticationManager;
@@ -53,165 +51,120 @@ public class RegistrierenView extends VerticalLayout {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
 
+        addClassName("registrieren-view");
         setSizeFull();
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.CENTER);
         setPadding(true);
         setSpacing(false);
 
-        getStyle()
-                .set("box-sizing", "border-box")
-                .set("background-color", "#F7F0E7");
-
-        Div card = new Div();
-        card.getStyle()
-                .set("box-sizing", "border-box")
-                .set("width", "min(100%, 600px)")
-                .set("padding", "28px 36px")
-                .set("background", "#fffdf9")
-                .set("border", "1px solid " + RAHMEN)
-                .set("border-radius", "12px")
-                .set("box-shadow", "0 8px 24px rgba(53, 44, 41, 0.08)")
-                .set("font-family", "Arial, sans-serif")
-                .set("color", TEXT);
-
-        H2 title = new H2("Willkommen bei Readly");
-        title.getStyle()
-                .set("font-family", "Georgia, serif")
-                .set("font-size", "26px")
-                .set("line-height", "1.2")
-                .set("text-align", "left")
-                .set("margin", "0 0 6px")
-                .set("color", TEXT);
-
-        Paragraph subtitle = new Paragraph(
-                "Erstelle dein Konto und entdecke deine nächste Geschichte."
-        );
-        subtitle.getStyle()
-                .set("font-size", "14px")
-                .set("text-align", "left")
-                .set("color", SEKUNDAER)
-                .set("margin", "0 0 20px");
-
         configureEmailField();
-        configurePasswordField(passwordField, "Passwort eingeben");
-        configurePasswordField(repeatPasswordField, "Passwort wiederholen");
+        configurePasswordField(
+                passwordField,
+                "Mindestens " + RegistrierungService.MIN_PASSWORT_LAENGE
+                        + " Zeichen");
+        configurePasswordField(repeatPasswordField, null);
+
+        add(createCard());
+    }
+
+    /** Baut die Karte mit Kopf, Formular und Abschlusszeile. */
+    private Div createCard() {
+        Div card = new Div();
+        card.addClassName("registrieren-karte");
+
+        card.add(
+                createKopf(),
+                createFormular(),
+                createFusszeile()
+        );
+        return card;
+    }
+
+    private Div createKopf() {
+        Div kopf = new Div();
+        kopf.addClassName("karten-kopf");
+
+        H2 title = new H2("Konto erstellen");
+        title.addClassName("karten-titel");
+
+        Paragraph subtitle = new Paragraph("Ein Konto, alle Geschichten.");
+        subtitle.addClassName("karten-text");
+
+        kopf.add(title, subtitle);
+        return kopf;
+    }
+
+    private Div createFormular() {
+        Div formular = new Div();
+        formular.addClassName("formular");
 
         Button registerButton = new Button("Registrieren", event -> register());
         registerButton.setWidthFull();
-        registerButton.getStyle()
-                .set("height", "44px")
-                .set("margin-top", "10px")
-                .set("background-color", BURGUNDER)
-                .set("color", "white")
-                .set("border-radius", "6px")
-                .set("font-size", "14px")
-                .set("font-weight", "600");
+        registerButton.addClassName("registrieren-button");
 
-        Div separator = new Div();
-        separator.getStyle()
-                .set("border-top", "1px solid " + RAHMEN)
-                .set("margin", "20px 0 14px");
+        formular.add(
+                createField("E-Mail", emailField),
+                createField("Passwort", passwordField),
+                createField("Passwort wiederholen", repeatPasswordField),
+                registerButton
+        );
+        return formular;
+    }
 
-        Span loginText = new Span("Du hast schon einen Account");
-        loginText.getStyle()
-                .set("font-size", "12px")
-                .set("color", SEKUNDAER);
+    private Div createFusszeile() {
+        Div fuss = new Div();
+        fuss.addClassName("fusszeile");
+
+        Span loginText = new Span("Du hast schon ein Konto?");
+        loginText.addClassName("fusszeile-text");
 
         Anchor loginLink = new Anchor("login", "Anmelden");
-        loginLink.getStyle()
-                .set("border", "1px solid #a04450")
-                .set("border-radius", "6px")
-                .set("padding", "7px 13px")
-                .set("color", BURGUNDER)
-                .set("font-size", "12px")
-                .set("text-decoration", "none");
+        loginLink.addClassName("fusszeile-link");
 
         HorizontalLayout loginRow = new HorizontalLayout(loginText, loginLink);
         loginRow.setWidthFull();
-        loginRow.setAlignItems(Alignment.CENTER);
-        loginRow.setJustifyContentMode(JustifyContentMode.CENTER);
+        loginRow.setPadding(false);
         loginRow.setSpacing(true);
+        loginRow.setAlignItems(FlexComponent.Alignment.CENTER);
+        loginRow.setJustifyContentMode(FlexComponent.JustifyContentMode.CENTER);
 
-        card.add(
-                title,
-                subtitle,
-                createFieldBlock("E-Mail", emailField),
-                createPasswordBlock("Passwort", passwordField),
-                createPasswordBlock("Passwort wiederholen", repeatPasswordField),
-                registerButton,
-                separator,
-                loginRow
-        );
-
-        add(card);
+        fuss.add(loginRow);
+        return fuss;
     }
 
     private void configureEmailField() {
-        emailField.setPlaceholder("E-Mail eingeben");
         emailField.setWidthFull();
         emailField.getElement().setAttribute("autocomplete", "email");
         emailField.getElement().setAttribute("autocapitalize", "off");
-        styleField(emailField);
     }
 
-    private void configurePasswordField(PasswordField field, String placeholder) {
-        field.setPlaceholder(placeholder);
+    private void configurePasswordField(PasswordField field, String hinweis) {
         field.setWidthFull();
         field.setRevealButtonVisible(true);
         field.getElement().setAttribute("autocomplete", "new-password");
-        styleField(field);
+        if (hinweis != null) {
+            field.setHelperText(hinweis);
+        }
+        // Fehlermarkierung zuruecksetzen, sobald wieder getippt wird
+        field.addValueChangeListener(event -> field.setInvalid(false));
     }
 
-    private void styleField(Component field) {
-        field.getStyle()
-                .set("box-sizing", "border-box")
-                .set("width", "100%")
-                .set("--vaadin-input-field-border-radius", "6px")
-                .set("--vaadin-input-field-border-color", RAHMEN)
-                .set("--vaadin-input-field-background", "#fffdf9")
-                .set("--vaadin-input-field-value-font-size", "14px")
-                .set("--vaadin-input-field-label-font-size", "14px")
-                .set("--vaadin-input-field-label-color", TEXT);
-    }
-
-    private VerticalLayout createFieldBlock(String labelText, Component field) {
+    private VerticalLayout createField(String labelText, Component field) {
         VerticalLayout block = new VerticalLayout();
+        block.addClassName("feld-block");
         block.setPadding(false);
         block.setSpacing(false);
         block.setWidthFull();
-        block.getStyle().set("margin-bottom", "14px");
+        block.setAlignItems(FlexComponent.Alignment.STRETCH);
+        block.setDefaultHorizontalComponentAlignment(
+                FlexComponent.Alignment.STRETCH);
 
-        block.add(createFieldLabel(labelText), field);
+        Span label = new Span(labelText);
+        label.addClassName("feld-label");
+
+        block.add(label, field);
         return block;
-    }
-
-    private VerticalLayout createPasswordBlock(
-            String labelText,
-            PasswordField field
-    ) {
-        VerticalLayout block = new VerticalLayout();
-        block.setPadding(false);
-        block.setSpacing(false);
-        block.setWidthFull();
-        block.getStyle().set("margin-bottom", "14px");
-
-        block.add(createFieldLabel(labelText), field);
-        return block;
-    }
-
-    private Span createFieldLabel(String text) {
-        Span label = new Span(text);
-        label.getStyle()
-                .set("display", "block")
-                .set("width", "100%")
-                .set("box-sizing", "border-box")
-                .set("padding-left", "12px")
-                .set("margin-bottom", "4px")
-                .set("text-align", "left")
-                .set("font-size", "13px")
-                .set("color", TEXT);
-        return label;
     }
 
     private void register() {
@@ -222,16 +175,15 @@ public class RegistrierenView extends VerticalLayout {
             return;
         }
 
-        if (!passwordField.getValue().equals(repeatPasswordField.getValue())) {
-            Notification.show("Die Passwörter stimmen nicht überein.");
-            return;
-        }
-
         try {
             String email = emailField.getValue().trim().toLowerCase();
             String passwort = passwordField.getValue();
 
-            registrierungService.registrieren(email, passwort);
+            registrierungService.registrieren(
+                    email,
+                    passwort,
+                    repeatPasswordField.getValue()
+            );
 
             Authentication authentication = authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(

@@ -1,44 +1,108 @@
 package com.softwareprojekt.gruppe8.konto.service;
 
-import java.time.Instant;
-import java.util.Optional;
-
+import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
+import com.softwareprojekt.gruppe8.bibliothek.repository.RegalRepository;
+import com.softwareprojekt.gruppe8.bibliothek.repository.WunschlisteneintragRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
+import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
+import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsfeedbackRepository;
+import com.softwareprojekt.gruppe8.katalog.repository.AutorFollowRepository;
+import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.BlockierungRepository;
+import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
+import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
+import com.softwareprojekt.gruppe8.konto.repository.NachrichtRepository;
+import com.softwareprojekt.gruppe8.konto.repository.PasswortResetCodeRepository;
+import com.softwareprojekt.gruppe8.konto.repository.StummschaltungRepository;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
+import com.softwareprojekt.gruppe8.marktplatz.repository.AngebotRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
+import java.util.Optional;
 
+/**
+ * Benutzerverwaltung.
+ */
 @Service
+@Transactional(readOnly = true)
 public class UserService {
 
     private final UserRepository repository;
+    private final PasswortResetService passwortResetService;
+    private final EmpfehlungRepository empfehlungRepository;
+    private final EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository;
+    private final AutorFollowRepository autorFollowRepository;
+    private final PasswortResetCodeRepository passwortResetCodeRepository;
+    private final FreundschaftRepository freundschaftRepository;
+    private final FreundschaftsanfrageRepository freundschaftsanfrageRepository;
+    private final AngebotRepository angebotRepository;
+    private final NachrichtRepository nachrichtRepository;
+    private final BlockierungRepository blockierungRepository;
+    private final StummschaltungRepository stummschaltungRepository;
+    private final BibliothekseintragRepository bibliothekseintragRepository;
+    private final RegalRepository regalRepository;
+    private final WunschlisteneintragRepository wunschlisteneintragRepository;
+    private final CommentLikeRepository commentLikeRepository;
+    private final CommentRepository commentRepository;
+    private final RatingRepository ratingRepository;
 
-    public UserService(UserRepository repository) {
+    public UserService(
+            UserRepository repository,
+            PasswortResetService passwortResetService,
+            EmpfehlungRepository empfehlungRepository,
+            EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository,
+            AutorFollowRepository autorFollowRepository,
+            PasswortResetCodeRepository passwortResetCodeRepository,
+            FreundschaftRepository freundschaftRepository,
+            FreundschaftsanfrageRepository freundschaftsanfrageRepository,
+            AngebotRepository angebotRepository,
+            NachrichtRepository nachrichtRepository,
+            BlockierungRepository blockierungRepository,
+            StummschaltungRepository stummschaltungRepository,
+            BibliothekseintragRepository bibliothekseintragRepository,
+            RegalRepository regalRepository,
+            WunschlisteneintragRepository wunschlisteneintragRepository,
+            CommentLikeRepository commentLikeRepository,
+            CommentRepository commentRepository,
+            RatingRepository ratingRepository
+    ) {
         this.repository = repository;
+        this.passwortResetService = passwortResetService;
+        this.empfehlungRepository = empfehlungRepository;
+        this.empfehlungsfeedbackRepository = empfehlungsfeedbackRepository;
+        this.autorFollowRepository = autorFollowRepository;
+        this.passwortResetCodeRepository = passwortResetCodeRepository;
+        this.freundschaftRepository = freundschaftRepository;
+        this.freundschaftsanfrageRepository = freundschaftsanfrageRepository;
+        this.angebotRepository = angebotRepository;
+        this.nachrichtRepository = nachrichtRepository;
+        this.blockierungRepository = blockierungRepository;
+        this.stummschaltungRepository = stummschaltungRepository;
+        this.bibliothekseintragRepository = bibliothekseintragRepository;
+        this.regalRepository = regalRepository;
+        this.wunschlisteneintragRepository = wunschlisteneintragRepository;
+        this.commentLikeRepository = commentLikeRepository;
+        this.commentRepository = commentRepository;
+        this.ratingRepository = ratingRepository;
     }
 
     public Optional<User> get(Long id) {
         return repository.findById(id);
     }
 
-    /**
-     * Sucht anhand der E-Mail-Adresse. Das zugehörige Profil muss im Repository
-     * mitgeladen werden, z. B. per @EntityGraph(attributePaths = "profil").
-     */
-    @Transactional(readOnly = true)
     public Optional<User> findeMitProfilNachEmail(String email) {
-        if (email == null || email.isBlank()) {
-            return Optional.empty();
-        }
-
-        return repository.findByEmailIgnoreCase(email.trim());
+        return findeNachEmail(email);
     }
 
-    @Transactional(readOnly = true)
+    /**
+     * Lädt den Nutzer anhand der E-Mail-Adresse.
+     */
     public Optional<User> findeNachEmail(String email) {
         if (email == null || email.isBlank()) {
             return Optional.empty();
@@ -52,27 +116,29 @@ public class UserService {
         return repository.save(entity);
     }
 
+    /**
+     * Einstiegspunkt für die Löschung.
+     */
+    @Transactional
     public void delete(Long id) {
-        repository.deleteById(id);
+        loeschen(id);
     }
 
     public Page<User> list(Pageable pageable) {
         return repository.findAll(pageable);
     }
 
-    public Page<User> list(Pageable pageable, Specification<User> filter) {
+    public Page<User> list(
+            Pageable pageable,
+            Specification<User> filter
+    ) {
         return repository.findAll(filter, pageable);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public void passwortZuruecksetzen(Long userId) {
-        if (!repository.existsById(userId)) {
-            throw new IllegalArgumentException("Nutzer nicht gefunden");
-        }
-
-        throw new UnsupportedOperationException(
-                "Der Passwort-Reset-Ablauf ist noch nicht implementiert."
-        );
+        User user = findeNutzerOderFehler(userId);
+        passwortResetService.codeAnfordern(user.getEmail());
     }
 
     public int count() {
@@ -80,35 +146,65 @@ public class UserService {
     }
 
     @Transactional
-    public void timeout(Long userId, Instant bis) {
-        User user = repository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Nutzer nicht gefunden"));
-
-        if (bis == null || !bis.isAfter(Instant.now())) {
-            throw new IllegalArgumentException(
-                    "Das Timeout muss in der Zukunft liegen"
-            );
-        }
-
-        user.setGesperrtBis(bis);
+    public void sperren(Long userId) {
+        User user = findeNutzerOderFehler(userId);
+        user.setGesperrt(true);
     }
 
     @Transactional
-    public void timeoutAufheben(Long userId) {
-        User user = repository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("Nutzer nicht gefunden"));
-
-        user.setGesperrtBis(null);
+    public void entsperren(Long userId) {
+        User user = findeNutzerOderFehler(userId);
+        user.setGesperrt(false);
     }
 
+    /**
+     * Löscht den Nutzer mit den hier explizit behandelten abhängigen Daten.
+     */
     @Transactional
     public void loeschen(Long userId) {
-        if (!repository.existsById(userId)) {
+        User user = findeNutzerOderFehler(userId);
+
+        empfehlungRepository.deleteAllByBenutzer(user);
+        empfehlungsfeedbackRepository.deleteAllByBenutzer(user);
+        autorFollowRepository.deleteAllByUser_Id(userId);
+        passwortResetCodeRepository.loescheAlleVon(user);
+        freundschaftRepository.loescheAlleVonNutzer(userId);
+        freundschaftsanfrageRepository.loescheAlleVonNutzer(userId);
+        blockierungRepository.loescheAlleVonNutzer(userId);
+        stummschaltungRepository.loescheAlleVonNutzer(userId);
+
+        angebotRepository.loescheAlleVonVerkaeufer(userId);
+        nachrichtRepository.loescheAlleVonNutzer(userId);
+
+        wunschlisteneintragRepository.loescheAlleVonNutzer(userId);
+
+        // Erst Join-Tabellen-Verknüpfungen, dann Regale und Einträge löschen.
+        regalRepository.loescheRegalVerknuepfungenVonNutzer(userId);
+        bibliothekseintragRepository
+                .loescheRegalVerknuepfungenZuBibliothekseintraegen(userId);
+
+        regalRepository.loescheAlleVonNutzer(userId);
+        bibliothekseintragRepository.loescheAlleVonNutzer(userId);
+
+        // Likes des Nutzers und Likes auf seinen Kommentaren zuerst löschen.
+        commentLikeRepository.loescheLikesVonNutzer(userId);
+        commentLikeRepository.loescheLikesAufKommentarenVonNutzer(userId);
+        commentRepository.loescheAlleVonNutzer(userId);
+
+        ratingRepository.loescheAlleVonNutzer(userId);
+
+        // Das Profil wird laut bisherigem Code durch CascadeType.ALL
+        // und orphanRemoval mitgelöscht.
+        repository.delete(user);
+    }
+
+    private User findeNutzerOderFehler(Long userId) {
+        if (userId == null) {
             throw new IllegalArgumentException("Nutzer nicht gefunden");
         }
 
-        repository.deleteById(userId);
+        return repository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Nutzer nicht gefunden"));
     }
 }

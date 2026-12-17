@@ -1,0 +1,46 @@
+/*
+ * @author Daniil Ovetckii
+ */
+
+.readly-seitennavigation {
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 16px;
+    min-width: 0;
+}
+
+.readly-seitennavigation-aktuelle-seite {
+    background: var(--readly-primaer);
+    color: white;
+    border-radius: 7px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    font-weight: 600;
+}
+
+.readly-seitennavigation-gesamt-seiten {
+    color: var(--readly-text-sekundaer);
+}
+
+.readly-seitennavigation-stand {
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.readly-seitennavigation-button {
+    color: var(--readly-primaer);
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    margin: 0;
+}
+
+/* Ein Hinweis ersetzt nur den Seitenstand, nicht die Gestaltung der Schaltflächen. */
+.readly-seitennavigation-hinweis {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.85rem;
+}

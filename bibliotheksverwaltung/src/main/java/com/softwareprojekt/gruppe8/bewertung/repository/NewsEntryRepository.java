@@ -13,7 +13,6 @@ import java.time.Instant;
  *
  * @author Moritz Rohla
  */
-
 public interface NewsEntryRepository extends JpaRepository<NewsEntry, Long> {
 
     interface NewsEntryRow {
@@ -21,7 +20,7 @@ public interface NewsEntryRepository extends JpaRepository<NewsEntry, Long> {
         Integer getVersion();
         String getTitle();
         String getText();
-        String getAuthorName();
+        Long getAuthorId();
         Instant getCreatedAt();
         Instant getUpdatedAt();
     }
@@ -32,11 +31,10 @@ public interface NewsEntryRepository extends JpaRepository<NewsEntry, Long> {
                            n.version AS "version",
                            n.titel AS "title",
                            n.inhalt AS "text",
-                           u.username AS "authorName",
+                           n.erstellt_von_id AS "authorId",
                            n.erstellt_am AS "createdAt",
                            n.geaendert_am AS "updatedAt"
                     FROM ankuendigung n
-                    JOIN application_user u ON u.id = n.erstellt_von_id
                     ORDER BY n.erstellt_am DESC, n.id DESC
                     """,
             countQuery = "SELECT COUNT(*) FROM ankuendigung",
