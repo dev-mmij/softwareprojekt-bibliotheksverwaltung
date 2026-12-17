@@ -13,11 +13,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Set;
 
+// Zugriff auf die Tabelle wunschliste
 public interface WunschlisteneintragRepository extends JpaRepository<Wunschlisteneintrag, Long> {
 
+    // alle Wünsche eines Benutzers, neueste zuerst (Desc = absteigend)
+    // Buch und Autoren gleich mitladen
     @EntityGraph(attributePaths = {"buch", "buch.autoren"})
-
-    // neueste Wünsche zuerst
     List<Wunschlisteneintrag> findByBenutzerOrderByHinzugefuegtAmDesc(User benutzer);
 
     boolean existsByBenutzerAndBuch(User benutzer, Buch buch);

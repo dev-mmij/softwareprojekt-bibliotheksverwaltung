@@ -15,14 +15,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+// Zugriff auf die Tabelle bibliothekseintrag
+// Spring baut die SQL-Abfragen automatisch aus den Methodennamen
+// Grundmethoden wie save, findById und delete kommen von JpaRepository
 public interface BibliothekseintragRepository
         extends JpaRepository<Bibliothekseintrag, Long> {
 
     // Alle Bücher eines Benutzers, inklusive Buch und Autoren.
+    // @EntityGraph = Buch und Autoren in derselben Abfrage gleich mitladen
     @EntityGraph(attributePaths = {"buch", "buch.autoren"})
     List<Bibliothekseintrag> findByBenutzer(User benutzer);
 
-    // Leseliste nach Position sortiert.
+    // Readlist = alle Einträge mit "Möchte ich lesen", sortiert nach Platz (1, 2, 3 ...)
     @EntityGraph(attributePaths = {"buch", "buch.autoren"})
     List<Bibliothekseintrag>
     findByBenutzerAndLesestatusOrderByReadlistPositionAsc(
@@ -30,6 +34,7 @@ public interface BibliothekseintragRepository
             Lesestatus lesestatus
     );
 
+    // für buchEntfernen(user, buch), wenn man nur das Buch kennt und nicht den Eintrag (For-You-Seite)
     Optional<Bibliothekseintrag> findByBenutzerAndBuch(
             User benutzer,
             Buch buch
