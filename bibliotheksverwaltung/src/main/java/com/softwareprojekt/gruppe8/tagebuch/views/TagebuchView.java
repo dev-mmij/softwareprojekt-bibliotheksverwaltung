@@ -25,17 +25,17 @@ import com.softwareprojekt.gruppe8.tagebuch.service.LesestatistikService;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 
 @Route(value = "tagebuch", layout = MainLayout.class)
-@Menu(title = "Mein Lesetagebuch", order = 210)
+@Menu(title = "Mein Lesetagebuch", order = 210, icon = LineAwesomeIconUrl.BOOK_OPEN_SOLID)
 @PermitAll
 @StyleSheet("context://styles/tagebuch/tagebuch-common.css")
 @StyleSheet("context://styles/tagebuch/tagebuch.css")
 @StyleSheet("context://styles/tagebuch/lesestatistik.css")
 @StyleSheet("context://styles/tagebuch/lesekalender.css")
 @StyleSheet("context://styles/tagebuch/buecherarchiv.css")
-@StyleSheet("context://styles/tagebuch/tagebuch-seitennavigation.css")
 @StyleSheet("context://styles/tagebuch/abzeichen.css")
 public class TagebuchView extends VerticalLayout implements com.vaadin.flow.router.BeforeEnterObserver {
 

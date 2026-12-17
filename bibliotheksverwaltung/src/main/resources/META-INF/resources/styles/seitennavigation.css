@@ -2,14 +2,14 @@
  * @author Daniil Ovetckii
  */
 
-.tagebuch-seitennavigation {
+.readly-seitennavigation {
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 16px;
     min-width: 0;
 }
 
-.tagebuch-seitennavigation-aktuelle-seite {
+.readly-seitennavigation-aktuelle-seite {
     background: var(--readly-primaer);
     color: white;
     border-radius: 7px;
@@ -22,19 +22,25 @@
     font-weight: 600;
 }
 
-.tagebuch-seitennavigation-gesamt-seiten {
+.readly-seitennavigation-gesamt-seiten {
     color: var(--readly-text-sekundaer);
 }
 
-.tagebuch-seitennavigation-stand {
+.readly-seitennavigation-stand {
     gap: 6px;
     white-space: nowrap;
 }
 
-.tagebuch-seitennavigation-button {
+.readly-seitennavigation-button {
     color: var(--readly-primaer);
     min-width: 32px;
     height: 32px;
     padding: 0 8px;
     margin: 0;
+}
+
+/* Ein Hinweis ersetzt nur den Seitenstand, nicht die Gestaltung der Schaltflächen. */
+.readly-seitennavigation-hinweis {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.85rem;
 }

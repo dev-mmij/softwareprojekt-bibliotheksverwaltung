@@ -2,6 +2,7 @@
 
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
+import com.softwareprojekt.gruppe8.common.views.ReadlySeitennavigation;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
@@ -30,6 +31,7 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.router.QueryParameters;
 import jakarta.annotation.security.PermitAll;
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -41,14 +43,13 @@ import java.util.Map;
 import java.util.Objects;
 
 @Route(value = "challenges", layout = MainLayout.class)
-@Menu(title = "Lesechallenges", order = 220)
+@Menu(title = "Lesechallenges", order = 220, icon = LineAwesomeIconUrl.TROPHY_SOLID)
 @PermitAll
 @StyleSheet("context://styles/tagebuch/tagebuch-common.css")
 @StyleSheet("context://styles/tagebuch/abzeichen.css")
 @StyleSheet("context://styles/tagebuch/challenge.css")
 @StyleSheet("context://styles/tagebuch/meineerfolge.css")
 @StyleSheet("context://styles/tagebuch/freunde-challenge.css")
-@StyleSheet("context://styles/tagebuch/tagebuch-seitennavigation.css")
 public class ChallengeView extends VerticalLayout implements com.vaadin.flow.router.BeforeEnterObserver {
 
     private static final DateTimeFormatter DATUM_FORMAT =
