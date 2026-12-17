@@ -25,6 +25,14 @@ import org.springframework.security.access.AccessDeniedException;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Detailansicht für das öffentliche Profil einer Autorin oder eines Autors.
+ * Zeigt die HeaderCard mit Profilinformationen, Follower-Anzahl und Folgen-Button sowie das BuecherGrid an.
+ * Besitzer der eigenen Autorenseite können ihr Profil über einen Dialog bearbeiten.
+ * 
+ * @author Marco Mijatovic
+ */
+
 @Route(value = "autor", layout = MainLayout.class)
 @PageTitle("Autorenprofil | Readly")
 @StyleSheet("./styles/katalog/autordetails.css")
@@ -46,16 +54,22 @@ public class AutorDetailsView extends Div implements HasUrlParameter<Long>, Befo
         add(container);
     }
 
+    // Übernimmt die Autoren-ID aus dem URL-Parameter
     @Override
     public void setParameter(BeforeEvent event, Long parameter) {
         this.autorId = parameter;
     }
 
+    // Baut den Seiteninhalt vor dem Betreten der View neu auf
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         renderPage();
     }
 
+    /**
+     * Lädt die aktuellen Daten für die autorId und baut AutorHeaderCard
+     * sowie AutorBuecherGrid auf. Zeigt einen Hinweis, falls kein Autor gefunden wurde.
+     */
     private void renderPage() {
         container.removeAll();
 
@@ -88,6 +102,7 @@ public class AutorDetailsView extends Div implements HasUrlParameter<Long>, Befo
         container.add(headerHolder[0], buecherGrid);
     }
 
+    // Öffnet den Bearbeitungsdialog für das Autorenprofil und lädt die Seite nach dem Speichern neu
     private void openEditDialog(Autor autor) {
         AutorBearbeitenDialog dialog = new AutorBearbeitenDialog(autor, (name, bio, website) -> {
             try {
@@ -103,6 +118,7 @@ public class AutorDetailsView extends Div implements HasUrlParameter<Long>, Befo
         dialog.open();
     }
 
+    // Wechselt den Follow-Status für den angezeigten Autor und aktualisiert direkt die AutorHeaderCard
     private void handleToggleFollow(Autor autor, AutorHeaderCard headerCard) {
         try {
             boolean nowFollowing = autorFollowService.toggleFollow(autor.getId());
