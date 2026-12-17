@@ -10,7 +10,6 @@ import java.util.function.IntConsumer;
 
 /**
  * Einheitliche, wiederverwendbare Seitennavigation im Readly-Design.
- * Die aufrufende Ansicht lädt die Daten; diese Komponente kennt keine Fachlogik.
  *
  * @author Daniil Ovetckii
  */
