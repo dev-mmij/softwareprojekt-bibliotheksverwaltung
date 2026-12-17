@@ -141,6 +141,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
                 erstelleProfilkarte()
         );
 
+        bereich.addClassName("profil-bereich");
         bereich.setWidthFull();
         bereich.setAlignItems(Alignment.START);
         bereich.setSpacing(true);
@@ -156,6 +157,7 @@ public class ProfilView extends VerticalLayout implements BeforeLeaveObserver {
         nachname = erstelleTextfeld("Nachname");
 
         HorizontalLayout namen = new HorizontalLayout(vorname, nachname);
+        namen.addClassName("namens-zeile");
         namen.setWidthFull();
         namen.setSpacing(true);
         namen.setFlexGrow(1, vorname);

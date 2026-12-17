@@ -111,3 +111,30 @@
     --lumo-contrast-10pct: var(--readly-rahmen);
     --lumo-primary-color: var(--readly-primaer);
 }
+
+/* Umbruch auf schmalen Viewports */
+@media (max-width: 900px) {
+    .profil-view .profil-bereich {
+        flex-direction: column;
+        flex-wrap: wrap;
+    }
+
+    .profil-view .profil-bereich > * {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+}
+
+@media (max-width: 560px) {
+    .profil-view .namens-zeile {
+        flex-wrap: wrap;
+    }
+
+    .profil-view .namens-zeile > * {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+    }
+}
