@@ -2,6 +2,7 @@
 
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
+import com.softwareprojekt.gruppe8.common.views.ReadlySeitennavigation;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.tagebuch.domain.ChallengeTyp;
 import com.softwareprojekt.gruppe8.tagebuch.domain.Lesechallenge;
@@ -48,7 +49,6 @@ import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService.AdminTeilna
 @RolesAllowed("ADMIN")
 @StyleSheet("context://styles/tagebuch/tagebuch-common.css")
 @StyleSheet("context://styles/tagebuch/challenge-admin.css")
-@StyleSheet("context://styles/tagebuch/tagebuch-seitennavigation.css")
 public class AdminChallengeView extends VerticalLayout {
 
     private final ChallengeService challengeService;

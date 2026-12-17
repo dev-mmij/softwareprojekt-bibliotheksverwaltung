@@ -1,6 +1,8 @@
-package com.softwareprojekt.gruppe8.tagebuch.views;
+package com.softwareprojekt.gruppe8.common.views;
 
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -35,9 +37,40 @@ class ReadlySeitennavigationTest {
     }
 
     @Test
-    void navigationOhneSeitenIstUnsichtbar() {
+    void navigationOhneSeitenIstUnsichtbarUndHinweisKannAngezeigtWerden() {
         ReadlySeitennavigation navigation = ReadlySeitennavigation.erstelle(0, 0, seite -> fail("Kein Seitenwechsel"));
         assertFalse(navigation.isVisible());
+
+        // Der Newsfeed kann bei leerer Liste oder Ladefehler trotzdem einen Hinweis anzeigen.
+        navigation.zeigeHinweis("Keine Einträge");
+        assertTrue(navigation.isVisible());
+        assertFalse(schaltflaeche(navigation, "Vorherige Seite").isEnabled());
+        assertFalse(schaltflaeche(navigation, "Nächste Seite").isEnabled());
+
+        List<Span> anzeigen = navigation.getChildren()
+                .filter(HorizontalLayout.class::isInstance)
+                .flatMap(komponente -> komponente.getChildren())
+                .filter(Span.class::isInstance)
+                .map(Span.class::cast)
+                .toList();
+        Span hinweis = anzeigen.stream()
+                .filter(span -> "Keine Einträge".equals(span.getText()))
+                .findFirst().orElseThrow();
+        assertTrue(hinweis.isVisible());
+        assertEquals(1L, anzeigen.stream().filter(Span::isVisible).count());
+
+        navigation.zeigeHinweis("Laden fehlgeschlagen");
+        assertEquals("Laden fehlgeschlagen", hinweis.getText());
+        assertTrue(hinweis.isVisible());
+
+        // Nach einem erfolgreichen Neuladen erscheint wieder die ursprüngliche Seitenanzeige.
+        navigation.aktualisiere(0, 3);
+        assertTrue(navigation.isVisible());
+        assertFalse(hinweis.isVisible());
+        assertEquals(2L, anzeigen.stream().filter(Span::isVisible).count());
+        assertTrue(anzeigen.stream().anyMatch(span -> span.isVisible() && "1".equals(span.getText())));
+        assertTrue(anzeigen.stream().anyMatch(span -> span.isVisible() && "/ 3".equals(span.getText())));
+        assertTrue(schaltflaeche(navigation, "Nächste Seite").isEnabled());
     }
 
     @Test

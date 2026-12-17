@@ -2,6 +2,7 @@
 
 package com.softwareprojekt.gruppe8.tagebuch.views;
 
+import com.softwareprojekt.gruppe8.common.views.ReadlySeitennavigation;
 import com.softwareprojekt.gruppe8.tagebuch.domain.FreundeChallengeTyp;
 import com.softwareprojekt.gruppe8.tagebuch.domain.FreundeTeilnahmeStatus;
 import com.softwareprojekt.gruppe8.tagebuch.service.FreundeChallengeService;
