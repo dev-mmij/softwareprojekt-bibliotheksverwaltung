@@ -41,9 +41,9 @@
 
 .katalog-sidebar {
     position: sticky;
-    top: 2rem;
+    top: 1rem;
     align-self: flex-start;
-    max-height: calc(100vh - 4rem);
+    max-height: calc(100vh - 10rem);
     overflow-y: auto;
 
     width: 260px;
@@ -121,4 +121,90 @@
     background-color: #fdf3e7;
     color: #8b3a2b;
     border-color: #e6c2a8;
+}
+
+/* =========================================
+    Responsives Layout für die KatalogView
+   ========================================= */
+
+/* Tablet & kleinere Laptops (unter 960px) */
+@media (max-width: 960px) {
+    .katalog-main {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 1.5rem;
+    }
+
+    .katalog-sidebar {
+        position: static !important;
+        top: auto;
+        align-self: stretch;
+        max-height: none;
+        overflow-y: visible;
+
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+/* Smartphone (unter 640px) */
+@media (max-width: 640px) {
+    .katalog-view {
+        padding: 1rem;
+    }
+
+    /* Suchzeile: Feld und Button untereinander */
+    .katalog-search-btn {
+        width: 100%;
+    }
+
+    /* Buchkarte: Cover oben/mittig, Infos und Buttons darunter */
+    .buch-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 1rem;
+    }
+
+    .buch-card__cover {
+        width: 100%;
+        max-width: 160px;
+        height: auto;
+        align-self: center;
+    }
+
+    .buch-card__details-btn {
+        width: 100%;
+    }
+}
+
+/* Desktop: Chevron verstecken, Filter-Inhalt immer sichtbar */
+.katalog-sidebar__chevron {
+    display: none;
+    transition: transform 0.2s ease;
+    color: var(--readly-text-sekundaer);
+}
+
+/* Tablet & Smartphone (unter 960px): einklappbar */
+@media (max-width: 960px) {
+    .katalog-sidebar__header {
+        cursor: pointer;
+    }
+
+    .katalog-sidebar__icon {
+        display: none;
+    }
+
+    .katalog-sidebar__chevron {
+        display: inline-flex;
+    }
+
+    .katalog-sidebar__body {
+        display: none;
+    }
+
+    .katalog-sidebar.is-open .katalog-sidebar__body {
+        display: flex;
+    }
 }

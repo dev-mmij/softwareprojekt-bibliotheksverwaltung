@@ -42,18 +42,28 @@ public class KatalogFilterSidebar extends VerticalLayout {
         setPadding(true);
         setSpacing(true);
 
-        // Kopfbereich mit Überschrift und Filter-Icon
+        // Header mit Titel und Toggle-Icon
         HorizontalLayout header = new HorizontalLayout();
         header.setWidthFull();
         header.setJustifyContentMode(JustifyContentMode.BETWEEN);
         header.setAlignItems(Alignment.CENTER);
+        header.addClassName("katalog-sidebar__header");
 
         H3 title = new H3("Filter");
         title.addClassName("katalog-sidebar__title");
+
         Icon icon = VaadinIcon.SLIDERS.create();
         icon.setSize("18px");
         icon.addClassName("katalog-sidebar__icon");
-        header.add(title, icon);
+
+        Icon chevron = VaadinIcon.CHEVRON_DOWN.create();
+        chevron.setSize("18px");
+        chevron.addClassName("katalog-sidebar__chevron");
+
+        header.add(title, icon, chevron);
+
+
+
 
         // Genre-Mehrfachauswahl
         genreFilter.setLabel("Genre");
@@ -87,7 +97,28 @@ public class KatalogFilterSidebar extends VerticalLayout {
         Hr divider = new Hr();
         divider.addClassName("katalog-sidebar__divider");
 
-        add(header, genreFilter, divider, spracheFilter, bewertungFilter, leseprobeFilter, resetBtn);
+        // Inhalt, der auf Mobilgeräten eingeklappt wird
+        VerticalLayout filterBody = new VerticalLayout(
+                genreFilter, divider, spracheFilter, bewertungFilter, leseprobeFilter, resetBtn
+        );
+        filterBody.setPadding(false);
+        filterBody.setSpacing(true);
+        filterBody.setWidthFull();
+        filterBody.addClassName("katalog-sidebar__body");
+
+        // Klick auf den Header schaltet "is-open" um
+        header.addClickListener(e -> {
+            boolean open = hasClassName("is-open");
+            if (open) {
+                removeClassName("is-open");
+                chevron.getStyle().remove("transform");
+            } else {
+                addClassName("is-open");
+                chevron.getStyle().set("transform", "rotate(180deg)");
+            }
+        });
+
+        add(header, filterBody);
     }
 
     public void resetValues() {

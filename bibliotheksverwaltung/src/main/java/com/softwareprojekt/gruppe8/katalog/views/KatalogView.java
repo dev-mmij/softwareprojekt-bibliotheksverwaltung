@@ -139,7 +139,7 @@ public class KatalogView extends VerticalLayout {
         searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
         searchField.setClearButtonVisible(true);
         searchField.setValueChangeMode(ValueChangeMode.LAZY);
-        searchField.setWidthFull();
+        searchField.setMinWidth("200px");
         searchField.addClassName("katalog-search-field");
         searchField.addValueChangeListener(e -> updateList());
 
@@ -149,6 +149,7 @@ public class KatalogView extends VerticalLayout {
 
         HorizontalLayout row = new HorizontalLayout(searchField, searchButton);
         row.setWidthFull();
+        row.getStyle().set("flex-wrap", "wrap");
         row.setAlignItems(Alignment.CENTER);
         row.setFlexGrow(1, searchField);
         return row;
@@ -185,6 +186,7 @@ public class KatalogView extends VerticalLayout {
 
         HorizontalLayout topBar = new HorizontalLayout(resultCountLabel, sortComboBox);
         topBar.setWidthFull();
+        topBar.getStyle().set("flex-wrap", "wrap").set("gap", "0.75rem");
         topBar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         topBar.setAlignItems(Alignment.CENTER);
 
