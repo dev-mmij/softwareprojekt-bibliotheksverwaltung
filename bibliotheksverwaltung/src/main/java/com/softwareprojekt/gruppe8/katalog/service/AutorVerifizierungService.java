@@ -15,6 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Service zur Verwaltung des Autoren Verifizierungsprozesses (Antragstellung,
+ * Übersicht offener Anträge sowie Admin Freigabe bzw. Ablehnung)
+ *
+ * @author Marco Mijatovic
+ */
+
 @Service
 public class AutorVerifizierungService {
 
@@ -33,11 +40,25 @@ public class AutorVerifizierungService {
         this.authenticatedUser = authenticatedUser;
     }
 
+    /**
+     * Lädt den aktuell angemeldeten Nutzer frisch aus der Datenbank (inkl. verknüpftem Profil).
+     *
+     * @return ein Optional Objekt mit dem aktuellen User oder leer, falls nicht angemeldet
+     */
     @Transactional(readOnly = true)
     public Optional<User> getCurrentUser() {
         return authenticatedUser.get().flatMap(u -> userRepository.findById(u.getId()));
     }
 
+    /**
+     * Reicht einen Verifizierungsantrag für den aktuell angemeldeten Nutzer ein und setzt dessen Status auf PENDING
+     *
+     * @param kuenstlerName gewünschter Autorenname oder Pseudonym
+     * @param begruendung   optionale Begründung für die Prüfung durch Administratoren
+     * @throws AccessDeniedException    falls kein Nutzer angemeldet ist
+     * @throws IllegalStateException    falls der Nutzer bereits verifiziert ist oder ein Antrag offen ist
+     * @throws IllegalArgumentException falls kuenstlerName leer ist
+     */
     @Transactional
     public void antragStellen(String kuenstlerName, String begruendung) {
         User current = getCurrentUser()
@@ -59,16 +80,29 @@ public class AutorVerifizierungService {
         userRepository.save(current);
     }
 
+    /**
+     * Liefert alle Nutzerkonten, deren Autoren-Verifizierung aktuell zur Prüfung ausstehen
+     *
+     * @return Liste der Nutzer mit Status PENDING
+     */
     @Transactional(readOnly = true)
     public List<User> findOffeneAntraege() {
         return userRepository.findByAutorVerifizierungStatus(AutorVerifizierungStatus.PENDING);
     }
 
+    /**
+     * Gibt einen Verifizierungsantrag frei, verknüpft den Nutzer mit einem bestehenden
+     * oder neu angelegten Autor Eintrag und vergibt die Rolle AUTHOR
+     * (sofern der Nutzer nicht bereits ADMIN ist).
+     *
+     * @throws IllegalArgumentException falls kein Nutzer mit der angegebenen ID existiert
+     */
     @Transactional
     public void antragFreigeben(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Nutzer nicht gefunden."));
 
+        // Antragsnamen bevorzugen, sonst auf den Anzeigenamen des Profils zurückfallen
         String autorName = (user.getAutorAntragName() != null && !user.getAutorAntragName().isBlank())
                 ? user.getAutorAntragName().trim()
                 : user.getProfil() != null && user.getProfil().getAnzeigename() != null
@@ -94,6 +128,11 @@ public class AutorVerifizierungService {
         userRepository.save(user);
     }
 
+    /**
+     * Lehnt einen offenen Verifizierungsantrag ab und setzt den Status auf REJECTED
+     *
+     * @throws IllegalArgumentException falls kein Nutzer mit der angegebenen ID existiert
+     */
     @Transactional
     public void antragAblehnen(Long userId) {
         User user = userRepository.findById(userId)

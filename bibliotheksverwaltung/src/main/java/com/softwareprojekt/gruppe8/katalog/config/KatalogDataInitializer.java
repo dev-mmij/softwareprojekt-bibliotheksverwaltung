@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
 /**
 CommandLineRunner, der beim Start der Anwendung ausgeführt wird und den Katalog mit Daten aus einer CSV-Datei initialisiert.
 Wenn die Bücher bereits in der Datenbank vorhanden sind, werden sie nicht erneut hinzugefügt.
@@ -26,6 +27,7 @@ Neu hinzugefügte Bücher werden in der Konsole ausgegeben.
 
 @author Marco Mijatovic
 */
+
 @Configuration
 public class KatalogDataInitializer {
 

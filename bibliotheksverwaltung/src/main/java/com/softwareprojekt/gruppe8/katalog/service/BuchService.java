@@ -6,7 +6,6 @@ import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.GenreRepository;
-import com.softwareprojekt.gruppe8.katalog.repository.VerlagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,40 +13,50 @@ import java.util.List;
 import java.util.Set;
 import java.util.Optional;
 
+/**
+ * Service zur Verwaltung des Buchkatalogs (Abrufen, Suchen, Speichern, Löschen
+ * sowie Veröffentlichen neuer Bücher inklusive Autoren und Genre Zuordnung)
+ *
+ * @author Marco Mijatovic
+ */
 @Service
-@Transactional(readOnly = true) //Verknüpfte Daten wie Autor, Verlag und Genre werden mitgeladen, um LazyInitializationException in Vaadin zu vermeiden
+@Transactional(readOnly = true)
 public class BuchService {
 
     private final BuchRepository buchRepository;
     private final AutorRepository autorRepository;
     private final GenreRepository genreRepository;
-    private final VerlagRepository verlagRepository;
 
     public BuchService(BuchRepository buchRepository,
-                    AutorRepository autorRepository,
-                    GenreRepository genreRepository,
-                    VerlagRepository verlagRepository) {
+                        AutorRepository autorRepository,
+                        GenreRepository genreRepository) {
         this.buchRepository = buchRepository;
         this.autorRepository = autorRepository;
         this.genreRepository = genreRepository;
-        this.verlagRepository = verlagRepository;
     }
 
     public List<Buch> findAllBuecher() {
         return buchRepository.findAll();
     }
 
-    public List<Buch> searchByTitel(String suchbegriff) {
-        if (suchbegriff == null || suchbegriff.isBlank()) {
-            return buchRepository.findAll();
-        }
-        return buchRepository.findByTitelContainingIgnoreCase(suchbegriff.trim());
-    }
-
+    /**
+     * Lädt ein Buch anhand seiner ID inklusive verknüpfter Details (Autor, Verlag, Genre),
+     * um LazyInitializationExceptions in der Oberfläche zu vermeiden.
+     *
+     * @param id ID des Buches
+     * @return Optional Objekt mit dem gefundenen Buch oder leer
+     */
     public Optional<Buch> findById(Long id) {
         return buchRepository.findWithDetailsById(id);
     }
 
+    /**
+     * Speichert ein neues oder aktualisiertes Buch in der Datenbank.
+     *
+     * @param buch das zu speichernde Buch
+     * @return das gespeicherte Buch Objekt
+     * @throws IllegalArgumentException falls buch null ist
+     */
     @Transactional
     public Buch saveBuch(Buch buch) {
         if (buch == null) {
@@ -56,6 +65,7 @@ public class BuchService {
         return buchRepository.save(buch);
     }
 
+    //Löscht ein Buch aus der Datenbank (ignoriert null-Werte)
     @Transactional
     public void deleteBuch(Buch buch) {
         if (buch != null) {
@@ -79,6 +89,19 @@ public class BuchService {
                 .toList();
     }
 
+    /**
+     * Veröffentlicht ein neues Buch im Katalog. Existiert der angegebene Autor noch nicht, wird er
+     * automatisch neu angelegt; ein passendes Genre wird verknüpft, sofern vorhanden.
+     *
+     * @param titel       Buchtitel
+     * @param autorName   Name des Autors oder der Autorin
+     * @param genreName   Bezeichnung des Genres
+     * @param klappentext Beschreibung bzw. Klappentext
+     * @param sprache     Sprache des Buches
+     * @param seitenzahl  Seitenzahl
+     * @param isbn        ISBN-10 oder ISBN-13 (mit oder ohne Bindestriche)
+     * @return das neu gespeicherte Buch-Objekt
+     */
     @Transactional
     public Buch veroeffentlicheBuch(String titel,
                                     String autorName,
@@ -95,6 +118,7 @@ public class BuchService {
         neuesBuch.setBeschreibung(klappentext.trim());
         neuesBuch.setSprache(sprache);
 
+        // Seitenzahl und ISBN sind auf DB Ebene nullable, im Upload Prozess aber verbindlich durch BuchUploadValidator. Daher hier nur eine zusätzliche Prüfung auf null, um NPE zu vermeiden.
         if (seitenzahl != null) {
             neuesBuch.setSeitenzahl(seitenzahl);
         }
@@ -102,6 +126,7 @@ public class BuchService {
             neuesBuch.setIsbn(isbn.replaceAll("[^0-9Xx]", ""));
         }
 
+        // Vorhandenen Autor wiederverwenden oder bei Bedarf neu anlegen
         Autor autor = autorRepository.findAll().stream()
                 .filter(a -> a.getName() != null && a.getName().equalsIgnoreCase(cleanAutorName))
                 .findFirst()

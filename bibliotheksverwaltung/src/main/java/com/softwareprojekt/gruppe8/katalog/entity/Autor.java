@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Autorentität, die einen Autor eines Buches repräsentiert.
+ * 
+ * @author Marco Mijatovic
+ */
+
 @Entity
 @Table(name = "autor")
 public class Autor {
@@ -30,6 +36,10 @@ public class Autor {
     // Getter & Setter
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getName() {

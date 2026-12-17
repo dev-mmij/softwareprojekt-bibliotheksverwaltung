@@ -4,6 +4,12 @@ import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Verlag-Entität, die die Informationen eines Verlags in der Bibliotheksverwaltung repräsentiert.
+ * 
+ * @author Marco Mijatovic
+ */
+
 @Entity
 @Table(name = "verlag")
 public class Verlag {
@@ -24,6 +30,10 @@ public class Verlag {
     // Getter & Setter
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getName() {
