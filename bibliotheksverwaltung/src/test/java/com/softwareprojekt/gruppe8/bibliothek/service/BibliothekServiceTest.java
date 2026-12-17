@@ -6,7 +6,6 @@ import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
 import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
 import com.softwareprojekt.gruppe8.bibliothek.repository.RegalRepository;
 import com.softwareprojekt.gruppe8.bibliothek.repository.WunschlisteneintragRepository;
-import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.tagebuch.service.ChallengeService;

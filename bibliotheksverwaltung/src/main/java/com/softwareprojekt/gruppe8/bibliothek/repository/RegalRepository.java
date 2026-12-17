@@ -12,13 +12,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+// Zugriff auf die Tabelle regal
 public interface RegalRepository extends JpaRepository<Regal, Long> {
 
-    // Regal-Übersicht: Einträge und Bücher mitladen.
+    // alle Regale eines Benutzers, alphabetisch sortiert (für die Regal-Übersicht)
+    // Einträge und Bücher gleich mitladen, damit die Regalkarten die Anzahl und die Cover zeigen können
     @EntityGraph(attributePaths = {"eintraege", "eintraege.buch"})
     List<Regal> findByBenutzerOrderByNameAsc(User benutzer);
 
-    // Regal-Detailansicht: zusätzlich die Autoren.
+    // ein Regal mit allen Büchern für die Detailseite zusätzlich mit Autoren
     @EntityGraph(attributePaths = {
             "eintraege",
             "eintraege.buch",
@@ -26,7 +28,7 @@ public interface RegalRepository extends JpaRepository<Regal, Long> {
     })
     Optional<Regal> findWithEintraegeById(Long id);
 
-    // Prüft, ob der Benutzer bereits ein Regal mit diesem Namen hat.
+    // IgnoreCase = Groß- und Kleinschreibung egal, "Klassiker" und "klassiker" gelten als gleich
     boolean existsByBenutzerAndNameIgnoreCase(User benutzer, String name);
 
     @Modifying

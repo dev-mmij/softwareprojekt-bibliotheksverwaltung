@@ -4,7 +4,7 @@ package com.softwareprojekt.gruppe8.tagebuch.service;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
-import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.tagebuch.datatransfer.Buchabschluss;
 import org.springframework.stereotype.Service;

@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.bibliothek.views;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
-import com.softwareprojekt.gruppe8.bibliothek.RegalService;
+import com.softwareprojekt.gruppe8.bibliothek.service.RegalService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
