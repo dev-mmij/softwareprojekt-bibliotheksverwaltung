@@ -9,18 +9,24 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.util.List;
 
-import org.vaadin.lineawesome.LineAwesomeIconUrl;
-
+/**
+ * Administrationsansicht zur Prüfung und Bearbeitung offener Autoren-Verifizierungsanträge.
+ * Nur für Nutzerinnen und Nutzer mit der Rolle ADMIN zugänglich.
+ * Ermöglicht das Freigeben oder Ablehnen eingegangener Anträge in einer Tabellenübersicht.
+ * 
+ * @author Marco Mijatovic
+ */
 @Route(value = "admin/autoren", layout = MainLayout.class)
 @PageTitle("Autoren-Verifizierung")
 @Menu(order = 904, icon = LineAwesomeIconUrl.USER_CHECK_SOLID)
@@ -32,6 +38,10 @@ public class AdminAutorenView extends Div {
     private final Grid<User> grid = new Grid<>(User.class, false);
     private final Paragraph emptyHint = new Paragraph("Aktuell liegen keine offenen Verifizierungsanträge vor.");
 
+    /**
+     * Erstellt die View, baut das Layout inklusive Kopfbereich und Card auf,
+     * konfiguriert das Grid und lädt initial die offenen Anträge.
+     */
     public AdminAutorenView(AutorVerifizierungService verifizierungService) {
         this.verifizierungService = verifizierungService;
 
@@ -60,6 +70,11 @@ public class AdminAutorenView extends Div {
         refreshGrid();
     }
 
+    /**
+     * Konfiguriert die Spalten des Grids für die offenen Anträge
+     * (Anzeigename, E-Mail, beantragter Autorenname, Begründung)
+     * sowie die Aktionsspalte mit Buttons zum Freigeben und Ablehnen.
+     */
     private void configureGrid() {
         grid.addColumn(u -> u.getProfil() != null
                         && u.getProfil().getAnzeigename() != null
@@ -70,6 +85,7 @@ public class AdminAutorenView extends Div {
         grid.addColumn(u -> u.getAutorAntragBegruendung() != null && !u.getAutorAntragBegruendung().isBlank()
                 ? u.getAutorAntragBegruendung() : "-").setHeader("Begründung / Nachweis").setFlexGrow(1);
 
+        // Aktionsspalte mit Freigeben- und Ablehnen-Button pro Zeile
         grid.addComponentColumn(user -> {
             Button freigebenBtn = new Button("Freigeben", e -> {
                 verifizierungService.antragFreigeben(user.getId());
@@ -98,6 +114,10 @@ public class AdminAutorenView extends Div {
         }).setHeader("Aktion").setAutoWidth(true);
     }
 
+    /**
+     * Lädt die offenen Verifizierungsanträge neu und schaltet
+     * je nach Ergebnis zwischen dem Leer-Hinweis und dem Grid um.
+     */
     private void refreshGrid() {
         List<User> antraege = verifizierungService.findOffeneAntraege();
         boolean hatAntraege = !antraege.isEmpty();
