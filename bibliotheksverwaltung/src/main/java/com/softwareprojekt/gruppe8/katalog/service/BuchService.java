@@ -41,10 +41,10 @@ public class BuchService {
 
     /**
      * Lädt ein Buch anhand seiner ID inklusive verknüpfter Details (Autor, Verlag, Genre),
-     * um {@code LazyInitializationException} in der Oberfläche zu vermeiden.
+     * um LazyInitializationExceptions in der Oberfläche zu vermeiden.
      *
-     * @param id Datenbank-ID des Buches
-     * @return {@link Optional} mit dem gefundenen Buch oder leer
+     * @param id ID des Buches
+     * @return Optional Objekt mit dem gefundenen Buch oder leer
      */
     public Optional<Buch> findById(Long id) {
         return buchRepository.findWithDetailsById(id);
@@ -54,8 +54,8 @@ public class BuchService {
      * Speichert ein neues oder aktualisiertes Buch in der Datenbank.
      *
      * @param buch das zu speichernde Buch
-     * @return das gespeicherte {@link Buch}-Objekt
-     * @throws IllegalArgumentException falls {@code buch} {@code null} ist
+     * @return das gespeicherte Buch Objekt
+     * @throws IllegalArgumentException falls buch null ist
      */
     @Transactional
     public Buch saveBuch(Buch buch) {
@@ -65,11 +65,7 @@ public class BuchService {
         return buchRepository.save(buch);
     }
 
-    /**
-     * Löscht ein Buch aus der Datenbank (ignoriert {@code null}-Werte).
-     *
-     * @param buch das zu löschende Buch
-     */
+    //Löscht ein Buch aus der Datenbank (ignoriert null-Werte)
     @Transactional
     public void deleteBuch(Buch buch) {
         if (buch != null) {
@@ -94,8 +90,7 @@ public class BuchService {
     }
 
     /**
-     * Veröffentlicht ein neues Buch im Katalog. Eine vorhandene ISBN wird normalisiert
-     * (nur Ziffern und {@code X}). Existiert der angegebene Autor noch nicht, wird er
+     * Veröffentlicht ein neues Buch im Katalog. Existiert der angegebene Autor noch nicht, wird er
      * automatisch neu angelegt; ein passendes Genre wird verknüpft, sofern vorhanden.
      *
      * @param titel       Buchtitel
@@ -103,9 +98,9 @@ public class BuchService {
      * @param genreName   Bezeichnung des Genres
      * @param klappentext Beschreibung bzw. Klappentext
      * @param sprache     Sprache des Buches
-     * @param seitenzahl  optionale Seitenzahl
-     * @param isbn        optionale ISBN-10 oder ISBN-13 (mit oder ohne Bindestriche)
-     * @return das neu gespeicherte {@link Buch}-Objekt
+     * @param seitenzahl  Seitenzahl
+     * @param isbn        ISBN-10 oder ISBN-13 (mit oder ohne Bindestriche)
+     * @return das neu gespeicherte Buch-Objekt
      */
     @Transactional
     public Buch veroeffentlicheBuch(String titel,
@@ -123,6 +118,7 @@ public class BuchService {
         neuesBuch.setBeschreibung(klappentext.trim());
         neuesBuch.setSprache(sprache);
 
+        // Seitenzahl und ISBN sind auf DB Ebene nullable, im Upload Prozess aber verbindlich durch BuchUploadValidator. Daher hier nur eine zusätzliche Prüfung auf null, um NPE zu vermeiden.
         if (seitenzahl != null) {
             neuesBuch.setSeitenzahl(seitenzahl);
         }
