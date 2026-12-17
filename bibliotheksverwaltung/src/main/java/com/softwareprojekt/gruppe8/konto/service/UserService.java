@@ -3,7 +3,11 @@ package com.softwareprojekt.gruppe8.konto.service;
 import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
 import com.softwareprojekt.gruppe8.bibliothek.repository.RegalRepository;
 import com.softwareprojekt.gruppe8.bibliothek.repository.WunschlisteneintragRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
+import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsfeedbackRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorFollowRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.BlockierungRepository;
@@ -32,6 +36,7 @@ public class UserService {
     private final UserRepository repository;
     private final PasswortResetService passwortResetService;
     private final EmpfehlungRepository empfehlungRepository;
+    private final EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository;
     private final AutorFollowRepository autorFollowRepository;
     private final PasswortResetCodeRepository passwortResetCodeRepository;
     private final FreundschaftRepository freundschaftRepository;
@@ -43,11 +48,15 @@ public class UserService {
     private final BibliothekseintragRepository bibliothekseintragRepository;
     private final RegalRepository regalRepository;
     private final WunschlisteneintragRepository wunschlisteneintragRepository;
+    private final CommentLikeRepository commentLikeRepository;
+    private final CommentRepository commentRepository;
+    private final RatingRepository ratingRepository;
 
     public UserService(
             UserRepository repository,
             PasswortResetService passwortResetService,
             EmpfehlungRepository empfehlungRepository,
+            EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository,
             AutorFollowRepository autorFollowRepository,
             PasswortResetCodeRepository passwortResetCodeRepository,
             FreundschaftRepository freundschaftRepository,
@@ -58,11 +67,15 @@ public class UserService {
             StummschaltungRepository stummschaltungRepository,
             BibliothekseintragRepository bibliothekseintragRepository,
             RegalRepository regalRepository,
-            WunschlisteneintragRepository wunschlisteneintragRepository
+            WunschlisteneintragRepository wunschlisteneintragRepository,
+            CommentLikeRepository commentLikeRepository,
+            CommentRepository commentRepository,
+            RatingRepository ratingRepository
     ) {
         this.repository = repository;
         this.passwortResetService = passwortResetService;
         this.empfehlungRepository = empfehlungRepository;
+        this.empfehlungsfeedbackRepository = empfehlungsfeedbackRepository;
         this.autorFollowRepository = autorFollowRepository;
         this.passwortResetCodeRepository = passwortResetCodeRepository;
         this.freundschaftRepository = freundschaftRepository;
@@ -74,6 +87,9 @@ public class UserService {
         this.bibliothekseintragRepository = bibliothekseintragRepository;
         this.regalRepository = regalRepository;
         this.wunschlisteneintragRepository = wunschlisteneintragRepository;
+        this.commentLikeRepository = commentLikeRepository;
+        this.commentRepository = commentRepository;
+        this.ratingRepository = ratingRepository;
     }
 
     public Optional<User> get(Long id) {
@@ -149,6 +165,7 @@ public class UserService {
         User user = findeNutzerOderFehler(userId);
 
         empfehlungRepository.deleteAllByBenutzer(user);
+        empfehlungsfeedbackRepository.deleteAllByBenutzer(user);
         autorFollowRepository.deleteAllByUser_Id(userId);
         passwortResetCodeRepository.loescheAlleVon(user);
         freundschaftRepository.loescheAlleVonNutzer(userId);
@@ -168,6 +185,13 @@ public class UserService {
 
         regalRepository.loescheAlleVonNutzer(userId);
         bibliothekseintragRepository.loescheAlleVonNutzer(userId);
+
+        // Likes des Nutzers und Likes auf seinen Kommentaren zuerst löschen.
+        commentLikeRepository.loescheLikesVonNutzer(userId);
+        commentLikeRepository.loescheLikesAufKommentarenVonNutzer(userId);
+        commentRepository.loescheAlleVonNutzer(userId);
+
+        ratingRepository.loescheAlleVonNutzer(userId);
 
         // Das Profil wird laut bisherigem Code durch CascadeType.ALL
         // und orphanRemoval mitgelöscht.
