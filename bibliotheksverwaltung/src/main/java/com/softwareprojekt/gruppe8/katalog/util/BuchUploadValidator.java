@@ -6,15 +6,37 @@ import com.softwareprojekt.gruppe8.katalog.views.components.buchhochladen.BuchHo
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Validiert alle Pflichtangaben und Voraussetzungen vor dem Hochladen bzw. Veröffentlichen eines Buches.
+ * Liefert ein ValidationResult mit Status-Flag und passender Meldung für die Benutzeroberfläche.
+ * 
+ * @author Marco Mijatovic
+ */
+
 public class BuchUploadValidator {
 
+    /**
+     * Ergebnis der Validierung.
+     *
+     * @param valid         true, wenn alle Pflichtangaben gültig und vollständig sind
+     * @param statusMessage Hinweistext für die UI (z. B. Bereit-Meldung oder Hinweis auf fehlende Felder)
+     */
     public record ValidationResult(boolean valid, String statusMessage) {}
 
+    /**
+     * Prüft sämtliche Eingabefelder, die hochgeladene Buchdatei sowie die Rechtebestätigung.
+     *
+     * @param angaben           Karte mit den eingegebenen Buch-Metadaten (Titel, Autor, ISBN etc.)
+     * @param buchHochladenCard Upload-Komponente für die Buchdatei
+     * @param rechteBestaetigt  true, wenn der Nutzer die Veröffentlichungsrechte bestätigt hat
+     * @return ein ValidationResult mit Validierungsstatus und benutzerfreundlicher Meldung
+     */
     public ValidationResult validate(BuchAngabenCard angaben,
                                     BuchHochladenCard buchHochladenCard,
                                     boolean rechteBestaetigt) {
         List<String> fehlend = new ArrayList<>();
 
+        // Alle Pflichtfelder und Voraussetzungen prüfen und fehlende Einträge sammeln
         if (isBlank(angaben.getTitel())) fehlend.add("der Buchtitel");
         if (isBlank(angaben.getAutor())) fehlend.add("Autor/in");
         if (isBlank(angaben.getGenre())) fehlend.add("das Genre");
@@ -34,6 +56,10 @@ public class BuchUploadValidator {
         return new ValidationResult(false, "* Erforderlich · Bitte fülle noch alle Pflichtfelder aus (" + fehlend.size() + " offen).");
     }
 
+    /**
+     * Hilfsmethode gegen NPE (prüft ob null, wenn nicht -> value.isBlank() aufrufen)
+     * Verhindert, dass Leerzeichen genutzt werden, um Pflichtfelder zu umgehen
+     */
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
