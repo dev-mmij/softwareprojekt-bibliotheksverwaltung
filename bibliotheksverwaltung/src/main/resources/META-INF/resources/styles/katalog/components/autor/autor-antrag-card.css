@@ -1,0 +1,46 @@
+.autor-antrag-card {
+    background: var(--readly-flaeche);
+    border: 1px solid var(--readly-rahmen);
+    border-radius: 8px;
+    padding: var(--lumo-space-l);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-m);
+}
+
+.autor-antrag-card__title {
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 1.15rem;
+    margin: 0;
+    color: var(--readly-text);
+}
+
+.autor-antrag-card__info {
+    margin: 0;
+    color: var(--readly-text-sekundaer);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.autor-antrag-card__input {
+    --lumo-border-radius-m: 6px;
+    --lumo-contrast-10pct: var(--readly-rahmen);
+    --lumo-primary-color: #7A2E3A;
+}
+
+.autor-antrag-card__textarea {
+    min-height: 90px;
+}
+
+.autor-antrag-card__primary-btn {
+    background: #7A2E3A;
+    color: white;
+    cursor: pointer;
+}
+
+.autor-antrag-card__footer {
+    border-top: 1px solid var(--readly-rahmen);
+    padding-top: 16px;
+    margin-top: 4px;
+}
