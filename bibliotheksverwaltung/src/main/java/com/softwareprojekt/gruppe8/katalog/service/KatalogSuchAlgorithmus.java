@@ -163,7 +163,7 @@ public class KatalogSuchAlgorithmus {
             }
         }
 
-        // Bonus, wenn ALLE eingegebenen Suchwörter irgendwo im Buch vorkommen
+        // Bonus, wenn ALLE eingegebenen Suchtokens irgendwo im Buch vorkommen
         if (tokens.length > 1 && gematchteTokens == tokens.length) {
             score += 30.0;
         }
@@ -183,15 +183,23 @@ public class KatalogSuchAlgorithmus {
 
     /**
      * Berechnet die normalisierte Ähnlichkeit (0.0 bis 1.0) basierend auf der Levenshtein-Distanz.
+     *
+     * @param s1 erster Vergleichsstring
+     * @param s2 zweiter Vergleichsstring
+     * @return Ähnlichkeitswert zwischen 0.0 (keine Übereinstimmung) und 1.0 (identisch)
      */
     public double berechneAehnlichkeit(String s1, String s2) {
         if (s1 == null || s2 == null) return 0.0;
         int maxLen = Math.max(s1.length(), s2.length());
-        if (maxLen == 0) return 1.0;
+        if (maxLen == 0) return 1.0; // um Division durch Null zu vermeiden
         int dist = levenshteinDistanz(s1, s2);
         return 1.0 - ((double) dist / maxLen);
     }
 
+    /**
+     * Berechnet die Levenshtein-Distanz (minimale Anzahl an Einfüge-, Lösch- und
+     * Ersetzungsoperationen) zwischen zwei Strings mit speichereffizienter DP-Zeile.
+     */
     private int levenshteinDistanz(String a, String b) {
         int[] dp = new int[b.length() + 1];
         for (int j = 0; j <= b.length(); j++) dp[j] = j;
@@ -209,15 +217,18 @@ public class KatalogSuchAlgorithmus {
         return dp[b.length()];
     }
 
+    // Normalisiert Eingabetexte durch Trimmen, Kleinschreibung und Zusammenfassen mehrfacher Leerzeichen
     private String normalize(String input) {
         return input == null ? "" : input.trim().toLowerCase().replaceAll("\\s+", " ");
     }
 
+    // Prüft, ob ein Buch dem ausgewählten Sprachfilter entspricht
     private boolean matchesSprache(Buch b, String selectedSprache) {
         if (selectedSprache == null || "Alle Sprachen".equals(selectedSprache)) return true;
         return b.getSprache() != null && b.getSprache().toLowerCase().contains(selectedSprache.toLowerCase());
     }
 
+    // Prüft, ob ein Buch die ausgewählte Mindestbewertung erfüllt
     private boolean matchesRating(Buch b, String bewertungFilter, Map<Long, RatingSummaryDto> ratings) {
         if (bewertungFilter == null || "Alle Bewertungen".equals(bewertungFilter)) return true;
         RatingSummaryDto summary = ratings.get(b.getId());
@@ -227,6 +238,7 @@ public class KatalogSuchAlgorithmus {
         return true;
     }
 
+    // Gibt einen Comparator basierend auf dem Sortierkriterium zurück
     private Comparator<SuchErgebnis> getComparator(String sort) {
         if ("Titel (A–Z)".equals(sort)) {
             return Comparator.comparing(r -> r.buch().getTitel(), String.CASE_INSENSITIVE_ORDER);

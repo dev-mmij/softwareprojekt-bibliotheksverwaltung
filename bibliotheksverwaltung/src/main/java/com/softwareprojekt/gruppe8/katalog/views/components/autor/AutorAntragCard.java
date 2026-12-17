@@ -8,6 +8,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Paragraph;
@@ -19,44 +20,36 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 
-public class AutorAntragCard extends Div {
+/**
+ * UI-Komponente (Card) zur Beantragung und Anzeige des Autoren-Verifizierungsstatus.
+ * Stellt je nach aktuellem Status des eingeloggten Nutzers entweder eine Statusmeldung
+ * oder das Antragsformular dar.
+ * 
+ * @author Marco Mijatovic
+ */
 
-    private static final String BURGUNDER = "#7A2E3A";
-    private static final String TEXT = "var(--readly-text)";
-    private static final String SEKUNDAER = "var(--readly-text-sekundaer)";
-    private static final String FLAECHE = "var(--readly-flaeche)";
-    private static final String RAHMEN = "var(--readly-rahmen)";
+@StyleSheet("./styles/katalog/components/autor/autor-antrag-card.css")
+public class AutorAntragCard extends Div {
 
     private final AutorVerifizierungService verifizierungService;
 
+    //Erstellt die Card und rendert den initialen Zustand anhand des aktuellen Nutzers
     public AutorAntragCard(AutorVerifizierungService verifizierungService) {
         this.verifizierungService = verifizierungService;
         addClassName("autor-antrag-card");
 
-        getStyle()
-                .set("background", FLAECHE)
-                .set("border", "1px solid " + RAHMEN)
-                .set("border-radius", "8px")
-                .set("padding", "var(--lumo-space-l)")
-                .set("box-sizing", "border-box")
-                .set("display", "flex")
-                .set("flex-direction", "column")
-                .set("gap", "var(--lumo-space-m)");
-
         render();
     }
 
+    // Baut den Inhalt der Card abhängig vom Login- und Verifizierungsstatus neu auf
     private void render() {
         removeAll();
 
         H2 title = new H2("Autoren-Verifizierung");
-        title.getStyle()
-                .set("font-family", "var(--readly-schrift-ueberschrift)")
-                .set("font-size", "1.15rem")
-                .set("margin", "0")
-                .set("color", TEXT);
+        title.addClassName("autor-antrag-card__title");
         add(title);
 
+        // Nicht eingeloggte Nutzer erhalten nur einen Hinweis auf den benötigten Login
         var userOpt = verifizierungService.getCurrentUser();
         if (userOpt.isEmpty()) {
             add(createInfoText("Bitte melde dich an, um dich als Autorin oder Autor verifizieren zu lassen."));
@@ -66,6 +59,7 @@ public class AutorAntragCard extends Div {
         User user = userOpt.get();
         AutorVerifizierungStatus status = user.getAutorVerifizierungStatus();
 
+        // Bereits verifizierte/r Autor/in
         if (status == AutorVerifizierungStatus.VERIFIED) {
             Span pill = new Span("✓ Verifizierte/r Autor/in");
             pill.addClassNames("autor-status-pill", "autor-status-verified");
@@ -81,6 +75,7 @@ public class AutorAntragCard extends Div {
             return;
         }
 
+        // Antrag wird aktuell geprüft
         if (status == AutorVerifizierungStatus.PENDING) {
             Span pill = new Span("⏳ Antrag in Prüfung");
             pill.addClassNames("autor-status-pill", "autor-status-pending");
@@ -90,12 +85,14 @@ public class AutorAntragCard extends Div {
             return;
         }
 
+        // Vorheriger Antrag wurde abgelehnt – erneute Einreichung darunter weiterhin möglich
         if (status == AutorVerifizierungStatus.REJECTED) {
             Span pill = new Span("✕ Antrag abgelehnt");
             pill.addClassNames("autor-status-pill", "autor-status-rejected");
             add(pill, createInfoText("Dein letzter Antrag wurde abgelehnt. Du kannst unten einen neuen Antrag einreichen."));
         }
 
+        // Antragsformular anzeigen (bei NONE oder REJECTED)
         Paragraph info = createInfoText(
                 "Lass dein Konto verifizieren, um deine eigene Autorenseite zu pflegen und unter deinem Autorennamen zu veröffentlichen."
         );
@@ -109,7 +106,7 @@ public class AutorAntragCard extends Div {
 
         TextArea begruendungField = new TextArea("Begründung / Nachweis");
         begruendungField.setWidthFull();
-        begruendungField.setMinHeight("90px");
+        begruendungField.addClassName("autor-antrag-card__textarea");
         styleInputField(begruendungField);
 
         Button antragBtn = createPrimaryButton("Als Autor verifizieren lassen");
@@ -118,6 +115,7 @@ public class AutorAntragCard extends Div {
                 verifizierungService.antragStellen(nameField.getValue(), begruendungField.getValue());
                 Notification.show("Verifizierungsantrag wurde eingereicht.", 3000, Notification.Position.TOP_CENTER)
                         .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                // UI aktualisieren, damit direkt der Status "PENDING" angezeigt wird
                 render();
             } catch (Exception ex) {
                 Notification.show(ex.getMessage(), 3500, Notification.Position.TOP_CENTER)
@@ -128,41 +126,51 @@ public class AutorAntragCard extends Div {
         add(info, nameField, begruendungField, createActionFooter(antragBtn));
     }
 
+    /**
+     * Erzeugt einen einheitlich gestylten Informationstext.
+     *
+     * @param textContent der anzuzeigende Text
+     * @return formatierter {@link Paragraph}
+     */
     private Paragraph createInfoText(String textContent) {
         Paragraph p = new Paragraph(textContent);
-        p.getStyle()
-                .set("margin", "0")
-                .set("color", SEKUNDAER)
-                .set("font-size", "0.9rem")
-                .set("line-height", "1.45");
+        p.addClassName("autor-antrag-card__info");
         return p;
     }
 
+    /**
+     * Weist Eingabefeldern die gemeinsame CSS-Klasse für das Card-Design zu.
+     *
+     * @param feld Eingabekomponente (z. B. {@link TextField} oder {@link TextArea})
+     */
     private void styleInputField(Component feld) {
-        feld.getStyle()
-                .set("--lumo-border-radius-m", "6px")
-                .set("--lumo-contrast-10pct", RAHMEN)
-                .set("--lumo-primary-color", BURGUNDER);
+        feld.addClassName("autor-antrag-card__input");
     }
 
+    /**
+     * Erstellt einen primären Aktionsbutton im Readly-Burgunder-Stil.
+     *
+     * @param label Beschriftung des Buttons
+     * @return gestylter {@link Button}
+     */
     private Button createPrimaryButton(String label) {
         Button btn = new Button(label);
         btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        btn.getStyle()
-                .set("background", BURGUNDER)
-                .set("color", "white")
-                .set("cursor", "pointer");
+        btn.addClassName("autor-antrag-card__primary-btn");
         return btn;
     }
 
+    /**
+     * Erstellt den rechtsbündigen Footer-Bereich mit oberer Trennlinie für den Hauptbutton.
+     *
+     * @param button der im Footer darzustellende Button
+     * @return {@link HorizontalLayout} als Footer-Container
+     */
     private HorizontalLayout createActionFooter(Button button) {
         HorizontalLayout aktionen = new HorizontalLayout(button);
         aktionen.setWidthFull();
         aktionen.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
-        aktionen.getStyle()
-                .set("border-top", "1px solid " + RAHMEN)
-                .set("padding-top", "16px")
-                .set("margin-top", "4px");
+        aktionen.addClassName("autor-antrag-card__footer");
         return aktionen;
     }
 }

@@ -11,6 +11,7 @@ import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.UI;
@@ -25,6 +26,16 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * Hero-Card auf der Buchdetailseite.
+ * Zeigt das Buchcover (mit textbasiertem Fallback), Titel, Genres, verlinkte Autoren,
+ * die aktuelle Durchschnittsbewertung, zentrale Metadaten sowie die Aktionen
+ * „Zur Bibliothek hinzufügen / entfernen“ und „Leseprobe lesen“.
+ * 
+ * @author Marco Mijatovic
+ */
+
+@StyleSheet("./styles/katalog/components/buchdetails/buch-details-card.css") 
 public class BuchDetailsCard extends HorizontalLayout {
 
     private final Buch buch;
@@ -35,6 +46,14 @@ public class BuchDetailsCard extends HorizontalLayout {
     private final Span heroSterneSpan = new Span("☆☆☆☆☆");
     private final Span heroRatingTextSpan = new Span("Noch keine Bewertungen");
 
+    /**
+     * Erstellt die Detailkarte für ein Buch.
+     *
+     * @param buch               die darzustellende {@link Buch}-Entität
+     * @param aktuellerEintragId ID des zugehörigen Bibliothekseintrags des Nutzers (oder {@code null}, falls nicht gespeichert)
+     * @param bibliothekService  Service zum Hinzufügen und Entfernen aus der persönlichen Bibliothek
+     * @param authenticatedUser  Zugriff auf den aktuell angemeldeten Nutzer
+     */
     public BuchDetailsCard(Buch buch,
                         Long aktuellerEintragId,
                         BibliothekService bibliothekService,
@@ -51,6 +70,12 @@ public class BuchDetailsCard extends HorizontalLayout {
         add(createCoverComponent(), createInfoColumn());
     }
 
+    /**
+     * Aktualisiert die Sterne- und Textanzeige der Durchschnittsbewertung im Kopfbereich.
+     *
+     * @param avgOpt Durchschnittswert (1.0 bis 5.0) oder leer, falls keine Bewertungen vorliegen
+     * @param count  Gesamtanzahl der abgegebenen Bewertungen
+     */
     public void updateRatingDisplay(Optional<Double> avgOpt, long count) {
         if (count == 0 || avgOpt.isEmpty()) {
             heroSterneSpan.setText("☆☆☆☆☆");
@@ -64,44 +89,51 @@ public class BuchDetailsCard extends HorizontalLayout {
         }
     }
 
+    /**
+     * Erstellt den Cover-Container inklusive Fallback-Text (Autor, Titel, Genre) und
+     * bindet das Cover über {@link Buch#getCoverUrl()} ein (erst lokal, dann Open Library API).
+     *
+     * @return {@link Div} mit dem fertigen Cover-Element
+     */
     private Div createCoverComponent() {
         Div wrapper = new Div();
         wrapper.addClassName("buchdetails-cover");
 
         String autorTop = buch.getAutoren().stream().map(Autor::getName).findFirst().orElse("");
         Span topAutor = new Span(autorTop);
-        topAutor.getStyle().set("font-size", "0.75rem").set("text-align", "center").set("opacity", "0.9");
+        topAutor.addClassName("buchdetails-cover__autor");
 
         Span centerTitel = new Span(buch.getTitel());
-        centerTitel.getStyle().set("font-size", "1.15rem").set("font-weight", "700")
-                .set("text-align", "center").set("line-height", "1.25");
+        centerTitel.addClassName("buchdetails-cover__titel");
 
         String genreBottom = buch.getGenres().stream().map(Genre::getBezeichnung).findFirst().orElse("BUCH").toUpperCase();
         Span bottomGenre = new Span(genreBottom);
-        bottomGenre.getStyle().set("font-size", "0.68rem").set("text-align", "center")
-                .set("letter-spacing", "0.08em").set("opacity", "0.85");
+        bottomGenre.addClassName("buchdetails-cover__genre");
 
-        wrapper.add(topAutor, centerTitel, bottomGenre);
+        Image img = new Image(buch.getCoverUrl(), buch.getTitel());
+        img.addClassName("buchdetails-cover__img");
+        // Bild ausblenden, falls Open Library 404 liefert (dann bleibt die Fallback-Karte sichtbar)
+        img.getElement().setAttribute("onerror", "this.style.display='none'");
 
-        if (buch.getIsbn() != null && !buch.getIsbn().isBlank()) {
-            String coverUrl = "https://covers.openlibrary.org/b/isbn/" + buch.getIsbn().trim() + "-L.jpg?default=false";
-            Image img = new Image(coverUrl, buch.getTitel());
-            img.addClassName("buchdetails-cover__img");
-            img.getElement().setAttribute("onerror", "this.style.display='none'");
-            wrapper.add(img);
-        }
+        wrapper.add(topAutor, centerTitel, bottomGenre, img);
         return wrapper;
     }
 
+    /**
+     * Erstellt die rechte Informationsspalte mit Genre-Badges, Titel, verlinkten Autoren,
+     * Bewertung, Kurz-Teaser, Metadaten-Zeile und den Aktionsbuttons.
+     *
+     * @return {@link VerticalLayout} als Informationsspalte
+     */
     private VerticalLayout createInfoColumn() {
         VerticalLayout infoCol = new VerticalLayout();
         infoCol.setPadding(false);
         infoCol.setSpacing(false);
-        infoCol.getStyle().set("gap", "0.65rem");
+        infoCol.addClassName("buchdetails-info-col");
 
-        // Genre-Badges
+        // Genre-Badges aufbauen
         HorizontalLayout genreBadges = new HorizontalLayout();
-        genreBadges.getStyle().set("gap", "0.5rem").set("flex-wrap", "wrap");
+        genreBadges.addClassName("buchdetails-genre-badges");
         for (Genre g : buch.getGenres()) {
             Span badge = new Span(g.getBezeichnung());
             badge.addClassName("buchdetails-genre-badge");
@@ -115,17 +147,18 @@ public class BuchDetailsCard extends HorizontalLayout {
                 ? "Unbekannter Autor"
                 : buch.getAutoren().stream().map(Autor::getName).collect(Collectors.joining(", "));
 
+        // Autorenzeile mit klickbaren Links zu den jeweiligen Autorenseiten
         HorizontalLayout autorLine = new HorizontalLayout();
         autorLine.setSpacing(false);
-        autorLine.getStyle().set("gap", "0.35rem").set("font-size", "0.95rem").set("flex-wrap", "wrap");
+        autorLine.addClassName("buchdetails-autor-line");
 
         Span vonSpan = new Span("von");
-        vonSpan.getStyle().set("color", "var(--readly-text-sekundaer)");
+        vonSpan.addClassName("buchdetails-autor-line__von");
         autorLine.add(vonSpan);
 
         if (buch.getAutoren().isEmpty()) {
             Span unbekanntSpan = new Span("Unbekannter Autor");
-            unbekanntSpan.getStyle().set("color", "var(--readly-primaer)").set("font-weight", "500");
+            unbekanntSpan.addClassName("buchdetails-autor-line__unbekannt");
             autorLine.add(unbekanntSpan);
         } else {
             List<Autor> autorenListe = new ArrayList<>(buch.getAutoren());
@@ -133,65 +166,74 @@ public class BuchDetailsCard extends HorizontalLayout {
                 Autor autor = autorenListe.get(i);
 
                 Span autorLink = new Span(autor.getName());
-                autorLink.getStyle()
-                        .set("color", "var(--readly-primaer)")
-                        .set("font-weight", "500")
-                        .set("cursor", "pointer")
-                        .set("text-decoration", "underline");
-
+                autorLink.addClassName("buchdetails-autor-line__link");
                 autorLink.addClickListener(e ->
                         UI.getCurrent().navigate(AutorDetailsView.class, autor.getId())
                 );
-
                 autorLine.add(autorLink);
 
                 if (i < autorenListe.size() - 1) {
                     Span komma = new Span(",");
-                    komma.getStyle().set("color", "var(--readly-primaer)").set("margin-right", "0.2rem");
+                    komma.addClassName("buchdetails-autor-line__komma");
                     autorLine.add(komma);
                 }
             }
         }
 
+        // Bewertungszeile im Hero-Bereich
         HorizontalLayout ratingRow = new HorizontalLayout(heroSterneSpan, heroRatingTextSpan);
         ratingRow.setAlignItems(Alignment.CENTER);
-        ratingRow.getStyle().set("gap", "0.4rem").set("margin", "0.2rem 0");
-        heroSterneSpan.getStyle().set("color", "#c59b27").set("font-size", "1.05rem");
-        heroRatingTextSpan.getStyle().set("color", "var(--readly-text-sekundaer)").set("font-size", "0.85rem");
+        ratingRow.addClassName("buchdetails-rating-row");
+        heroSterneSpan.addClassName("buchdetails-rating-row__sterne");
+        heroRatingTextSpan.addClassName("buchdetails-rating-row__text");
 
         Paragraph teaser = new Paragraph("Entdecke „" + buch.getTitel() + "“ von " + autorenText + ".");
-        teaser.getStyle().set("margin", "0.25rem 0").set("color", "var(--readly-text)").set("font-size", "0.95rem");
+        teaser.addClassName("buchdetails-teaser");
 
+        // Metadaten-Zeile (Umfang, Sprache, ISBN, Verlag)
         HorizontalLayout metaRow = new HorizontalLayout(
                 createMetaItem("Umfang", buch.getSeitenzahl() != null ? buch.getSeitenzahl() + " Seiten" : "-"),
                 createMetaItem("Sprache", buch.getSprache() != null ? buch.getSprache() : "Deutsch"),
                 createMetaItem("ISBN", buch.getIsbn() != null ? buch.getIsbn() : "-"),
                 createMetaItem("Verlag", buch.getVerlag() != null ? buch.getVerlag().getName() : "-")
         );
-        metaRow.getStyle().set("gap", "2.25rem").set("margin", "0.5rem 0 0.75rem 0").set("flex-wrap", "wrap");
+        metaRow.addClassName("buchdetails-meta-row");
 
         infoCol.add(genreBadges, buchTitel, autorLine, ratingRow, teaser, metaRow, createActionButtons());
         return infoCol;
     }
 
+    /**
+     * Hilfsmethode zum Erstellen eines einzelnen Metadaten-Eintrags (Label über Wert).
+     *
+     * @param label Beschriftung (z. B. „Umfang“)
+     * @param wert  anzuzeigender Wert (z. B. „320 Seiten“)
+     * @return {@link VerticalLayout} für den Metadaten-Block
+     */
     private VerticalLayout createMetaItem(String label, String wert) {
         VerticalLayout item = new VerticalLayout();
         item.setPadding(false);
         item.setSpacing(false);
 
         Span lbl = new Span(label);
-        lbl.getStyle().set("font-size", "0.75rem").set("color", "var(--readly-text-sekundaer)");
+        lbl.addClassName("buchdetails-meta-item__label");
         Span val = new Span(wert);
-        val.getStyle().set("font-size", "0.9rem").set("font-weight", "600").set("color", "var(--readly-text)");
+        val.addClassName("buchdetails-meta-item__value");
 
         item.add(lbl, val);
         return item;
     }
 
+    /**
+     * Erzeugt die Aktionsbuttons für die persönliche Bibliothek (Toggle) sowie
+     * zum Öffnen des Leseprobe-Dialogs.
+     *
+     * @return {@link HorizontalLayout} mit beiden Buttons
+     */
     private HorizontalLayout createActionButtons() {
         HorizontalLayout actions = new HorizontalLayout();
         actions.setAlignItems(Alignment.CENTER);
-        actions.getStyle().set("gap", "0.75rem").set("flex-wrap", "wrap");
+        actions.addClassName("buchdetails-actions");
 
         boolean istGespeichert = aktuellerEintragId != null;
         Button bibliothekBtn = new Button(
@@ -201,6 +243,7 @@ public class BuchDetailsCard extends HorizontalLayout {
         bibliothekBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         bibliothekBtn.addClassName("buchdetails-primary-btn");
 
+        // Toggle: Buch zur Bibliothek hinzufügen oder bestehenden Eintrag wieder entfernen
         bibliothekBtn.addClickListener(e -> {
             User user = authenticatedUser.get().orElse(null);
             if (user == null) {
@@ -222,6 +265,7 @@ public class BuchDetailsCard extends HorizontalLayout {
             }
         });
 
+        // Leseprobe in einem Dialog anzeigen, sofern eine hinterlegt ist
         Button leseprobeBtn = new Button("Leseprobe lesen", VaadinIcon.BOOK.create(), e -> {
             if (buch.getLeseprobe() == null || buch.getLeseprobe().isBlank()) {
                 Notification.show("Für dieses Buch ist aktuell keine Leseprobe hinterlegt.");
@@ -232,10 +276,7 @@ public class BuchDetailsCard extends HorizontalLayout {
             dialog.setWidth("620px");
 
             Paragraph content = new Paragraph(buch.getLeseprobe());
-            content.getStyle()
-                    .set("white-space", "pre-wrap")
-                    .set("line-height", "1.7")
-                    .set("color", "var(--readly-text)");
+            content.addClassName("buchdetails-leseprobe-content");
 
             Button schliessenBtn = new Button("Schließen", ev -> dialog.close());
             schliessenBtn.addClassName("readly-dialog-cancel-btn");

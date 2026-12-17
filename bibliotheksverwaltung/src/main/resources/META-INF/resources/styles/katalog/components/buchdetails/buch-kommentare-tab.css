@@ -1,0 +1,61 @@
+.buch-kommentare-tab__headline {
+    margin: 0 0 0.5rem 0;
+    color: var(--readly-text);
+}
+
+.buch-kommentare-tab__textarea {
+    min-height: 100px;
+}
+
+.buch-kommentare-tab__empty {
+    color: var(--readly-text-sekundaer);
+    margin-top: 1rem;
+}
+
+.buch-kommentare-tab__list {
+    gap: 0.85rem;
+    margin-top: 1.25rem;
+}
+
+.buch-kommentare-tab__autor {
+    font-weight: 600;
+    color: var(--readly-text);
+}
+
+.buch-kommentare-tab__zeit {
+    font-size: 0.82rem;
+    color: var(--readly-text-sekundaer);
+}
+
+.buch-kommentare-tab__meta-left {
+    gap: 0.5rem;
+}
+
+.buch-kommentare-tab__owner-actions {
+    gap: 0.25rem;
+}
+
+.buch-kommentare-tab__edit-btn {
+    color: var(--readly-text);
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.buch-kommentare-tab__delete-btn {
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.buch-kommentare-tab__like-btn {
+    font-size: 0.85rem;
+    cursor: pointer;
+    color: var(--readly-text-sekundaer);
+}
+
+.buch-kommentare-tab__like-btn--liked {
+    color: var(--readly-primaer);
+}
+
+.buch-kommentare-tab__edit-textarea {
+    min-height: 110px;
+}

@@ -12,8 +12,18 @@ import com.vaadin.flow.component.html.Span;
 
 import java.util.List;
 
+/**
+ * UI-Komponente zur Darstellung aller veröffentlichten Bücher eines Autors in einem Raster (Grid).
+ * Ist die Liste leer, wird stattdessen ein entsprechender Hinweistext angezeigt.
+ * 
+ * @author Marco Mijatovic
+ */
 public class AutorBuecherGrid extends Div {
 
+    /**
+     * Erstellt den Bücher-Bereich für einen bestimmten Autor und rendert entweder
+     * einen Leer-Hinweis oder die einzelnen Buchkarten im Grid.
+     */
     public AutorBuecherGrid(String autorName, List<Buch> buecher) {
         addClassName("autor-books-section");
 
@@ -21,6 +31,7 @@ public class AutorBuecherGrid extends Div {
         sectionTitle.addClassName("autor-section-title");
         add(sectionTitle);
 
+        // Fallback-Anzeige, falls noch keine Bücher vorhanden sind
         if (buecher == null || buecher.isEmpty()) {
             Paragraph emptyHint = new Paragraph("Dieser Autor hat aktuell noch keine Bücher veröffentlicht.");
             emptyHint.addClassName("autor-empty-hint");
@@ -38,6 +49,12 @@ public class AutorBuecherGrid extends Div {
         add(grid);
     }
 
+    /**
+     * Erzeugt eine klickbare Buchkarte mit Cover, Titel und Metadaten (Sprache, ggf. Seitenzahl).
+     * Ein Klick navigiert zur BuchDetailsView, sofern eine gültige ISBN vorhanden ist.
+     *
+     * @return Div als formatierte Buchkarte
+     */
     private Div createBookCard(Buch buch) {
         Div card = new Div();
         card.addClassName("autor-book-item-card");
@@ -48,6 +65,7 @@ public class AutorBuecherGrid extends Div {
         H3 title = new H3(buch.getTitel());
         title.addClassName("autor-book-title");
 
+        // Metadaten mit Fallback für die Sprache und optionaler Seitenzahl zusammenbauen
         String sprache = buch.getSprache() != null ? buch.getSprache() : "Deutsch";
         String seiten = buch.getSeitenzahl() != null ? " · " + buch.getSeitenzahl() + " Seiten" : "";
         Span meta = new Span(sprache + seiten);
@@ -55,6 +73,7 @@ public class AutorBuecherGrid extends Div {
 
         card.add(cover, title, meta);
 
+        // Navigation zur Detailseite nur bei vorhandener, nicht-leerer ISBN auslösen
         card.addClickListener(e -> {
             if (buch.getIsbn() != null && !buch.getIsbn().isBlank()) {
                 UI.getCurrent().navigate(BuchDetailsView.class, buch.getIsbn());

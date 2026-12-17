@@ -1,0 +1,30 @@
+.buch-card__rating-row {
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+}
+
+.buch-card__star--active {
+    color: #c59b27;
+}
+
+.buch-card__star--inactive {
+    color: var(--readly-akzent);
+}
+
+.buch-card__rating-text {
+    font-size: 0.85rem;
+}
+
+.buch-card__rating-text--empty {
+    color: var(--readly-text-sekundaer);
+}
+
+.buch-card__bookmark-btn {
+    color: var(--readly-text);
+    font-size: 0.88rem;
+    cursor: pointer;
+}
+
+.buch-card__bookmark-btn--saved {
+    color: var(--readly-primaer);
+}

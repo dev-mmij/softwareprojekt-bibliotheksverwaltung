@@ -1,0 +1,104 @@
+.buchdetails-cover__autor {
+    font-size: 0.75rem;
+    text-align: center;
+    opacity: 0.9;
+}
+
+.buchdetails-cover__titel {
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.25;
+}
+
+.buchdetails-cover__genre {
+    font-size: 0.68rem;
+    text-align: center;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
+}
+
+.buchdetails-info-col {
+    gap: 0.65rem;
+}
+
+.buchdetails-genre-badges {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.buchdetails-autor-line {
+    gap: 0.35rem;
+    font-size: 0.95rem;
+    flex-wrap: wrap;
+}
+
+.buchdetails-autor-line__von {
+    color: var(--readly-text-sekundaer);
+}
+
+.buchdetails-autor-line__unbekannt {
+    color: var(--readly-primaer);
+    font-weight: 500;
+}
+
+.buchdetails-autor-line__link {
+    color: var(--readly-primaer);
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.buchdetails-autor-line__komma {
+    color: var(--readly-primaer);
+    margin-right: 0.2rem;
+}
+
+.buchdetails-rating-row {
+    gap: 0.4rem;
+    margin: 0.2rem 0;
+}
+
+.buchdetails-rating-row__sterne {
+    color: #c59b27;
+    font-size: 1.05rem;
+}
+
+.buchdetails-rating-row__text {
+    color: var(--readly-text-sekundaer);
+    font-size: 0.85rem;
+}
+
+.buchdetails-teaser {
+    margin: 0.25rem 0;
+    color: var(--readly-text);
+    font-size: 0.95rem;
+}
+
+.buchdetails-meta-row {
+    gap: 2.25rem;
+    margin: 0.5rem 0 0.75rem 0;
+    flex-wrap: wrap;
+}
+
+.buchdetails-meta-item__label {
+    font-size: 0.75rem;
+    color: var(--readly-text-sekundaer);
+}
+
+.buchdetails-meta-item__value {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--readly-text);
+}
+
+.buchdetails-actions {
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.buchdetails-leseprobe-content {
+    white-space: pre-wrap;
+    line-height: 1.7;
+    color: var(--readly-text);
+}
