@@ -14,6 +14,8 @@ import java.util.List;
  * Formular-Komponente (Card) zur Eingabe der grundlegenden Daten eines Buches
  * (Titel, Autor, Genre, Klappentext, Sprache, Seitenzahl und ISBN).
  * Benachrichtigt die aufrufende View bei jeder Feldänderung über einen Callback.
+ * 
+ * @author Marco Mijatovic
  */
 public class BuchAngabenCard extends Div {
 

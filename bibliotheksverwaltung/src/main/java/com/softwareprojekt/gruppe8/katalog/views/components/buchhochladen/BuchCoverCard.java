@@ -10,6 +10,8 @@ import com.vaadin.flow.component.html.Span;
  * UI-Komponente zur Vorschau eines Buchcovers anhand der eingegebenen ISBN.
  * Lädt das Cover automatisch von Open Library, sobald eine gültige ISBN-10 oder ISBN-13
  * vorliegt. Andernfalls wird eine textbasierte Fallback-Vorschau mit Autor, Titel und Genre angezeigt.
+ * 
+ * @author Marco Mijatovic
  */
 public class BuchCoverCard extends Div {
 

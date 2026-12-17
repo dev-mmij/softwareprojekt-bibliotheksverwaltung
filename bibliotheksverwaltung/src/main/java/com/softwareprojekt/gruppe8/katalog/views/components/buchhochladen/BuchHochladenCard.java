@@ -10,18 +10,31 @@ import com.vaadin.flow.component.upload.Upload;
 import com.vaadin.flow.server.streams.InMemoryUploadHandler;
 import com.vaadin.flow.server.streams.UploadHandler;
 
+/**
+ * UI-Komponente (Card) zum Hochladen der Buchdatei (EPUB oder PDF, max. 50 MB).
+ * Speichert die hochgeladenen Bytes und den Dateinamen im Arbeitsspeicher und
+ * benachrichtigt die aufrufende View bei erfolgreicher Auswahl über einen Callback.
+ * 
+ * @author Marco Mijatovic
+ */
 public class BuchHochladenCard extends Div {
 
     private final Span selectedFileLabel = new Span();
     private byte[] buchDateiBytes;
     private String buchDateiName;
 
+    /**
+     * Erstellt die Upload-Card inklusive Drag-and-Drop-Zone, Dateityp-Beschränkung und Größenlimit.
+     *
+     * @param onFileChange Callback, der ausgeführt wird, sobald eine Datei hochgeladen wurde
+     */
     public BuchHochladenCard(Runnable onFileChange) {
         addClassName("readly-upload-card");
 
         H3 heading = new H3("Buchdatei *");
         heading.addClassName("readly-upload-card-title");
 
+        // Datei direkt im Speicher entgegennehmen, Dateinamen anzeigen und View benachrichtigen
         InMemoryUploadHandler handler = UploadHandler.inMemory((metadata, data) -> {
             this.buchDateiBytes = data;
             this.buchDateiName = metadata.fileName();
@@ -31,7 +44,9 @@ public class BuchHochladenCard extends Div {
 
         Upload upload = new Upload(handler);
         upload.addClassName("readly-upload-dropzone");
-        upload.setAcceptedFileTypes("application/epub+zip", "application/pdf", ".epub", ".pdf");
+        // Getrennte Angaben für MIME-Types und Dateiendungen (inkl. serverseitiger Validierung ab Vaadin 25.2, setAcceptedFileTypes() ist veraltet)
+        upload.setAcceptedMimeTypes("application/epub+zip", "application/pdf");
+        upload.setAcceptedFileExtensions(".epub", ".pdf");
         upload.setMaxFiles(1);
         upload.setMaxFileSize(50 * 1024 * 1024); // 50 MB
         upload.setUploadButton(new Button("Datei auswählen"));
@@ -47,10 +62,18 @@ public class BuchHochladenCard extends Div {
         add(heading, upload, selectedFileLabel, hint);
     }
 
+    /**
+     * Prüft, ob eine nicht-leere Buchdatei hochgeladen wurde.
+     *
+     * @return {@code true}, wenn Dateibytes vorhanden sind
+     */
     public boolean hasFile() {
         return buchDateiBytes != null && buchDateiBytes.length > 0;
     }
 
+    /** @return die hochgeladenen Rohdaten der Buchdatei oder {@code null}, falls noch keine hochgeladen wurde */
     public byte[] getBuchDateiBytes() { return buchDateiBytes; }
+
+    /** @return der ursprüngliche Dateiname der hochgeladenen Buchdatei */
     public String getBuchDateiName() { return buchDateiName; }
 }
