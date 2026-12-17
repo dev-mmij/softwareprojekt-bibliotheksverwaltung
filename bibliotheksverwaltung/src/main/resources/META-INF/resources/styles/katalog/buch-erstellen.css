@@ -217,3 +217,7 @@ vaadin-integer-field::part(required-indicator)::after {
         grid-template-columns: 1fr;
     }
 }
+
+.buch-angaben-card__klappentext {
+    min-height: 120px;
+}

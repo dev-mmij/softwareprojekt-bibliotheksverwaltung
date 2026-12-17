@@ -20,6 +20,12 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Consumer;
 
+/**
+ * Tab-Komponente auf der Buchdetailseite für Kommentare und Diskussionen.
+ * Ermöglicht das Anzeigen, Erstellen, Bearbeiten, Löschen und Liken von Kommentaren.
+ * 
+ * @author Marco Mijatovic
+ */
 public class BuchKommentareTab extends VerticalLayout {
 
     private static final DateTimeFormatter ZEIT_FORMAT =
@@ -30,10 +36,18 @@ public class BuchKommentareTab extends VerticalLayout {
     private final CommentLikeService commentLikeService;
     private final Consumer<Long> onCommentCountChanged;
 
+    /**
+     * Erstellt den Kommentar-Tab für ein Buch und lädt initial die ersten 50 Kommentare.
+     *
+     * @param buchId                ID des Buches
+     * @param commentService        Service zum Laden, Erstellen, Bearbeiten und Löschen von Kommentaren
+     * @param commentLikeService    Service zum Liken und Entliken von Kommentaren
+     * @param onCommentCountChanged Callback, der die aktuelle Gesamtanzahl der Kommentare an die View meldet
+     */
     public BuchKommentareTab(Long buchId,
-                             CommentService commentService,
-                             CommentLikeService commentLikeService,
-                             Consumer<Long> onCommentCountChanged) {
+                            CommentService commentService,
+                            CommentLikeService commentLikeService,
+                            Consumer<Long> onCommentCountChanged) {
         this.buchId = buchId;
         this.commentService = commentService;
         this.commentLikeService = commentLikeService;
@@ -44,6 +58,10 @@ public class BuchKommentareTab extends VerticalLayout {
         refresh();
     }
 
+    /**
+     * Lädt die Kommentare neu, aktualisiert den Zähler in der übergeordneten View
+     * und baut den gesamten Tab-Inhalt neu auf.
+     */
     public void refresh() {
         removeAll();
 
@@ -51,12 +69,12 @@ public class BuchKommentareTab extends VerticalLayout {
         onCommentCountChanged.accept(page.getTotalElements());
 
         H3 headline = new H3("Kommentare & Diskussion");
-        headline.getStyle().set("margin", "0 0 0.5rem 0").set("color", "var(--readly-text)");
+        headline.addClassName("buch-kommentare-tab__headline");
 
         TextArea kommentarFeld = new TextArea();
         kommentarFeld.setPlaceholder("Schreibe einen Kommentar zu diesem Buch ...");
         kommentarFeld.setWidthFull();
-        kommentarFeld.setMinHeight("100px");
+        kommentarFeld.addClassName("buch-kommentare-tab__textarea");
 
         Button postenBtn = new Button("Kommentar veröffentlichen", VaadinIcon.COMMENT.create(), e -> {
             String text = kommentarFeld.getValue() != null ? kommentarFeld.getValue().trim() : "";
@@ -79,7 +97,7 @@ public class BuchKommentareTab extends VerticalLayout {
 
         if (page.isEmpty()) {
             Paragraph emptyHinweis = new Paragraph("Noch keine Kommentare vorhanden.");
-            emptyHinweis.getStyle().set("color", "var(--readly-text-sekundaer)").set("margin-top", "1rem");
+            emptyHinweis.addClassName("buch-kommentare-tab__empty");
             add(emptyHinweis);
             return;
         }
@@ -87,13 +105,20 @@ public class BuchKommentareTab extends VerticalLayout {
         VerticalLayout liste = new VerticalLayout();
         liste.setPadding(false);
         liste.setWidthFull();
-        liste.getStyle().set("gap", "0.85rem").set("margin-top", "1.25rem");
+        liste.addClassName("buch-kommentare-tab__list");
         for (CommentDto comment : page.getContent()) {
             liste.add(createCommentItem(comment));
         }
         add(liste);
     }
 
+    /**
+     * Erzeugt die UI-Darstellung eines einzelnen Kommentars inklusive Zeitstempel,
+     * Like-Button sowie Bearbeiten-/Löschen-Buttons (nur für eigene Kommentare).
+     *
+     * @param comment DTO des darzustellenden Kommentars
+     * @return fertige UI-Komponente für den Kommentar
+     */
     private Component createCommentItem(CommentDto comment) {
         VerticalLayout item = new VerticalLayout();
         item.addClassName("buchdetails-comment-item");
@@ -106,28 +131,29 @@ public class BuchKommentareTab extends VerticalLayout {
         topRow.setJustifyContentMode(JustifyContentMode.BETWEEN);
 
         Span autorSpan = new Span(comment.authorName());
-        autorSpan.getStyle().set("font-weight", "600").set("color", "var(--readly-text)");
+        autorSpan.addClassName("buch-kommentare-tab__autor");
 
         String zeitText = comment.createdAt() != null ? ZEIT_FORMAT.format(comment.createdAt()) : "";
         Span zeitSpan = new Span(zeitText);
-        zeitSpan.getStyle().set("font-size", "0.82rem").set("color", "var(--readly-text-sekundaer)");
+        zeitSpan.addClassName("buch-kommentare-tab__zeit");
 
         HorizontalLayout metaLeft = new HorizontalLayout(autorSpan, zeitSpan);
         metaLeft.setAlignItems(Alignment.CENTER);
-        metaLeft.getStyle().set("gap", "0.5rem");
+        metaLeft.addClassName("buch-kommentare-tab__meta-left");
         topRow.add(metaLeft);
 
+        // Bearbeiten und Löschen nur für den Verfasser des Kommentars anzeigen
         if (comment.ownComment()) {
             Button editBtn = new Button("Bearbeiten", VaadinIcon.EDIT.create(), e -> openEditDialog(comment));
             editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-            editBtn.getStyle().set("color", "var(--readly-text)").set("font-size", "0.82rem").set("cursor", "pointer");
+            editBtn.addClassName("buch-kommentare-tab__edit-btn");
 
             Button deleteBtn = new Button("Löschen", VaadinIcon.TRASH.create(), e -> openDeleteDialog(comment));
             deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
-            deleteBtn.getStyle().set("font-size", "0.82rem").set("cursor", "pointer");
+            deleteBtn.addClassName("buch-kommentare-tab__delete-btn");
 
             HorizontalLayout ownerActions = new HorizontalLayout(editBtn, deleteBtn);
-            ownerActions.getStyle().set("gap", "0.25rem");
+            ownerActions.addClassName("buch-kommentare-tab__owner-actions");
             topRow.add(ownerActions);
         }
 
@@ -140,10 +166,10 @@ public class BuchKommentareTab extends VerticalLayout {
                 (liked ? VaadinIcon.HEART : VaadinIcon.HEART_O).create()
         );
         likeBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-        likeBtn.getStyle()
-                .set("color", liked ? "var(--readly-primaer)" : "var(--readly-text-sekundaer)")
-                .set("font-size", "0.85rem")
-                .set("cursor", "pointer");
+        likeBtn.addClassName("buch-kommentare-tab__like-btn");
+        if (liked) {
+            likeBtn.addClassName("buch-kommentare-tab__like-btn--liked");
+        }
 
         likeBtn.addClickListener(e -> {
             try {
@@ -159,6 +185,11 @@ public class BuchKommentareTab extends VerticalLayout {
         return item;
     }
 
+    /**
+     * Öffnet einen Dialog zum Bearbeiten eines bestehenden eigenen Kommentars.
+     *
+     * @param comment der zu bearbeitende Kommentar
+     */
     private void openEditDialog(CommentDto comment) {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Kommentar bearbeiten");
@@ -167,7 +198,7 @@ public class BuchKommentareTab extends VerticalLayout {
         TextArea editFeld = new TextArea();
         editFeld.setValue(comment.text());
         editFeld.setWidthFull();
-        editFeld.setMinHeight("110px");
+        editFeld.addClassName("buch-kommentare-tab__edit-textarea");
         dialog.add(editFeld);
 
         Button speichernBtn = new Button("Speichern", event -> {
@@ -195,6 +226,11 @@ public class BuchKommentareTab extends VerticalLayout {
         dialog.open();
     }
 
+    /**
+     * Öffnet einen Bestätigungsdialog vor dem unwiderruflichen Löschen eines eigenen Kommentars.
+     *
+     * @param comment der zu löschende Kommentar
+     */
     private void openDeleteDialog(CommentDto comment) {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Kommentar löschen?");

@@ -1,0 +1,32 @@
+.buch-bewertungen-tab__headline {
+    margin: 0 0 0.5rem 0;
+    color: var(--readly-text);
+}
+
+.buch-bewertungen-tab__stats {
+    color: var(--readly-text-sekundaer);
+    margin: 0 0 1rem 0;
+}
+
+.buch-bewertungen-tab__label {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--readly-text);
+}
+
+.buch-bewertungen-tab__stars-row {
+    gap: 0.25rem;
+    margin: 0.25rem 0 0.75rem 0;
+}
+
+.buchdetails-star-btn--active {
+    color: #c59b27;
+}
+
+.buchdetails-star-btn--inactive {
+    color: var(--readly-text-sekundaer);
+}
+
+.buch-bewertungen-tab__delete-btn {
+    cursor: pointer;
+}

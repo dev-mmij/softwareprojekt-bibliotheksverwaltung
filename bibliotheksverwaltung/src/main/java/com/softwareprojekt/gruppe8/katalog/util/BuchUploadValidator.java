@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.katalog.util;
 
-import com.softwareprojekt.gruppe8.katalog.views.components.buchdetails.BuchAngabenCard;
+import com.softwareprojekt.gruppe8.katalog.views.components.buchhochladen.BuchAngabenCard;
 import com.softwareprojekt.gruppe8.katalog.views.components.buchhochladen.BuchHochladenCard;
 
 import java.util.ArrayList;

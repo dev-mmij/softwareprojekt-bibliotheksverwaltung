@@ -15,6 +15,8 @@ import java.util.List;
 /**
  * UI-Komponente zur Darstellung aller veröffentlichten Bücher eines Autors in einem Raster (Grid).
  * Ist die Liste leer, wird stattdessen ein entsprechender Hinweistext angezeigt.
+ * 
+ * @author Marco Mijatovic
  */
 public class AutorBuecherGrid extends Div {
 

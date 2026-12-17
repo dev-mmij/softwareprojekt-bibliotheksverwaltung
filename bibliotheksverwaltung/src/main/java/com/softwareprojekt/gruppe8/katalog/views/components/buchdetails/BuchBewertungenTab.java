@@ -14,12 +14,25 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import java.util.Locale;
 import java.util.Optional;
 
+/**
+ * Tab-Komponente auf der Buchdetailseite zur Anzeige der Durchschnittsbewertung
+ * sowie zum Abgeben, Ändern und Löschen der eigenen Sternebewertung (1–5 Sterne).
+ * 
+ * @author Marco Mijatovic
+ */
 public class BuchBewertungenTab extends VerticalLayout {
 
     private final Long buchId;
     private final RatingService ratingService;
     private final Runnable onRatingChanged;
 
+    /**
+     * Erstellt den Bewertungs-Tab für ein bestimmtes Buch und lädt alle Bewertungsdaten.
+     *
+     * @param buchId          ID des Buches, dessen Bewertungen angezeigt und verwaltet werden
+     * @param ratingService   Service zum Laden, Speichern und Löschen von Bewertungen
+     * @param onRatingChanged Callback, der nach Änderungen ausgelöst wird
+     */
     public BuchBewertungenTab(Long buchId, RatingService ratingService, Runnable onRatingChanged) {
         this.buchId = buchId;
         this.ratingService = ratingService;
@@ -30,6 +43,10 @@ public class BuchBewertungenTab extends VerticalLayout {
         refresh();
     }
 
+    /**
+     * Lädt die aktuellen Bewertungsdaten neu, benachrichtigt die übergeordnete View
+     * und baut den Inhalt des Tabs vollständig neu auf.
+     */
     public void refresh() {
         removeAll();
         onRatingChanged.run();
@@ -39,10 +56,11 @@ public class BuchBewertungenTab extends VerticalLayout {
         Optional<Integer> ownStarsOpt = ratingService.getOwnStars(buchId);
 
         H3 headline = new H3("Bewertungen");
-        headline.getStyle().set("margin", "0 0 0.5rem 0").set("color", "var(--readly-text)");
+        headline.addClassName("buch-bewertungen-tab__headline");
 
+        // Durchschnittsbewertung und Gesamtanzahl anzeigen (oder Fallback bei 0 Bewertungen)
         Paragraph statsInfo = new Paragraph();
-        statsInfo.getStyle().set("color", "var(--readly-text-sekundaer)").set("margin", "0 0 1rem 0");
+        statsInfo.addClassName("buch-bewertungen-tab__stats");
         if (count == 0 || avgOpt.isEmpty()) {
             statsInfo.setText("Für dieses Buch wurden noch keine Bewertungen abgegeben.");
         } else {
@@ -56,11 +74,12 @@ public class BuchBewertungenTab extends VerticalLayout {
                         ? "Deine Bewertung (" + ownStarsOpt.get() + " von 5 Sternen) – klicken zum Ändern:"
                         : "Deine Bewertung abgeben:"
         );
-        eigeneLabel.getStyle().set("font-weight", "600").set("font-size", "0.92rem").set("color", "var(--readly-text)");
+        eigeneLabel.addClassName("buch-bewertungen-tab__label");
 
+        // Interaktive 5-Sterne-Leiste aufbauen
         HorizontalLayout sterneRow = new HorizontalLayout();
         sterneRow.setAlignItems(Alignment.CENTER);
-        sterneRow.getStyle().set("gap", "0.25rem").set("margin", "0.25rem 0 0.75rem 0");
+        sterneRow.addClassName("buch-bewertungen-tab__stars-row");
 
         int aktuelleSterne = ownStarsOpt.orElse(0);
         for (int i = 1; i <= 5; i++) {
@@ -69,8 +88,10 @@ public class BuchBewertungenTab extends VerticalLayout {
 
             Button sternBtn = new Button(ausgewaehlt ? "★" : "☆");
             sternBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-            sternBtn.addClassName("buchdetails-star-btn");
-            sternBtn.getStyle().set("color", ausgewaehlt ? "#c59b27" : "var(--readly-text-sekundaer)");
+            sternBtn.addClassNames(
+                    "buchdetails-star-btn",
+                    ausgewaehlt ? "buchdetails-star-btn--active" : "buchdetails-star-btn--inactive"
+            );
 
             sternBtn.addClickListener(e -> {
                 try {
@@ -86,6 +107,7 @@ public class BuchBewertungenTab extends VerticalLayout {
 
         add(headline, statsInfo, eigeneLabel, sterneRow);
 
+        // Löschen-Button nur anzeigen, wenn bereits eine eigene Bewertung vorhanden ist
         if (ownStarsOpt.isPresent()) {
             Button loeschenBtn = new Button("Eigene Bewertung löschen", VaadinIcon.TRASH.create(), e -> {
                 try {
@@ -97,7 +119,7 @@ public class BuchBewertungenTab extends VerticalLayout {
                 }
             });
             loeschenBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
-            loeschenBtn.getStyle().set("cursor", "pointer");
+            loeschenBtn.addClassName("buch-bewertungen-tab__delete-btn");
             add(loeschenBtn);
         }
     }

@@ -17,6 +17,8 @@ import com.vaadin.flow.component.textfield.TextField;
  * Dialog-Komponente zum Bearbeiten einer Autorenseite (Name, Biografie und Website).
  * Beim Klick auf „Speichern“ werden die eingegebenen Werte über einen Callback an die
  * aufrufende View zurückgegeben.
+ * 
+ * @author Marco Mijatovic
  */
 
 @StyleSheet("./styles/katalog/components/autor/autor-bearbeiten-dialog.css")

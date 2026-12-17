@@ -14,6 +14,8 @@ import com.vaadin.flow.component.icon.VaadinIcon;
  * Zeigt Avatar-Initialen, Name, Verifizierungs-Badge, Biografie, optionalen Website-Link,
  * Statistiken (Bücher- und Follower-Anzahl) sowie je nach Rolle den Button zum Bearbeiten
  * des eigenen Profils oder zum Folgen/Entfolgen.
+ * 
+ * @author Marco Mijatovic
  */
 
 public class AutorHeaderCard extends Div {
