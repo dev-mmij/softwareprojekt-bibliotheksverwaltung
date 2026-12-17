@@ -7,6 +7,12 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Set;
 
+/**
+ * AutorFollowRepository ist ein Repository-Interface, das CRUD-Operationen für die AutorFollow-Entität bereitstellt.
+ * 
+ * @author Marco Mijatovic
+ */
+
 public interface AutorFollowRepository extends JpaRepository<AutorFollow, Long> {
     boolean existsByUserIdAndAutorId(Long userId, Long autorId);
     long countByAutorId(Long autorId);

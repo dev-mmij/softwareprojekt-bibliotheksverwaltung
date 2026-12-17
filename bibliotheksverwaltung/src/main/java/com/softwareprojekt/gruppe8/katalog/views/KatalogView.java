@@ -64,7 +64,7 @@ public class KatalogView extends VerticalLayout {
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
         this.suchAlgorithmus = suchAlgorithmus;
-        this.alleBuecher = buchService.searchByTitel("");
+        this.alleBuecher = buchService.findAllBuecher();
         this.ratingSummaries = ratingService.getAllRatingSummaries().stream()
                 .collect(Collectors.toMap(RatingSummaryDto::buchId, s -> s));
 

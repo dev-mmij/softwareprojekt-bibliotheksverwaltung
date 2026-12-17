@@ -5,6 +5,12 @@ import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * Buch-Entität, die die Informationen eines Buches in der Bibliotheksverwaltung repräsentiert.
+ * 
+ * @author Marco Mijatovic
+ */
+
 @Entity
 @Table(name = "buch")
 public class Buch {
@@ -54,13 +60,15 @@ public class Buch {
     public Buch() {}
 
     // Getter & Setter 
+
+    // Methode, um die URL des Buchcovers zu erhalten (erst lokal, dann über die OpenLibrary API)
     public String getCoverUrl() {
         if (this.isbn == null || this.isbn.isBlank()) {
             return "/images/cover-placeholder.png";
         }
         String cleanIsbn = this.isbn.replaceAll("[^0-9Xx]", "");
 
-        // 1. Prüfen, ob ein lokales Cover im static-Ordner existiert
+        // 1. Prüfen, ob ein lokales Cover im images/covers-Ordner existiert
         for (String ext : new String[]{".jpg", ".jpeg", ".png", ".webp"}) {
             String relativePath = "images/covers/" + cleanIsbn + ext;
             if (new ClassPathResource("META-INF/resources/" + relativePath).exists()) {
@@ -68,7 +76,7 @@ public class Buch {
             }
         }
 
-        // 2. Fallback auf OpenLibrary API, falls lokal nicht vorhanden
+        // 2. Fallback auf OpenLibrary API, falls lokal nicht vorhanden (?default=false wirft HTTP 404 wenn kein Cover vorhanden ist -> wird in BuchCard.java abgefangen)
         return "https://covers.openlibrary.org/b/isbn/" + cleanIsbn + "-L.jpg?default=false";
     }
 
@@ -89,6 +97,7 @@ public class Buch {
     public String getIsbn() {
         return isbn;
     }
+
     public void setIsbn(String isbn) {
         this.isbn = isbn;
     }

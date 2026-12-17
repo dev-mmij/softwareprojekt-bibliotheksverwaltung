@@ -8,11 +8,36 @@ import org.springframework.stereotype.Service;
 
 import java.util.*;
 
+/**
+ * Gewichteter Such- und Ranking-Algorithmus für den Buchkatalog.
+ * Kombiniert Facetten-Filter (Genre, Sprache, Bewertung, Leseprobe) mit einer
+ * Relevanzbewertung aus Exakt-/Präfixtreffern, ISBN-Normalisierung, Multi-Token-Suche,
+ * Levenshtein-basiertem Fuzzy-Matching und einem Qualitäts-Boost über Bewertungen.
+ *
+ * @author Marco Mijatovic
+ */
+
 @Service
 public class KatalogSuchAlgorithmus {
 
+    // Kapselt ein gefundenes Buch zusammen mit seinem berechneten Relevanz-Score.
     public record SuchErgebnis(Buch buch, double score) {}
 
+    /**
+     * Filtert die übergebene Bücherliste anhand der aktiven Facetten-Filter,
+     * berechnet für jedes verbleibende Buch einen Relevanz-Score zur Suchanfrage
+     * und sortiert das Ergebnis nach der gewählten Sortieroption.
+     *
+     * @param buecher         Liste aller zu durchsuchenden Bücher
+     * @param rawQuery        unverarbeiteter Suchbegriff (Titel, Autor, ISBN, Verlag oder Beschreibung)
+     * @param selectedGenres  ausgewählte Genre-Bezeichnungen (leer = alle Genres)
+     * @param selectedSprache ausgewählte Sprache oder "Alle Sprachen"
+     * @param bewertungFilter Mindestbewertungs-Filter (z. B. "Ab 4,0 Sterne")
+     * @param nurMitLeseprobe true, um nur Bücher mit hinterlegter Leseprobe anzuzeigen
+     * @param ratings         Map von Buch-ID auf die jeweilige Bewertungszusammenfassung
+     * @param sortOption      Sortierkriterium (Standard: Relevanz)
+     * @return gefilterte und sortierte Liste der SuchErgebnis-Einträge
+     */
     public List<SuchErgebnis> sucheUndBewerte(List<Buch> buecher,
                                             String rawQuery,
                                             Set<String> selectedGenres,
@@ -42,13 +67,18 @@ public class KatalogSuchAlgorithmus {
                 .toList();
     }
 
+    /**
+     * Berechnet den Relevanz-Score eines einzelnen Buches anhand mehrerer gewichteter
+     * Kriterien (Titel, ISBN, Autor, Multi-Token- & Fuzzy-Matching, Bewertung).
+     * Ohne Suchbegriff wird die Durchschnittsbewertung als leichter Sortierwert verwendet.
+     */
     private double berechneRelevanzScore(Buch buch,
                                         String query,
                                         String cleanQueryIsbn,
                                         String[] tokens,
                                         RatingSummaryDto rating) {
+        // Ohne Suchbegriff, leichte Sortierung nach Bewertung
         if (query.isEmpty()) {
-            // Ohne Suchbegriff, leichte Sortierung nach Bewertung
             return rating != null && rating.averageRating() != null ? rating.averageRating() : 0.0;
         }
 

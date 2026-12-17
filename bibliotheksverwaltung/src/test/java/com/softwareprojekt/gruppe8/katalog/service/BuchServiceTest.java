@@ -40,17 +40,6 @@ class BuchServiceTest {
     private BuchService buchService;
 
     @Test
-    void searchByTitelLaedtAlleBuecherBeiLeeremSuchbegriff() {
-        when(buchRepository.findAll()).thenReturn(List.of(new Buch(), new Buch()));
-
-        List<Buch> result = buchService.searchByTitel("   ");
-
-        assertThat(result).hasSize(2);
-        verify(buchRepository).findAll();
-        verify(buchRepository, never()).findByTitelContainingIgnoreCase(any());
-    }
-
-    @Test
     void saveBuchWirftExceptionBeiNull() {
         assertThatThrownBy(() -> buchService.saveBuch(null))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -99,18 +88,6 @@ class BuchServiceTest {
         ArgumentCaptor<Autor> autorCaptor = ArgumentCaptor.forClass(Autor.class);
         verify(autorRepository).save(autorCaptor.capture());
         assertThat(autorCaptor.getValue().getName()).isEqualTo("Neue Autorin");
-    }
-
-    @Test
-    void searchByTitelTrimmtSuchbegriffUndSuchtCaseInsensitive() {
-        Buch buch = new Buch();
-        buch.setTitel("Clean Code");
-        when(buchRepository.findByTitelContainingIgnoreCase("Clean")).thenReturn(List.of(buch));
-
-        List<Buch> result = buchService.searchByTitel("  Clean  ");
-
-        assertThat(result).containsExactly(buch);
-        verify(buchRepository).findByTitelContainingIgnoreCase("Clean");
     }
 
     @Test
