@@ -17,6 +17,8 @@
     box-sizing: border-box;
     max-width: 1200px;
     margin: 0 auto;
+    container-type: inline-size;
+    container-name: freunde-inhalt;
 }
 
 .freunde-view .ueberschrift {
@@ -272,3 +274,85 @@
     border-radius: 16px;
     padding: 16px;
 }
+
+/* ---------- Umbruch ---------- */
+
+/* Bricht unabhaengig von der Breite um, sobald die Buttons nicht passen.
+   Das ist der zuverlaessige Teil: kein Breakpoint, der die Breite raet. */
+.freunde-view .aktionen-zeile {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.freunde-view .aktionen-zeile > vaadin-button {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.freunde-view .eingabe-zeile {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.freunde-view .eingabe-zeile > vaadin-button {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.freunde-view .eintrag-zeile,
+.freunde-view .popup-kopf-zeile {
+    flex-wrap: wrap;
+}
+
+.freunde-view .eintrag-zeile > *,
+.freunde-view .popup-kopf-zeile > * {
+    min-width: 0;
+}
+
+/* Spaltenumbruch nach Containerbreite statt Fensterbreite */
+@container freunde-inhalt (max-width: 900px) {
+    .freunde-view .hauptbereich {
+        flex-direction: column;
+        flex-wrap: wrap;
+    }
+
+    .freunde-view .hauptbereich > * {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .freunde-view .chat {
+        height: auto;
+        min-height: 320px;
+    }
+
+    .freunde-view .freundeliste {
+        height: auto;
+    }
+}
+
+@container freunde-inhalt (max-width: 700px) {
+    .freunde-view .seiten-kopf {
+        flex-direction: column;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .freunde-view .seiten-kopf > * {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+@container freunde-inhalt (max-width: 560px) {
+    .freunde-view .nachricht {
+        max-width: 88%;
+    }
+
+    .freunde-view .eingabe-zeile > vaadin-button {
+        flex: 1 1 100%;
+    }
+}
+
