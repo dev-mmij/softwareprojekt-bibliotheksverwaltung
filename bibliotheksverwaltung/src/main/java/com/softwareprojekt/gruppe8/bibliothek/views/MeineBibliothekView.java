@@ -17,12 +17,13 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.server.auth.AccessAnnotationChecker;
 import jakarta.annotation.security.PermitAll;
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.util.List;
 
 @PageTitle("Meine Bibliothek")
 @Route(value = "meine-bibliothek", layout = MainLayout.class)
-@Menu(title = "Meine Bibliothek", order = 200)
+@Menu(title = "Meine Bibliothek", order = 200, icon = LineAwesomeIconUrl.BOOKMARK)
 @StyleSheet("styles/bibliothek/bibliothek.css")
 @PermitAll
 public class MeineBibliothekView extends VerticalLayout implements BeforeEnterObserver {
