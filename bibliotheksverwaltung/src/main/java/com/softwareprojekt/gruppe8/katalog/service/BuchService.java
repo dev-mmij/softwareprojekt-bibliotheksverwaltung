@@ -6,7 +6,6 @@ import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.GenreRepository;
-import com.softwareprojekt.gruppe8.katalog.repository.VerlagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,40 +13,50 @@ import java.util.List;
 import java.util.Set;
 import java.util.Optional;
 
+/**
+ * Service zur Verwaltung des Buchkatalogs (Abrufen, Suchen, Speichern, Löschen
+ * sowie Veröffentlichen neuer Bücher inklusive Autoren und Genre Zuordnung)
+ *
+ * @author Marco Mijatovic
+ */
 @Service
-@Transactional(readOnly = true) //Verknüpfte Daten wie Autor, Verlag und Genre werden mitgeladen, um LazyInitializationException in Vaadin zu vermeiden
+@Transactional(readOnly = true)
 public class BuchService {
 
     private final BuchRepository buchRepository;
     private final AutorRepository autorRepository;
     private final GenreRepository genreRepository;
-    private final VerlagRepository verlagRepository;
 
     public BuchService(BuchRepository buchRepository,
-                    AutorRepository autorRepository,
-                    GenreRepository genreRepository,
-                    VerlagRepository verlagRepository) {
+                        AutorRepository autorRepository,
+                        GenreRepository genreRepository) {
         this.buchRepository = buchRepository;
         this.autorRepository = autorRepository;
         this.genreRepository = genreRepository;
-        this.verlagRepository = verlagRepository;
     }
 
     public List<Buch> findAllBuecher() {
         return buchRepository.findAll();
     }
 
-    public List<Buch> searchByTitel(String suchbegriff) {
-        if (suchbegriff == null || suchbegriff.isBlank()) {
-            return buchRepository.findAll();
-        }
-        return buchRepository.findByTitelContainingIgnoreCase(suchbegriff.trim());
-    }
-
+    /**
+     * Lädt ein Buch anhand seiner ID inklusive verknüpfter Details (Autor, Verlag, Genre),
+     * um {@code LazyInitializationException} in der Oberfläche zu vermeiden.
+     *
+     * @param id Datenbank-ID des Buches
+     * @return {@link Optional} mit dem gefundenen Buch oder leer
+     */
     public Optional<Buch> findById(Long id) {
         return buchRepository.findWithDetailsById(id);
     }
 
+    /**
+     * Speichert ein neues oder aktualisiertes Buch in der Datenbank.
+     *
+     * @param buch das zu speichernde Buch
+     * @return das gespeicherte {@link Buch}-Objekt
+     * @throws IllegalArgumentException falls {@code buch} {@code null} ist
+     */
     @Transactional
     public Buch saveBuch(Buch buch) {
         if (buch == null) {
@@ -56,6 +65,11 @@ public class BuchService {
         return buchRepository.save(buch);
     }
 
+    /**
+     * Löscht ein Buch aus der Datenbank (ignoriert {@code null}-Werte).
+     *
+     * @param buch das zu löschende Buch
+     */
     @Transactional
     public void deleteBuch(Buch buch) {
         if (buch != null) {
@@ -79,6 +93,20 @@ public class BuchService {
                 .toList();
     }
 
+    /**
+     * Veröffentlicht ein neues Buch im Katalog. Eine vorhandene ISBN wird normalisiert
+     * (nur Ziffern und {@code X}). Existiert der angegebene Autor noch nicht, wird er
+     * automatisch neu angelegt; ein passendes Genre wird verknüpft, sofern vorhanden.
+     *
+     * @param titel       Buchtitel
+     * @param autorName   Name des Autors oder der Autorin
+     * @param genreName   Bezeichnung des Genres
+     * @param klappentext Beschreibung bzw. Klappentext
+     * @param sprache     Sprache des Buches
+     * @param seitenzahl  optionale Seitenzahl
+     * @param isbn        optionale ISBN-10 oder ISBN-13 (mit oder ohne Bindestriche)
+     * @return das neu gespeicherte {@link Buch}-Objekt
+     */
     @Transactional
     public Buch veroeffentlicheBuch(String titel,
                                     String autorName,
@@ -102,6 +130,7 @@ public class BuchService {
             neuesBuch.setIsbn(isbn.replaceAll("[^0-9Xx]", ""));
         }
 
+        // Vorhandenen Autor wiederverwenden oder bei Bedarf neu anlegen
         Autor autor = autorRepository.findAll().stream()
                 .filter(a -> a.getName() != null && a.getName().equalsIgnoreCase(cleanAutorName))
                 .findFirst()
