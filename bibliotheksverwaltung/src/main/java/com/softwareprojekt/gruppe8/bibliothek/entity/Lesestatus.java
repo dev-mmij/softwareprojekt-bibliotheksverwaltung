@@ -8,13 +8,11 @@ public enum Lesestatus {
     GELESEN("Gelesen"),
     ABGEBROCHEN("Abgebrochen");
 
+    // Text für die Oberfläche (mit Leerzeichen und Umlauten),
     private final String anzeigename;
 
-    Lesestatus(String anzeigename) {
-        this.anzeigename = anzeigename;
-    }
+    // wird für jeden Wert oben einmal aufgerufen, z.B. MOECHTE_ICH_LESEN bekommt "Möchte ich lesen"
+    Lesestatus(String anzeigename) {this.anzeigename = anzeigename;}
 
-    public String getAnzeigename() {
-        return anzeigename;
-    }
+    public String getAnzeigename() {return anzeigename;}
 }
