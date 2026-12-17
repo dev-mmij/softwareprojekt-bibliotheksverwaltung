@@ -5,6 +5,7 @@ import com.softwareprojekt.gruppe8.bibliothek.repository.RegalRepository;
 import com.softwareprojekt.gruppe8.bibliothek.repository.WunschlisteneintragRepository;
 import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
 import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.NewsEntryRepository;
 import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsfeedbackRepository;
@@ -18,6 +19,8 @@ import com.softwareprojekt.gruppe8.konto.repository.PasswortResetCodeRepository;
 import com.softwareprojekt.gruppe8.konto.repository.StummschaltungRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.marktplatz.repository.AngebotRepository;
+import com.softwareprojekt.gruppe8.marktplatz.repository.KaufRepository;
+import com.softwareprojekt.gruppe8.marktplatz.repository.KaufbewertungRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -42,6 +45,8 @@ public class UserService {
     private final FreundschaftRepository freundschaftRepository;
     private final FreundschaftsanfrageRepository freundschaftsanfrageRepository;
     private final AngebotRepository angebotRepository;
+    private final KaufRepository kaufRepository;
+    private final KaufbewertungRepository kaufbewertungRepository;
     private final NachrichtRepository nachrichtRepository;
     private final BlockierungRepository blockierungRepository;
     private final StummschaltungRepository stummschaltungRepository;
@@ -51,6 +56,7 @@ public class UserService {
     private final CommentLikeRepository commentLikeRepository;
     private final CommentRepository commentRepository;
     private final RatingRepository ratingRepository;
+    private final NewsEntryRepository newsEntryRepository;
 
     public UserService(
             UserRepository repository,
@@ -62,6 +68,8 @@ public class UserService {
             FreundschaftRepository freundschaftRepository,
             FreundschaftsanfrageRepository freundschaftsanfrageRepository,
             AngebotRepository angebotRepository,
+            KaufRepository kaufRepository,
+            KaufbewertungRepository kaufbewertungRepository,
             NachrichtRepository nachrichtRepository,
             BlockierungRepository blockierungRepository,
             StummschaltungRepository stummschaltungRepository,
@@ -70,7 +78,8 @@ public class UserService {
             WunschlisteneintragRepository wunschlisteneintragRepository,
             CommentLikeRepository commentLikeRepository,
             CommentRepository commentRepository,
-            RatingRepository ratingRepository
+            RatingRepository ratingRepository,
+            NewsEntryRepository newsEntryRepository
     ) {
         this.repository = repository;
         this.passwortResetService = passwortResetService;
@@ -81,6 +90,8 @@ public class UserService {
         this.freundschaftRepository = freundschaftRepository;
         this.freundschaftsanfrageRepository = freundschaftsanfrageRepository;
         this.angebotRepository = angebotRepository;
+        this.kaufRepository = kaufRepository;
+        this.kaufbewertungRepository = kaufbewertungRepository;
         this.nachrichtRepository = nachrichtRepository;
         this.blockierungRepository = blockierungRepository;
         this.stummschaltungRepository = stummschaltungRepository;
@@ -90,6 +101,7 @@ public class UserService {
         this.commentLikeRepository = commentLikeRepository;
         this.commentRepository = commentRepository;
         this.ratingRepository = ratingRepository;
+        this.newsEntryRepository = newsEntryRepository;
     }
 
     public Optional<User> get(Long id) {
@@ -173,6 +185,11 @@ public class UserService {
         blockierungRepository.loescheAlleVonNutzer(userId);
         stummschaltungRepository.loescheAlleVonNutzer(userId);
 
+        // Erst Käufe und deren Bewertungen, dann die Angebote selbst löschen
+        // (FKs kauf.angebot_id und kaufbewertung.kauf_id sind NOT NULL).
+        kaufbewertungRepository.loescheAlleVonNutzer(userId);
+        kaufRepository.loescheAlleVonNutzer(userId);
+
         angebotRepository.loescheAlleVonVerkaeufer(userId);
         nachrichtRepository.loescheAlleVonNutzer(userId);
 
@@ -192,6 +209,9 @@ public class UserService {
         commentRepository.loescheAlleVonNutzer(userId);
 
         ratingRepository.loescheAlleVonNutzer(userId);
+
+        // Ankündigungen des Nutzers entfernen (FK erstellt_von_id).
+        newsEntryRepository.loescheAlleVonNutzer(userId);
 
         // Das Profil wird laut bisherigem Code durch CascadeType.ALL
         // und orphanRemoval mitgelöscht.

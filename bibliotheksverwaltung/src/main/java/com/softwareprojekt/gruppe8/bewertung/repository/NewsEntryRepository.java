@@ -4,7 +4,9 @@ import com.softwareprojekt.gruppe8.bewertung.entity.NewsEntry;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 
 /**
@@ -41,4 +43,8 @@ public interface NewsEntryRepository extends JpaRepository<NewsEntry, Long> {
             nativeQuery = true
     )
     Page<NewsEntryRow> findForAdministration(Pageable pageable);
+
+    @Modifying
+    @Query("DELETE FROM NewsEntry n WHERE n.author.id = :userId")
+    void loescheAlleVonNutzer(@Param("userId") Long userId);
 }
