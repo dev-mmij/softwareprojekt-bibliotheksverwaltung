@@ -1,9 +1,9 @@
 package com.softwareprojekt.gruppe8.katalog.views;
 
+import com.softwareprojekt.gruppe8.bewertung.dto.CommentDto;
 import com.softwareprojekt.gruppe8.bewertung.service.CommentLikeService;
 import com.softwareprojekt.gruppe8.bewertung.service.CommentService;
 import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
-import com.softwareprojekt.gruppe8.bewertung.dto.CommentDto;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
@@ -27,11 +27,17 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.*;
 import jakarta.annotation.security.PermitAll;
-
 import org.springframework.data.domain.Page;
 
 import java.util.Optional;
 
+/**
+ * Detailansicht für ein einzelnes Buch (Route: {@code /katalog/buch/{isbn}}).
+ * Zeigt Breadcrumb, Teilen-Button, {@link BuchDetailsCard} sowie einen Tab-Bereich
+ * mit Beschreibung/Community-Vorschau, Bewertungen und Kommentaren.
+ * 
+ * @author Marco Mijatovic
+ */
 @PageTitle("Buchdetails")
 @Route(value = "katalog/buch", layout = MainLayout.class)
 @StyleSheet("styles/katalog/buchdetails.css")
@@ -52,11 +58,11 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
     private final Tab tabKommentare = new Tab("Kommentare (0)");
 
     public BuchDetailsView(BuchRepository buchRepository,
-                           BibliothekService bibliothekService,
-                           AuthenticatedUser authenticatedUser,
-                           RatingService ratingService,
-                           CommentService commentService,
-                           CommentLikeService commentLikeService) {
+                            BibliothekService bibliothekService,
+                            AuthenticatedUser authenticatedUser,
+                            RatingService ratingService,
+                            CommentService commentService,
+                            CommentLikeService commentLikeService) {
         this.buchRepository = buchRepository;
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
@@ -69,6 +75,10 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         setSpacing(true);
     }
 
+    /**
+     * Lädt das Buch anhand der übergebenen ISBN aus der URL und baut die gesamte View auf.
+     * Zeigt einen Hinweis mit Zurück-Button, falls kein Buch gefunden wurde.
+     */
     @Override
     public void setParameter(BeforeEvent event, String isbn) {
         removeAll();
@@ -81,6 +91,7 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         }
 
         this.buch = gefundenesBuch.get();
+        // Prüfen, ob das Buch bereits in der Bibliothek des angemeldeten Nutzers liegt
         Long aktuellerEintragId = authenticatedUser.get()
                 .flatMap(user -> bibliothekService.getBibliothek(user).stream()
                         .filter(e -> e.getBuch().getId().equals(buch.getId()))
@@ -97,6 +108,7 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         add(createTopBar(), detailsCard, createTabsSection());
     }
 
+    // Aktualisiert die Bewertungsanzahl im Tab-Label sowie die Anzeige in der BuchDetailsCard
     private void refreshRatingSummary() {
         Long buchId = buch.getId();
         Optional<Double> avgOpt = ratingService.getAverageRating(buchId);
@@ -108,6 +120,7 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         }
     }
 
+    // Erstellt den Kopfbereich mit Seitentitel, Teilen-Button (kopiert die URL) und Navigation
     private Component createTopBar() {
         VerticalLayout headerWrapper = new VerticalLayout();
         headerWrapper.setPadding(false);
@@ -152,18 +165,22 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         return headerWrapper;
     }
 
+    /**
+     * Erstellt den Tab-Bereich („Über das Buch“, „Bewertungen“, „Kommentare“)
+     * und tauscht den Inhalt des Containers bei Tab-Wechsel dynamisch aus
+     */
     private Component createTabsSection() {
         VerticalLayout wrapper = new VerticalLayout();
         wrapper.setPadding(false);
         wrapper.setWidthFull();
-        wrapper.getStyle().set("margin-top", "0.5rem");
+        wrapper.addClassName("buchdetails-tabs-wrapper");
 
         Tab tabUeber = new Tab("Über das Buch");
         Tabs tabs = new Tabs(tabUeber, tabBewertungen, tabKommentare);
         tabs.setWidthFull();
 
         tabContentContainer.setWidthFull();
-        tabContentContainer.getStyle().set("margin-top", "1rem");
+        tabContentContainer.addClassName("buchdetails-tab-content");
         tabContentContainer.add(createUeberDasBuchContent());
 
         tabs.addSelectedChangeListener(event -> {
@@ -185,31 +202,35 @@ public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<S
         return wrapper;
     }
 
+    /**
+     * Erstellt den Inhalt des Tabs „Über das Buch“ mit Buchbeschreibung
+     * und einer kompakten Vorschau-Card "aus der Lesegemeinschaft"
+     */
     private Component createUeberDasBuchContent() {
         HorizontalLayout grid = new HorizontalLayout();
         grid.setWidthFull();
-        grid.getStyle().set("gap", "1.5rem").set("align-items", "stretch");
+        grid.addClassName("buchdetails-about-grid");
 
+        // Linke Card: Buchbeschreibung
         VerticalLayout beschreibungCard = new VerticalLayout();
-        beschreibungCard.addClassName("buchdetails-card");
-        beschreibungCard.getStyle().set("flex", "2");
+        beschreibungCard.addClassNames("buchdetails-card", "buchdetails-beschreibung-card");
 
         H3 headline = new H3("Über „" + buch.getTitel() + "“");
-        headline.getStyle().set("margin", "0 0 0.5rem 0").set("color", "var(--readly-text)");
+        headline.addClassName("buchdetails-about-headline");
 
         String beschreibungText = (buch.getBeschreibung() != null && !buch.getBeschreibung().isBlank())
-        ? buch.getBeschreibung()
-        : "Für dieses Buch ist noch keine Beschreibung hinterlegt.";
+                ? buch.getBeschreibung()
+                : "Für dieses Buch ist noch keine Beschreibung hinterlegt.";
         Paragraph text = new Paragraph(beschreibungText);
-        text.getStyle().set("color", "var(--readly-text)").set("line-height", "1.6");
+        text.addClassName("buchdetails-about-text");
 
         Span footerMeta = new Span("Ausgabe: Gebunden · ISBN " + (buch.getIsbn() != null ? buch.getIsbn() : "-"));
-        footerMeta.getStyle().set("color", "var(--readly-text-sekundaer)").set("font-size", "0.85rem").set("margin-top", "auto");
+        footerMeta.addClassName("buchdetails-about-footer");
         beschreibungCard.add(headline, text, footerMeta);
 
+        // Rechte Card: Zusammenfassung aus Bewertungen & neuestem Kommentar
         VerticalLayout communityCard = new VerticalLayout();
-        communityCard.addClassName("buchdetails-card");
-        communityCard.getStyle().set("flex", "1");
+        communityCard.addClassNames("buchdetails-card", "buchdetails-community-card");
 
         H3 communityTitle = new H3("Aus der Lesegemeinschaft");
         communityTitle.addClassName("community-card-title");
