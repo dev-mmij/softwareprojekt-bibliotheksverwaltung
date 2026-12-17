@@ -1,20 +1,21 @@
 package com.softwareprojekt.gruppe8.katalog.views;
 
+import com.softwareprojekt.gruppe8.bewertung.dto.RatingSummaryDto;
+import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
 import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.katalog.service.KatalogSuchAlgorithmus;
-import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
-import com.softwareprojekt.gruppe8.bewertung.service.RatingService;
-import com.softwareprojekt.gruppe8.bewertung.dto.RatingSummaryDto;
 import com.softwareprojekt.gruppe8.katalog.views.components.katalog.BuchCard;
 import com.softwareprojekt.gruppe8.katalog.views.components.katalog.KatalogFilterSidebar;
+import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -26,15 +27,22 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.component.dependency.StyleSheet;
 import jakarta.annotation.security.PermitAll;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
-import java.util.List;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Hauptansicht des Buchkatalogs
+ * Bietet eine Volltextsuche (Titel, Autor, ISBN) über KatalogSuchAlgorithmus,
+ * eine Filter-Seitenleiste (KatalogFilterSidebar), verschiedene Sortieroptionen
+ * sowie eine Ergebnisliste aus BuchCard-Objekten.
+ * 
+ * @author Marco Mijatovic
+ */
 @PageTitle("Buchkatalog")
 @Route(value = "katalog", layout = MainLayout.class)
 @Menu(title = "Katalog", order = 4, icon = LineAwesomeIconUrl.SEARCH_SOLID)
@@ -56,11 +64,22 @@ public class KatalogView extends VerticalLayout {
     private final VerticalLayout cardsContainer = new VerticalLayout();
     private final KatalogFilterSidebar filterSidebar;
 
+    /**
+     * Erstellt die Katalog-View, lädt initial alle Bücher, Bewertungszusammenfassungen
+     * sowie die bereits gespeicherten Bibliothekseinträge
+     * und baut Header, Suchleiste und Hauptbereich auf.
+     *
+     * @param buchService       Service zum Laden aller Bücher
+     * @param bibliothekService Service zum Abfragen und Ändern der persönlichen Bibliothek
+     * @param authenticatedUser Zugriff auf den aktuell angemeldeten Nutzer
+     * @param ratingService     Service zum Laden der Bewertungszusammenfassungen
+     * @param suchAlgorithmus   Algorithmus zum Filtern, Bewerten (Score) und Sortieren der Suchergebnisse
+     */
     public KatalogView(BuchService buchService,
-                       BibliothekService bibliothekService,
-                       AuthenticatedUser authenticatedUser,
-                       RatingService ratingService,
-                       KatalogSuchAlgorithmus suchAlgorithmus) {
+                        BibliothekService bibliothekService,
+                        AuthenticatedUser authenticatedUser,
+                        RatingService ratingService,
+                        KatalogSuchAlgorithmus suchAlgorithmus) {
         this.bibliothekService = bibliothekService;
         this.authenticatedUser = authenticatedUser;
         this.suchAlgorithmus = suchAlgorithmus;
@@ -68,6 +87,7 @@ public class KatalogView extends VerticalLayout {
         this.ratingSummaries = ratingService.getAllRatingSummaries().stream()
                 .collect(Collectors.toMap(RatingSummaryDto::buchId, s -> s));
 
+        // Bereits gespeicherte Bücher des angemeldeten Nutzers für den Bookmark-Status zwischenspeichern
         authenticatedUser.get().ifPresent(user ->
                 bibliothekService.getBibliothek(user)
                         .forEach(e -> buchIdZuEintragId.put(e.getBuch().getId(), e.getId())));
@@ -91,6 +111,7 @@ public class KatalogView extends VerticalLayout {
         updateList();
     }
 
+    // Erstellt den Kopfbereich mit Seitentitel und Untertitel
     private Component createHeader() {
         VerticalLayout header = new VerticalLayout();
         header.addClassName("katalog-header");
@@ -107,6 +128,12 @@ public class KatalogView extends VerticalLayout {
         return header;
     }
 
+    /**
+     * Erstellt die Suchzeile mit Eingabefeld (inkl. Lazy-ValueChange und Löschen-Button)
+     * sowie dem expliziten „Suchen“-Button.
+     *
+     * @return Suchleisten-Komponente
+     */
     private Component createSearchBar() {
         searchField.setPlaceholder("Titel, Autor oder ISBN suchen...");
         searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
@@ -127,6 +154,11 @@ public class KatalogView extends VerticalLayout {
         return row;
     }
 
+    /**
+     * Erstellt das Hauptlayout aus Filter-Seitenleiste (links) und Ergebnisbereich (rechts).
+     *
+     * @return Hauptbereichs-Komponente
+     */
     private Component createMainContent() {
         HorizontalLayout layout = new HorizontalLayout();
         layout.addClassName("katalog-main");
@@ -139,6 +171,12 @@ public class KatalogView extends VerticalLayout {
         return layout;
     }
 
+    /**
+     * Erstellt den rechten Ergebnisbereich mit Trefferzähler, Sortier-Dropdown,
+     * Buchkarten-Container und Footer-Hinweis.
+     *
+     * @return Ergebnisbereichs-Komponente
+     */
     private Component createResultsArea() {
         sortComboBox.setItems("Relevanz", "Titel (A–Z)", "Seitenzahl (aufsteigend)", "Seitenzahl (absteigend)");
         sortComboBox.setValue("Relevanz");
@@ -161,6 +199,11 @@ public class KatalogView extends VerticalLayout {
         return rightColumn;
     }
 
+    /**
+     * Führt die Suche, Filterung und Sortierung über KatalogSuchAlgorithmus aus,
+     * baut alle BuchCard-Objekte neu auf und aktualisiert
+     * Trefferzähler sowie Footer-Informationen.
+     */
     private void updateList() {
         String query = searchField.getValue() != null ? searchField.getValue().trim() : "";
         List<KatalogSuchAlgorithmus.SuchErgebnis> ergebnisse = suchAlgorithmus.sucheUndBewerte(
@@ -176,6 +219,7 @@ public class KatalogView extends VerticalLayout {
 
         boolean hasQuery = !query.isEmpty();
         cardsContainer.removeAll();
+        // Relevanz-Score nur anzeigen, wenn tatsächlich ein Suchbegriff eingegeben wurde
         ergebnisse.forEach(res -> cardsContainer.add(
                 new BuchCard(
                         res.buch(),
