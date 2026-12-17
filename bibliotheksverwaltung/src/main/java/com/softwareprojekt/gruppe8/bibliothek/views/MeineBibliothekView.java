@@ -1,8 +1,8 @@
 package com.softwareprojekt.gruppe8.bibliothek.views;
 
-import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
-import com.softwareprojekt.gruppe8.bibliothek.RegalService;
-import com.softwareprojekt.gruppe8.bibliothek.WunschlisteService;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.service.RegalService;
+import com.softwareprojekt.gruppe8.bibliothek.service.WunschlisteService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
@@ -17,12 +17,13 @@ import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.*;
 import com.vaadin.flow.server.auth.AccessAnnotationChecker;
 import jakarta.annotation.security.PermitAll;
+import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.util.List;
 
 @PageTitle("Meine Bibliothek")
 @Route(value = "meine-bibliothek", layout = MainLayout.class)
-@Menu(title = "Meine Bibliothek", order = 200)
+@Menu(title = "Meine Bibliothek", order = 200, icon = LineAwesomeIconUrl.BOOKMARK)
 @StyleSheet("styles/bibliothek/bibliothek.css")
 @PermitAll
 public class MeineBibliothekView extends VerticalLayout implements BeforeEnterObserver {

@@ -3,8 +3,6 @@ package com.softwareprojekt.gruppe8.bibliothek.service;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Bibliothekseintrag;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Regal;
 import com.softwareprojekt.gruppe8.bibliothek.repository.RegalRepository;
-import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
-import com.softwareprojekt.gruppe8.bibliothek.RegalService;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

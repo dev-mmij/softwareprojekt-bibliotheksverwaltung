@@ -1,6 +1,6 @@
 package com.softwareprojekt.gruppe8.katalog.views;
 
-import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;

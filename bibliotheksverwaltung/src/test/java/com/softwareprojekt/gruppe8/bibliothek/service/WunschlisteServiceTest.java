@@ -3,8 +3,6 @@ package com.softwareprojekt.gruppe8.bibliothek.service;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
 import com.softwareprojekt.gruppe8.bibliothek.entity.Wunschlisteneintrag;
 import com.softwareprojekt.gruppe8.bibliothek.repository.WunschlisteneintragRepository;
-import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
-import com.softwareprojekt.gruppe8.bibliothek.WunschlisteService;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import org.junit.jupiter.api.BeforeEach;

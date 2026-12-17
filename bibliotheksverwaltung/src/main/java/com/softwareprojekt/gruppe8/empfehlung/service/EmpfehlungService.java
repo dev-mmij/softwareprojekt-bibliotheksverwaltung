@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.empfehlung.service;
 
 import com.softwareprojekt.gruppe8.bibliothek.entity.Lesestatus;
-import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.AlgorithmusInput;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.Empfehlungsalgorithmus;
 import com.softwareprojekt.gruppe8.empfehlung.algorithmus.FeedbackEintrag;

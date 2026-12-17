@@ -1,7 +1,7 @@
 package com.softwareprojekt.gruppe8.katalog.views.components.katalog;
 
 import com.softwareprojekt.gruppe8.bewertung.dto.RatingSummaryDto;
-import com.softwareprojekt.gruppe8.bibliothek.BibliothekService;
+import com.softwareprojekt.gruppe8.bibliothek.service.BibliothekService;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.entity.Genre;
