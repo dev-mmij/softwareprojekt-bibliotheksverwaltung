@@ -14,6 +14,7 @@ import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 
 import java.util.Optional;
 
@@ -28,13 +29,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Prüft {@link CommentService}: Anmeldung, Eigentümerprüfung und Fehlerfälle.
+ * Prüft Anmeldung, Eigentümerprüfung und Fehlerfälle.
  *
  * @author Moritz Rohla
  */
 @ExtendWith(MockitoExtension.class)
 class CommentServiceTest {
 
+    @Mock
+    private UserRepository userRepository;
     @Mock
     private CommentRepository commentRepository;
     @Mock
@@ -51,7 +54,7 @@ class CommentServiceTest {
     @BeforeEach
     void setUp() {
         service = new CommentService(commentRepository, commentLikeRepository,
-                authenticatedUser, buchRepository);
+                authenticatedUser, buchRepository, userRepository);
     }
 
     private void angemeldet() {

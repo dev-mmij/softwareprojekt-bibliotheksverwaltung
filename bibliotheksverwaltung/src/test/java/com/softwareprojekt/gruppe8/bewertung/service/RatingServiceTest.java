@@ -27,7 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Prüft {@link RatingService}: Bewertung speichern, aktualisieren, löschen und abrufen.
+ * Prüft Bewertung speichern, aktualisieren, löschen und abrufen.
  *
  * @author Moritz Rohla
  */

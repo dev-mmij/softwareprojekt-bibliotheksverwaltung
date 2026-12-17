@@ -21,7 +21,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Prüft {@link CommentLikeService}: Liken, Like entfernen und Fehlerfälle.
+ * Prüft Liken, Like entfernen und Fehlerfälle.
  *
  * @author Moritz Rohla
  */

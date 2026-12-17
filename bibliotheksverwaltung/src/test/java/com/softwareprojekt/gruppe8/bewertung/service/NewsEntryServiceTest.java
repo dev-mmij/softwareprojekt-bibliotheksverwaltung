@@ -3,9 +3,11 @@ package com.softwareprojekt.gruppe8.bewertung.service;
 import com.softwareprojekt.gruppe8.bewertung.dto.NewsEntryDto;
 import com.softwareprojekt.gruppe8.bewertung.entity.NewsEntry;
 import com.softwareprojekt.gruppe8.bewertung.repository.NewsEntryRepository;
+import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.RoleType;
 import com.softwareprojekt.gruppe8.konto.entity.Rolle;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Prüft {@link NewsEntryService}: Nur Administratoren, Versionsprüfung und Fehlerfälle.
+ * Prüft Administratoren, Versionsprüfung und Fehlerfälle.
  *
  * @author Moritz Rohla
  */
@@ -38,13 +40,15 @@ class NewsEntryServiceTest {
     @Mock
     private AuthenticatedUser authenticatedUser;
     @Mock
+    private UserRepository userRepository;
+    @Mock
     private User currentUser;
 
     private NewsEntryService service;
 
     @BeforeEach
     void setUp() {
-        service = new NewsEntryService(newsEntryRepository, authenticatedUser);
+        service = new NewsEntryService(newsEntryRepository, authenticatedUser, userRepository);
     }
 
     private void adminAngemeldet() {
@@ -72,14 +76,16 @@ class NewsEntryServiceTest {
     @Test
     void createNewsEntry_alsAdmin_speichertMitAutor() {
         adminAngemeldet();
-        when(currentUser.getUsername()).thenReturn("admin");
+        Profil profil = mock(Profil.class);
+        when(profil.getAnzeigename()).thenReturn("Admin");
+        when(currentUser.getProfil()).thenReturn(profil);
         when(newsEntryRepository.saveAndFlush(any(NewsEntry.class))).thenAnswer(a -> a.getArgument(0));
 
         NewsEntryDto ergebnis = service.createNewsEntry("Wartung", "Am Sonntag nicht erreichbar");
 
         assertEquals("Wartung", ergebnis.title());
         assertEquals("Am Sonntag nicht erreichbar", ergebnis.text());
-        assertEquals("admin", ergebnis.authorName());
+        assertEquals("Admin", ergebnis.authorName());
     }
 
     @Test
@@ -105,5 +111,4 @@ class NewsEntryServiceTest {
         verify(newsEntryRepository).delete(entry);
         verify(newsEntryRepository).flush();
     }
-
 }

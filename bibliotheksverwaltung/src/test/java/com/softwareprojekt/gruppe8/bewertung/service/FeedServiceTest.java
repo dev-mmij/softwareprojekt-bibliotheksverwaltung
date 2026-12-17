@@ -8,7 +8,8 @@ import com.softwareprojekt.gruppe8.bewertung.repository.FeedRepository.FeedActiv
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.softwareprojekt.gruppe8.konto.service.FreundAnzeige;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
+import com.softwareprojekt.gruppe8.konto.entity.records.FreundAnzeige;
 import com.softwareprojekt.gruppe8.konto.service.FreundschaftService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +37,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Prüft {@link FeedService}: Feed ohne Freunde, Aufbau der Einträge und Namensauswahl.
+ * Prüft Feed ohne Freunde, Aufbau der Einträge und Namensauswahl.
  *
  * @author Moritz Rohla
  */
@@ -54,13 +55,16 @@ class FeedServiceTest {
     @Mock
     private AuthenticatedUser authenticatedUser;
     @Mock
+    private UserRepository userRepository;
+    @Mock
     private User currentUser;
 
     private FeedService service;
 
     @BeforeEach
     void setUp() {
-        service = new FeedService(feedRepository, freundschaftService, buchRepository, authenticatedUser);
+        service = new FeedService(feedRepository, freundschaftService, buchRepository,
+                authenticatedUser, userRepository);
         lenient().when(currentUser.getId()).thenReturn(1L);
     }
 
@@ -115,10 +119,11 @@ class FeedServiceTest {
     @Test
     void getFeed_bewertungEinesFreundes_enthaeltAnzeigenameSterneUndBuch() {
         angemeldet();
-        FreundAnzeige freund = new FreundAnzeige(9223372036854775807L, "clara", "ClaraLiest", null, LocalDateTime.now(), 0);
+        FreundAnzeige freund = new FreundAnzeige(2L, "ClaraLiest", null, LocalDateTime.now(), 0L, false);
         when(freundschaftService.findeFreundeFuerAnzeige(currentUser)).thenReturn(List.of(freund));
+        FeedActivityRow zeile = bewertungsZeile(2L);
         when(feedRepository.findFeedForFriends(any(), any(Pageable.class)))
-                .thenReturn(seite(bewertungsZeile(2L)));
+                .thenReturn(seite(zeile));
         buchVorhanden();
 
         Page<FeedEntryDto> ergebnis = service.getFeed(0, 20);
