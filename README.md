@@ -5,7 +5,6 @@
 <h1 align="center">Readly</h1>
 
 <p align="center">
-  <strong>Deine Bücher. Deine Geschichten. Dein Readly.</strong><br/>
   Webanwendung zur Bibliotheksverwaltung, Buchsuche und Autorenvernetzung.
 </p>
 
