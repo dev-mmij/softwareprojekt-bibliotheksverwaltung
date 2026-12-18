@@ -87,7 +87,7 @@ cd softwareprojekt-bibliotheksverwaltung/bibliotheksverwaltung
 
 ### 2. Umgebungsvariablen konfigurieren (`.env`)
 
-Die sensiblen Zugangsdaten für die Datenbank und den E-Mail-Versand werden über Platzhalter in der `application.properties` geladen. Dazu liest Spring Boot automatisch eine `.env`-Datei im Projekt- bzw. Elternverzeichnis ein (`spring.config.import=optional:file:../.env[.properties],optional:file:.env[.properties]`).
+Die sensiblen Zugangsdaten für die Datenbank und den E-Mail-Versand werden über Platzhalter in der `application.properties` geladen. Dazu liest Spring Boot automatisch eine `.env`-Datei im Projektverzeichnis ein.
 
 Im Verzeichnis `bibliotheksverwaltung/` (oder dem übergeordneten Ordner) wird eine Datei namens `.env` mit folgendem Inhalt angelegt:
 
@@ -102,9 +102,6 @@ DB_PASSWORD=<datenbank-passwort>
 MAIL_HOST=<smtp-server>
 MAIL_USERNAME=<absender-email>
 MAIL_PASSWORD=<smtp-passwort>
-
-# Optional: Server-Port (Standard: 8080)
-PORT=8080
 ```
 
 *(Alternativ können diese Schlüssel-Wert-Paare direkt als Umgebungsvariablen in der Run-Configuration der IDE hinterlegt werden.)*
@@ -135,4 +132,4 @@ Nach erfolgreichem Start öffnet Vaadin aufgrund der Einstellung `vaadin.launch-
 http://localhost:8080
 ```
 
-Der Buchkatalog sowie statische Ressourcen (wie lokale Buchcover unter `/images/covers/**`) sind unmittelbar ohne Anmeldung abrufbar; für persönliche Funktionen (Bibliothek, Bewertungen, Autorenprofil, Upload) steht die integrierte Registrierung und Anmeldung zur Verfügung.
+Der Buchkatalog sowie statische Ressourcen (wie lokale Buchcover unter `/images/covers/**`) sind unmittelbar ohne Anmeldung abrufbar; für persönliche Funktionen (Empfehlungen, Bibliothek, Bewertungen,...) steht die integrierte Registrierung und Anmeldung zur Verfügung.
