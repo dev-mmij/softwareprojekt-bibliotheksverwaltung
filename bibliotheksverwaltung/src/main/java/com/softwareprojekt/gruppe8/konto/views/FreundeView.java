@@ -164,7 +164,8 @@ public class FreundeView extends VerticalLayout {
 
         emailFeld = new TextField("Freunde per E-Mail einladen");
         emailFeld.setPlaceholder("E-Mail-Adresse");
-        emailFeld.setWidth("230px");
+        emailFeld.setWidthFull();
+        emailFeld.setMaxWidth("230px");
 
         Button einladen = new Button("Einladen");
         einladen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -177,6 +178,7 @@ public class FreundeView extends VerticalLayout {
         einladung.setAlignItems(Alignment.END);
 
         HorizontalLayout kopf = new HorizontalLayout(ueberschrift, einladung);
+        kopf.addClassName("seiten-kopf");
         kopf.setWidthFull();
         kopf.setJustifyContentMode(JustifyContentMode.BETWEEN);
         kopf.setAlignItems(Alignment.START);
@@ -221,6 +223,7 @@ public class FreundeView extends VerticalLayout {
         VerticalLayout chat = erstelleChat();
 
         HorizontalLayout bereich = new HorizontalLayout(freundeliste, chat);
+        bereich.addClassName("hauptbereich");
         bereich.setWidthFull();
         bereich.setAlignItems(Alignment.STRETCH);
         bereich.setFlexGrow(0, freundeliste);
@@ -300,6 +303,7 @@ public class FreundeView extends VerticalLayout {
                 freundEntfernenButton
         );
         chatAktionen.addClassName("chat-aktionen");
+        chatAktionen.addClassName("aktionen-zeile");
         chatAktionen.setWidthFull();
         chatAktionen.setAlignItems(Alignment.CENTER);
 
@@ -330,6 +334,7 @@ public class FreundeView extends VerticalLayout {
         nachrichtFeld.addKeyPressListener(Key.ENTER, event -> sendeNachricht());
 
         HorizontalLayout eingabe = new HorizontalLayout(nachrichtFeld, sendenButton);
+        eingabe.addClassName("eingabe-zeile");
         eingabe.setWidthFull();
         eingabe.setFlexGrow(1, nachrichtFeld);
         eingabe.setAlignItems(Alignment.END);
@@ -645,8 +650,10 @@ public class FreundeView extends VerticalLayout {
         VerticalLayout daten = new VerticalLayout(nameSpan, seitSpan);
         daten.setPadding(false);
         daten.setSpacing(false);
+        daten.setMinWidth("0");
 
         HorizontalLayout zeile = new HorizontalLayout(avatar, daten);
+        zeile.addClassName("eintrag-zeile");
         zeile.setWidthFull();
         zeile.setAlignItems(Alignment.CENTER);
         zeile.setSpacing(true);
@@ -789,12 +796,14 @@ public class FreundeView extends VerticalLayout {
             VerticalLayout kopfText = new VerticalLayout(name);
             kopfText.setPadding(false);
             kopfText.setSpacing(false);
+            kopfText.setMinWidth("0");
 
             HorizontalLayout profilKopf = new HorizontalLayout(
                     profilbild,
                     kopfText
             );
             profilKopf.addClassName("popup-profilkopf");
+            profilKopf.addClassName("popup-kopf-zeile");
             profilKopf.setWidthFull();
             profilKopf.setAlignItems(Alignment.CENTER);
             profilKopf.setSpacing(true);

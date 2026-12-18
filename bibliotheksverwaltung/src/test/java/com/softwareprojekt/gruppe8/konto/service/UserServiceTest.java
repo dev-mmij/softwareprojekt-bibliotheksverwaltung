@@ -1,14 +1,29 @@
 package com.softwareprojekt.gruppe8.konto.service;
 
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.NewsEntryRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
+import com.softwareprojekt.gruppe8.bibliothek.repository.BibliothekseintragRepository;
+import com.softwareprojekt.gruppe8.bibliothek.repository.RegalRepository;
+import com.softwareprojekt.gruppe8.bibliothek.repository.WunschlisteneintragRepository;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
+import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsfeedbackRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorFollowRepository;
+import com.softwareprojekt.gruppe8.konto.entity.RoleType;
+import com.softwareprojekt.gruppe8.konto.entity.Rolle;
 import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.konto.repository.BlockierungRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
 import com.softwareprojekt.gruppe8.konto.repository.NachrichtRepository;
 import com.softwareprojekt.gruppe8.konto.repository.PasswortResetCodeRepository;
+import com.softwareprojekt.gruppe8.konto.repository.RolleRepository;
+import com.softwareprojekt.gruppe8.konto.repository.StummschaltungRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.marktplatz.repository.AngebotRepository;
+import com.softwareprojekt.gruppe8.marktplatz.repository.KaufRepository;
+import com.softwareprojekt.gruppe8.marktplatz.repository.KaufbewertungRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
@@ -49,6 +64,8 @@ class UserServiceTest {
     @Mock
     private EmpfehlungRepository empfehlungRepository;
     @Mock
+    private EmpfehlungsfeedbackRepository empfehlungsfeedbackRepository;
+    @Mock
     private AutorFollowRepository autorFollowRepository;
     @Mock
     private PasswortResetCodeRepository passwortResetCodeRepository;
@@ -59,7 +76,31 @@ class UserServiceTest {
     @Mock
     private AngebotRepository angebotRepository;
     @Mock
+    private KaufRepository kaufRepository;
+    @Mock
+    private KaufbewertungRepository kaufbewertungRepository;
+    @Mock
     private NachrichtRepository nachrichtRepository;
+    @Mock
+    private BlockierungRepository blockierungRepository;
+    @Mock
+    private StummschaltungRepository stummschaltungRepository;
+    @Mock
+    private BibliothekseintragRepository bibliothekseintragRepository;
+    @Mock
+    private RegalRepository regalRepository;
+    @Mock
+    private WunschlisteneintragRepository wunschlisteneintragRepository;
+    @Mock
+    private CommentLikeRepository commentLikeRepository;
+    @Mock
+    private CommentRepository commentRepository;
+    @Mock
+    private RatingRepository ratingRepository;
+    @Mock
+    private NewsEntryRepository newsEntryRepository;
+    @Mock
+    private RolleRepository rolleRepository;
 
     @InjectMocks
     private UserService userService;
@@ -144,7 +185,7 @@ class UserServiceTest {
         User user = new User();
         when(repository.findById(1L)).thenReturn(Optional.of(user));
 
-        userService.sperren(1L);
+        userService.sperren(1L, 99L);
         assertTrue(user.isGesperrt());
 
         userService.entsperren(1L);
@@ -155,8 +196,108 @@ class UserServiceTest {
     void sperrenWirftBeiUnbekannterIdUndBeiNull() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> userService.sperren(99L));
-        assertThrows(IllegalArgumentException.class, () -> userService.sperren(null));
+        assertThrows(IllegalArgumentException.class, () -> userService.sperren(99L, 1L));
+        assertThrows(IllegalArgumentException.class, () -> userService.sperren(null, 1L));
+    }
+
+    @Test
+    void sperrenSichSelbstIstNichtErlaubt() {
+        assertThrows(IllegalStateException.class,
+                () -> userService.sperren(5L, 5L));
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void zumAdminErnennenSetztDieAdminRolle() {
+        User user = new User();
+        user.setRolle(new Rolle(RoleType.USER, "Nutzer"));
+        Rolle adminRolle = new Rolle(RoleType.ADMIN, "Admin");
+        when(repository.findById(10L)).thenReturn(Optional.of(user));
+        when(rolleRepository.findByName(RoleType.ADMIN)).thenReturn(Optional.of(adminRolle));
+
+        userService.zumAdminErnennen(10L);
+
+        assertSame(adminRolle, user.getRolle());
+    }
+
+    @Test
+    void zumAdminErnennenTutNichtsWennNutzerSchonAdminIst() {
+        User user = new User();
+        user.setRolle(new Rolle(RoleType.ADMIN, "Admin"));
+        when(repository.findById(11L)).thenReturn(Optional.of(user));
+
+        userService.zumAdminErnennen(11L);
+
+        verifyNoInteractions(rolleRepository);
+    }
+
+    @Test
+    void zumAdminErnennenWirftWennAdminRolleFehlt() {
+        User user = new User();
+        user.setRolle(new Rolle(RoleType.USER, "Nutzer"));
+        when(repository.findById(12L)).thenReturn(Optional.of(user));
+        when(rolleRepository.findByName(RoleType.ADMIN)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class, () -> userService.zumAdminErnennen(12L));
+    }
+
+    @Test
+    void zumAdminErnennenWirftBeiUnbekanntemNutzer() {
+        when(repository.findById(404L)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> userService.zumAdminErnennen(404L));
+        verifyNoInteractions(rolleRepository);
+    }
+
+    @Test
+    void adminRechteEntziehenSetztUserRolle() {
+        User user = new User();
+        user.setRolle(new Rolle(RoleType.ADMIN, "Admin"));
+        Rolle userRolle = new Rolle(RoleType.USER, "Nutzer");
+        when(repository.findById(20L)).thenReturn(Optional.of(user));
+        when(rolleRepository.findByName(RoleType.USER))
+                .thenReturn(Optional.of(userRolle));
+
+        userService.adminRechteEntziehen(20L, 1L);
+
+        assertSame(userRolle, user.getRolle());
+    }
+
+    @Test
+    void adminRechteEntziehenTutNichtsBeiNormalemNutzer() {
+        User user = new User();
+        Rolle userRolle = new Rolle(RoleType.USER, "Nutzer");
+        user.setRolle(userRolle);
+        when(repository.findById(22L)).thenReturn(Optional.of(user));
+
+        userService.adminRechteEntziehen(22L, 1L);
+
+        assertSame(userRolle, user.getRolle());
+        verifyNoInteractions(rolleRepository);
+    }
+
+    @Test
+    void adminRechteEntziehenBeiSichSelbstIstNichtErlaubt() {
+        assertThrows(IllegalStateException.class,
+                () -> userService.adminRechteEntziehen(20L, 20L));
+
+        verifyNoInteractions(repository, rolleRepository);
+    }
+
+    @Test
+    void istAdminPrueftDieRolle() {
+        User admin = new User();
+        admin.setRolle(new Rolle(RoleType.ADMIN, "Admin"));
+        User normal = new User();
+        normal.setRolle(new Rolle(RoleType.USER, "Nutzer"));
+        when(repository.findById(1L)).thenReturn(Optional.of(admin));
+        when(repository.findById(2L)).thenReturn(Optional.of(normal));
+        when(repository.findById(3L)).thenReturn(Optional.empty());
+
+        assertTrue(userService.istAdmin(1L));
+        assertFalse(userService.istAdmin(2L));
+        assertFalse(userService.istAdmin(3L));
     }
 
     @Test
@@ -194,7 +335,25 @@ class UserServiceTest {
         User user = new User();
         when(repository.findById(3L)).thenReturn(Optional.of(user));
 
-        userService.delete(3L);
+        userService.delete(3L, 99L);
+
+        verify(repository).delete(user);
+    }
+
+    @Test
+    void deleteSichSelbstIstNichtErlaubt() {
+        assertThrows(IllegalStateException.class,
+                () -> userService.delete(5L, 5L));
+
+        verify(repository, never()).delete(any(User.class));
+    }
+
+    @Test
+    void eigenesKontoLoeschenLoeschtAuchAlsAdmin() {
+        User user = new User();
+        when(repository.findById(8L)).thenReturn(Optional.of(user));
+
+        userService.eigenesKontoLoeschen(8L);
 
         verify(repository).delete(user);
     }
