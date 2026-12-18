@@ -27,7 +27,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-import jakarta.annotation.security.PermitAll;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.util.HashMap;
@@ -47,7 +47,7 @@ import java.util.stream.Collectors;
 @Route(value = "katalog", layout = MainLayout.class)
 @Menu(title = "Katalog", order = 4, icon = LineAwesomeIconUrl.SEARCH_SOLID)
 @StyleSheet("styles/katalog/katalog.css")
-@PermitAll
+@AnonymousAllowed
 public class KatalogView extends VerticalLayout {
 
     private final List<Buch> alleBuecher;

@@ -26,7 +26,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.*;
-import jakarta.annotation.security.PermitAll;
+import com.vaadin.flow.server.auth.AnonymousAllowed;
 import org.springframework.data.domain.Page;
 
 import java.util.Optional;
@@ -41,7 +41,7 @@ import java.util.Optional;
 @PageTitle("Buchdetails")
 @Route(value = "katalog/buch", layout = MainLayout.class)
 @StyleSheet("styles/katalog/buchdetails.css")
-@PermitAll
+@AnonymousAllowed
 public class BuchDetailsView extends VerticalLayout implements HasUrlParameter<String> {
 
     private final BuchRepository buchRepository;
