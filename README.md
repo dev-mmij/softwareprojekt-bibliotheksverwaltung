@@ -60,7 +60,6 @@ Die Anwendung basiert auf einer modernen Java-Enterprise-Architektur mit Spring 
 | **Line Awesome** | `2.1.0` (`org.parttio:line-awesome`) | Icon-Set für UI-Elemente und Navigationskomponenten. |
 | **Spring Data JPA / Hibernate** | über Spring Boot Starter | Objektrelationales Mapping (ORM), Repository-Abstraktion sowie automatische Schema-Aktualisierung (`ddl-auto=update`). |
 | **PostgreSQL & HikariCP** | `org.postgresql:postgresql` | Produktions- und Entwicklungsdatenbank (Neon) mit ressourcenschonendem Connection-Pooling (max. 3 Verbindungen). |
-| **H2 Database** | `com.h2database:h2` | Eingebettete In-Memory-Datenbank für isolierte Test- und Entwicklungsszenarien. |
 | **Spring Security** | `spring-boot-starter-security` | Authentifizierung, Passwortverschlüsselung, Sitzungsverwaltung und rollenbasierte Zugriffskontrolle (`USER`, `AUTHOR`, `ADMIN`). |
 | **Spring Boot Mail** | `spring-boot-starter-mail` | Asynchroner/synchroner Versand von E-Mails über SMTP mit STARTTLS. |
 | **Spring Boot Validation** | `spring-boot-starter-validation` | Bean-Validierung für Eingabeformulare und Entitäten. |
