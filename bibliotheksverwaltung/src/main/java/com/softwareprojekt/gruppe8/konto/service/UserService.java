@@ -10,12 +10,15 @@ import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungRepository;
 import com.softwareprojekt.gruppe8.empfehlung.repository.EmpfehlungsfeedbackRepository;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorFollowRepository;
+import com.softwareprojekt.gruppe8.konto.entity.RoleType;
+import com.softwareprojekt.gruppe8.konto.entity.Rolle;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.BlockierungRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftRepository;
 import com.softwareprojekt.gruppe8.konto.repository.FreundschaftsanfrageRepository;
 import com.softwareprojekt.gruppe8.konto.repository.NachrichtRepository;
 import com.softwareprojekt.gruppe8.konto.repository.PasswortResetCodeRepository;
+import com.softwareprojekt.gruppe8.konto.repository.RolleRepository;
 import com.softwareprojekt.gruppe8.konto.repository.StummschaltungRepository;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.marktplatz.repository.AngebotRepository;
@@ -57,6 +60,7 @@ public class UserService {
     private final CommentRepository commentRepository;
     private final RatingRepository ratingRepository;
     private final NewsEntryRepository newsEntryRepository;
+    private final RolleRepository rolleRepository;
 
     public UserService(
             UserRepository repository,
@@ -79,7 +83,8 @@ public class UserService {
             CommentLikeRepository commentLikeRepository,
             CommentRepository commentRepository,
             RatingRepository ratingRepository,
-            NewsEntryRepository newsEntryRepository
+            NewsEntryRepository newsEntryRepository,
+            RolleRepository rolleRepository
     ) {
         this.repository = repository;
         this.passwortResetService = passwortResetService;
@@ -102,6 +107,7 @@ public class UserService {
         this.commentRepository = commentRepository;
         this.ratingRepository = ratingRepository;
         this.newsEntryRepository = newsEntryRepository;
+        this.rolleRepository = rolleRepository;
     }
 
     public Optional<User> get(Long id) {
@@ -167,6 +173,37 @@ public class UserService {
     public void entsperren(Long userId) {
         User user = findeNutzerOderFehler(userId);
         user.setGesperrt(false);
+    }
+
+    /**
+     * Ernennt den Nutzer zum Admin. Ist er bereits Admin, passiert nichts.
+     */
+    @Transactional
+    public void zumAdminErnennen(Long userId) {
+        User user = findeNutzerOderFehler(userId);
+
+        if (user.getRolle() != null
+                && user.getRolle().getName() == RoleType.ADMIN) {
+            return;
+        }
+
+        Rolle adminRolle = rolleRepository.findByName(RoleType.ADMIN)
+                .orElseThrow(() ->
+                        new IllegalStateException(
+                                "Admin-Rolle nicht vorhanden"));
+
+        user.setRolle(adminRolle);
+    }
+
+    /**
+     * Prueft innerhalb einer Transaktion, ob der Nutzer Admin ist
+     * (vermeidet LazyInitializationException in der View).
+     */
+    public boolean istAdmin(Long userId) {
+        return repository.findById(userId)
+                .map(u -> u.getRolle() != null
+                        && u.getRolle().getName() == RoleType.ADMIN)
+                .orElse(false);
     }
 
     /**

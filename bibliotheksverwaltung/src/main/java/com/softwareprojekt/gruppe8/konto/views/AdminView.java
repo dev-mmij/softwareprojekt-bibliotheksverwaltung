@@ -86,6 +86,14 @@ public class AdminView extends VerticalLayout {
         kopf.addClassName("karten-kopf");
         kopf.add(name);
 
+        boolean istAdmin = userService.istAdmin(user.getId());
+
+        if (istAdmin) {
+            Span adminBadge = new Span("Admin");
+            adminBadge.addClassName("status-badge");
+            kopf.add(adminBadge);
+        }
+
         if (user.isGesperrt()) {
             Span badge = new Span("Gesperrt");
             badge.addClassName("status-badge");
@@ -111,6 +119,12 @@ public class AdminView extends VerticalLayout {
                 }
         );
 
+        Button adminButton = new Button(
+                "Zum Admin ernennen",
+                event -> bestaetigeAdminErnennung(user)
+        );
+        adminButton.setEnabled(!istAdmin);
+
         Button loeschenButton = new Button(
                 "Löschen",
                 event -> bestaetigeLoeschen(user)
@@ -120,6 +134,7 @@ public class AdminView extends VerticalLayout {
         Button[] buttons = {
                 ansehenButton,
                 sperrButton,
+                adminButton,
                 loeschenButton
         };
 
@@ -259,6 +274,41 @@ public class AdminView extends VerticalLayout {
         } catch (RuntimeException exception) {
             Notification.show("Sperre konnte nicht aufgehoben werden.");
         }
+    }
+
+    private void bestaetigeAdminErnennung(User user) {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Zum Admin ernennen?");
+
+        String email = user.getEmail() == null
+                ? "diesen Nutzer"
+                : user.getEmail();
+
+        dialog.add(
+                "Soll der Nutzer „" + email
+                        + "“ Administratorrechte erhalten? Er kann dann "
+                        + "selbst Nutzer verwalten, sperren und löschen."
+        );
+
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
+
+        Button bestaetigen = new Button("Ernennen", event -> {
+            try {
+                userService.zumAdminErnennen(user.getId());
+                dialog.close();
+                aktualisiereNutzerliste();
+                Notification.show("Nutzer ist jetzt Admin.");
+            } catch (RuntimeException exception) {
+                Notification.show("Ernennung fehlgeschlagen.");
+            }
+        });
+        bestaetigen.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        dialog.getFooter().add(abbrechen, bestaetigen);
+        dialog.open();
     }
 
     private void bestaetigeLoeschen(User user) {
