@@ -92,13 +92,13 @@ Die sensiblen Zugangsdaten für die Datenbank und den E-Mail-Versand werden übe
 Im Verzeichnis `bibliotheksverwaltung/` (oder dem übergeordneten Ordner) wird eine Datei namens `.env` mit folgendem Inhalt angelegt:
 
 ```properties
-# Datenbankverbindung (PostgreSQL / Neon)
+# Datenbankverbindung
 DB_HOST=<datenbank-host>
 DB_NAME=<datenbank-name>
 DB_USER=<datenbank-benutzer>
 DB_PASSWORD=<datenbank-passwort>
 
-# SMTP-Konfiguration (E-Mail-Versand)
+# SMTP-Konfiguration
 MAIL_HOST=<smtp-server>
 MAIL_USERNAME=<absender-email>
 MAIL_PASSWORD=<smtp-passwort>
