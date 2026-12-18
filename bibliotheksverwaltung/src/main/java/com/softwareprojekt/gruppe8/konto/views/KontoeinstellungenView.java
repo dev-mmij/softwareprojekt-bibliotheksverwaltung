@@ -421,7 +421,9 @@ public class KontoeinstellungenView extends VerticalLayout {
                     }
 
                     try {
-                        userService.delete(aktuellerNutzer.get().getId());
+                        userService.eigenesKontoLoeschen(
+                                aktuellerNutzer.get().getId()
+                        );
                         dialog.close();
                         authenticatedUser.logout();
                         getUI().ifPresent(ui -> ui.navigate("login"));
@@ -437,6 +439,7 @@ public class KontoeinstellungenView extends VerticalLayout {
         dialog.getFooter().add(abbrechen, bestaetigen);
         dialog.open();
     }
+
 
     private H2 createSectionTitle(String text) {
         H2 title = new H2(text);

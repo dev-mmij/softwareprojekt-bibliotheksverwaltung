@@ -135,11 +135,25 @@ public class UserService {
     }
 
     /**
-     * Einstiegspunkt für die Löschung.
+     * Löschung durch einen Admin. Das eigene Konto kann hier nicht
+     * gelöscht werden; dafür gibt es {@link #eigenesKontoLoeschen(Long)}.
      */
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, Long ausfuehrenderId) {
+        if (id != null && id.equals(ausfuehrenderId)) {
+            throw new IllegalStateException(
+                    "Du kannst dich nicht selbst löschen.");
+        }
         loeschen(id);
+    }
+
+    /**
+     * Löschung des eigenen Kontos aus den Kontoeinstellungen.
+     * Hier ist die Selbstlöschung erlaubt, auch für Admins.
+     */
+    @Transactional
+    public void eigenesKontoLoeschen(Long userId) {
+        loeschen(userId);
     }
 
     public Page<User> list(Pageable pageable) {
@@ -164,7 +178,11 @@ public class UserService {
     }
 
     @Transactional
-    public void sperren(Long userId) {
+    public void sperren(Long userId, Long ausfuehrenderId) {
+        if (userId != null && userId.equals(ausfuehrenderId)) {
+            throw new IllegalStateException(
+                    "Du kannst dich nicht selbst sperren.");
+        }
         User user = findeNutzerOderFehler(userId);
         user.setGesperrt(true);
     }
@@ -193,6 +211,33 @@ public class UserService {
                                 "Admin-Rolle nicht vorhanden"));
 
         user.setRolle(adminRolle);
+    }
+
+    /**
+     * Entzieht einem Admin die Adminrechte und macht ihn zum normalen
+     * Nutzer. Nicht erlaubt beim eigenen Konto; bei einem Nicht-Admin
+     * passiert nichts.
+     */
+    @Transactional
+    public void adminRechteEntziehen(Long userId, Long ausfuehrenderId) {
+        if (userId != null && userId.equals(ausfuehrenderId)) {
+            throw new IllegalStateException(
+                    "Du kannst dir nicht selbst die Adminrechte entziehen.");
+        }
+
+        User user = findeNutzerOderFehler(userId);
+
+        if (user.getRolle() == null
+                || user.getRolle().getName() != RoleType.ADMIN) {
+            return;
+        }
+
+        Rolle userRolle = rolleRepository.findByName(RoleType.USER)
+                .orElseThrow(() ->
+                        new IllegalStateException(
+                                "User-Rolle nicht vorhanden"));
+
+        user.setRolle(userRolle);
     }
 
     /**

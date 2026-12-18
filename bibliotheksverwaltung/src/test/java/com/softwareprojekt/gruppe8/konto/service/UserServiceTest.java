@@ -185,7 +185,7 @@ class UserServiceTest {
         User user = new User();
         when(repository.findById(1L)).thenReturn(Optional.of(user));
 
-        userService.sperren(1L);
+        userService.sperren(1L, 99L);
         assertTrue(user.isGesperrt());
 
         userService.entsperren(1L);
@@ -196,8 +196,16 @@ class UserServiceTest {
     void sperrenWirftBeiUnbekannterIdUndBeiNull() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> userService.sperren(99L));
-        assertThrows(IllegalArgumentException.class, () -> userService.sperren(null));
+        assertThrows(IllegalArgumentException.class, () -> userService.sperren(99L, 1L));
+        assertThrows(IllegalArgumentException.class, () -> userService.sperren(null, 1L));
+    }
+
+    @Test
+    void sperrenSichSelbstIstNichtErlaubt() {
+        assertThrows(IllegalStateException.class,
+                () -> userService.sperren(5L, 5L));
+
+        verifyNoInteractions(repository);
     }
 
     @Test
@@ -240,6 +248,41 @@ class UserServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> userService.zumAdminErnennen(404L));
         verifyNoInteractions(rolleRepository);
+    }
+
+    @Test
+    void adminRechteEntziehenSetztUserRolle() {
+        User user = new User();
+        user.setRolle(new Rolle(RoleType.ADMIN, "Admin"));
+        Rolle userRolle = new Rolle(RoleType.USER, "Nutzer");
+        when(repository.findById(20L)).thenReturn(Optional.of(user));
+        when(rolleRepository.findByName(RoleType.USER))
+                .thenReturn(Optional.of(userRolle));
+
+        userService.adminRechteEntziehen(20L, 1L);
+
+        assertSame(userRolle, user.getRolle());
+    }
+
+    @Test
+    void adminRechteEntziehenTutNichtsBeiNormalemNutzer() {
+        User user = new User();
+        Rolle userRolle = new Rolle(RoleType.USER, "Nutzer");
+        user.setRolle(userRolle);
+        when(repository.findById(22L)).thenReturn(Optional.of(user));
+
+        userService.adminRechteEntziehen(22L, 1L);
+
+        assertSame(userRolle, user.getRolle());
+        verifyNoInteractions(rolleRepository);
+    }
+
+    @Test
+    void adminRechteEntziehenBeiSichSelbstIstNichtErlaubt() {
+        assertThrows(IllegalStateException.class,
+                () -> userService.adminRechteEntziehen(20L, 20L));
+
+        verifyNoInteractions(repository, rolleRepository);
     }
 
     @Test
@@ -292,7 +335,25 @@ class UserServiceTest {
         User user = new User();
         when(repository.findById(3L)).thenReturn(Optional.of(user));
 
-        userService.delete(3L);
+        userService.delete(3L, 99L);
+
+        verify(repository).delete(user);
+    }
+
+    @Test
+    void deleteSichSelbstIstNichtErlaubt() {
+        assertThrows(IllegalStateException.class,
+                () -> userService.delete(5L, 5L));
+
+        verify(repository, never()).delete(any(User.class));
+    }
+
+    @Test
+    void eigenesKontoLoeschenLoeschtAuchAlsAdmin() {
+        User user = new User();
+        when(repository.findById(8L)).thenReturn(Optional.of(user));
+
+        userService.eigenesKontoLoeschen(8L);
 
         verify(repository).delete(user);
     }

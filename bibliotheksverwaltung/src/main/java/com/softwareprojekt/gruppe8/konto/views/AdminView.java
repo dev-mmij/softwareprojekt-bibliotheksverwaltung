@@ -4,6 +4,7 @@ import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.service.UserService;
+import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.StyleSheet;
@@ -38,12 +39,17 @@ import java.util.Locale;
 public class AdminView extends VerticalLayout {
 
     private final UserService userService;
+    private final Long aktuelleUserId;
     private final Div userList = new Div();
 
     private List<User> alleNutzer = List.of();
 
-    public AdminView(UserService userService) {
+    public AdminView(UserService userService,
+                     AuthenticatedUser authenticatedUser) {
         this.userService = userService;
+        this.aktuelleUserId = authenticatedUser.get()
+                .map(User::getId)
+                .orElse(null);
 
         addClassName("admin-view");
         setSizeFull();
@@ -87,6 +93,8 @@ public class AdminView extends VerticalLayout {
         kopf.add(name);
 
         boolean istAdmin = userService.istAdmin(user.getId());
+        boolean istSelbst = user.getId() != null
+                && user.getId().equals(aktuelleUserId);
 
         if (istAdmin) {
             Span adminBadge = new Span("Admin");
@@ -118,18 +126,23 @@ public class AdminView extends VerticalLayout {
                     }
                 }
         );
+        sperrButton.setEnabled(user.isGesperrt() || !istSelbst);
 
-        Button adminButton = new Button(
+        Button adminButton = istAdmin
+                ? new Button(
+                "Adminrechte entziehen",
+                event -> bestaetigeAdminEntzug(user))
+                : new Button(
                 "Zum Admin ernennen",
-                event -> bestaetigeAdminErnennung(user)
-        );
-        adminButton.setEnabled(!istAdmin);
+                event -> bestaetigeAdminErnennung(user));
+        adminButton.setEnabled(!istAdmin || !istSelbst);
 
         Button loeschenButton = new Button(
                 "Löschen",
                 event -> bestaetigeLoeschen(user)
         );
         loeschenButton.addThemeVariants(ButtonVariant.LUMO_ERROR);
+        loeschenButton.setEnabled(!istSelbst);
 
         Button[] buttons = {
                 ansehenButton,
@@ -216,6 +229,9 @@ public class AdminView extends VerticalLayout {
                 new Span("Vorname: " + vorname),
                 new Span("Nachname: " + nachname),
                 new Span("Anzeigename: " + anzeigename),
+                new Span("Rolle: " + (userService.istAdmin(geladenerUser.getId())
+                        ? "Admin"
+                        : "Nutzer")),
                 new Span("Status: " + (geladenerUser.isGesperrt()
                         ? "Gesperrt"
                         : "Aktiv"))
@@ -252,12 +268,12 @@ public class AdminView extends VerticalLayout {
 
         Button bestaetigen = new Button("Sperren", event -> {
             try {
-                userService.sperren(user.getId());
+                userService.sperren(user.getId(), aktuelleUserId);
                 dialog.close();
                 aktualisiereNutzerliste();
                 Notification.show("Nutzer wurde gesperrt.");
             } catch (RuntimeException exception) {
-                Notification.show("Nutzer konnte nicht gesperrt werden.");
+                Notification.show(exception.getMessage());
             }
         });
         bestaetigen.addThemeVariants(ButtonVariant.LUMO_ERROR);
@@ -311,6 +327,41 @@ public class AdminView extends VerticalLayout {
         dialog.open();
     }
 
+    private void bestaetigeAdminEntzug(User user) {
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle("Adminrechte entziehen?");
+
+        String email = user.getEmail() == null
+                ? "diesem Nutzer"
+                : user.getEmail();
+
+        dialog.add(
+                "Sollen „" + email + "“ die Adminrechte entzogen werden? "
+                        + "Der Nutzer wird damit zum normalen Nutzer."
+        );
+
+        Button abbrechen = new Button(
+                "Abbrechen",
+                event -> dialog.close()
+        );
+
+        Button bestaetigen = new Button("Entziehen", event -> {
+            try {
+                userService.adminRechteEntziehen(
+                        user.getId(), aktuelleUserId);
+                dialog.close();
+                aktualisiereNutzerliste();
+                Notification.show("Adminrechte wurden entzogen.");
+            } catch (RuntimeException exception) {
+                Notification.show(exception.getMessage());
+            }
+        });
+        bestaetigen.addThemeVariants(ButtonVariant.LUMO_ERROR);
+
+        dialog.getFooter().add(abbrechen, bestaetigen);
+        dialog.open();
+    }
+
     private void bestaetigeLoeschen(User user) {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Nutzer löschen?");
@@ -331,12 +382,12 @@ public class AdminView extends VerticalLayout {
 
         Button loeschen = new Button("Löschen", event -> {
             try {
-                userService.delete(user.getId());
+                userService.delete(user.getId(), aktuelleUserId);
                 dialog.close();
                 aktualisiereNutzerliste();
                 Notification.show("Nutzer wurde gelöscht.");
             } catch (RuntimeException exception) {
-                Notification.show("Nutzer konnte nicht gelöscht werden.");
+                Notification.show(exception.getMessage());
             }
         });
         loeschen.addThemeVariants(ButtonVariant.LUMO_ERROR);
