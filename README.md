@@ -30,8 +30,7 @@
 
 1. [Technische Voraussetzungen](#1-technische-voraussetzungen)
 2. [Abhängigkeiten und Technologien](#2-abhängigkeiten-und-technologien)
-3. [Einstiegspunkt](#3-einstiegspunkt)
-4. [Installation und Ausführung](#4-installation-und-ausführung)
+3. [Installation und Ausführung](#4-installation-und-ausführung)
 
 ---
 
@@ -64,19 +63,10 @@ Die Anwendung basiert auf einer modernen Java-Enterprise-Architektur mit Spring 
 | **Spring Boot Validation** | `spring-boot-starter-validation` | Bean-Validierung für Eingabeformulare und Entitäten. |
 | **JUnit 5, Mockito & AssertJ** | `spring-boot-starter-test`, `browserless-test-spring` | Automatisierte Unit- und Komponententests für Geschäftslogik, Services und Vaadin-Views. |
 
----
-
-## 3. Einstiegspunkt
-
-Der zentrale Einstiegspunkt der Anwendung ist die Klasse `Application` im Hauptpaket `com.softwareprojekt.gruppe8` (`src/main/java/com/softwareprojekt/gruppe8/Application.java`):
-
-* **Startklasse & `main`-Methode:** Die mit `@SpringBootApplication` annotierte Klasse startet über `SpringApplication.run(Application.class, args)` den Spring-Application-Context sowie den eingebetteten Tomcat-Server.
-* **Globale UI-Konfiguration (`AppShellConfigurator`):** Über das Interface `AppShellConfigurator` konfiguriert die Klasse das globale Erscheinungsbild der Single-Page-Application, bindet das Vaadin-Lumo-Stylesheet sowie das eigene Stylesheet (`styles/styles.css`) ein und setzt das Anwendungs-Favicon (`icons/logo.png`).
-* **Automatische Dateninitialisierung (`CommandLineRunner`):** Unmittelbar nach dem Start des Application-Contexts werden registrierte `CommandLineRunner`-Beans (wie z. B. `KatalogDataInitializer`) ausgeführt. Diese prüfen den aktuellen Datenbankbestand und importieren bei Bedarf idempotent die Initialdaten (Bücher, Autoren, Verlage und Genres aus `buecher_seed.csv`), ohne bereits vorhandene Einträge zu duplizieren.
 
 ---
 
-## 4. Installation und Ausführung
+## 3. Installation und Ausführung
 
 ### 1. Repository klonen und in das Projektverzeichnis wechseln
 
