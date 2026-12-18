@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/main/resources/META-INF/resources/icons/logo.png" alt="Readly Logo" width="120" />
+  <img src="bibliotheksverwaltung/src/main/resources/META-INF/resources/icons/logo.png" alt="Readly Logo" width="120" />
 </p>
 
 <h1 align="center">Readly</h1>
