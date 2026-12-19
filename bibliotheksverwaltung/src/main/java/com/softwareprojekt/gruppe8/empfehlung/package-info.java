@@ -10,7 +10,7 @@
  *     Die Lieblingsgenres sorgen dafür, dass schon die ersten Empfehlungen grob zum Benutzer und seinen Interessen passen.</li>
  *     <li><b>Algorithmus ohne Spring und Datenbank:</b> Der Algorithmus arbeitet nur mit eigenen Records, die sich über
  *     IDs auf die Entitäten beziehen. Dadurch betreffen Änderungen an den Entitäten
- *     anderer Bereiche nur den {@code EmpfehlungService}.</li>
+ *     anderer Bereiche nicht den Algorithmus selbst, sondern vor allem die Services.</li>
  *     <li><b>Profil wird nicht gespeichert:</b> Das Interessenprofil wird für jede Runde neu aus dem Verlauf berechnet.
  *     So ist es nie veraltet, und geänderte Parameter wirken ab der nächsten Runde.</li>
  *     <li><b>Feedback pro Buch:</b> Das Feedback (Daumen hoch oder runter) wird nicht an der einzelnen Empfehlung
@@ -43,6 +43,9 @@
  *     <li><b>Rundengrenzen:</b> Runden werden nicht als eigene Einheit gespeichert. Beim Neuladen werden die zehn
  *     neuesten Empfehlungen gezeigt. Ist die letzte Runde kleiner gewesen, erscheinen auch Karten der vorherigen.</li>
  *     <li><b>Schemaänderungen:</b> Neue Enum-Werte oder Pflichtspalten erfordern gegebenenfalls manuelle Anpassungen.</li>
+ *     <li><b>Entdeckungsplätze:</b> Ein Genre oder Autor gilt dauerhaft als bekannt, sobald es ein Ereignis dazu gibt,
+ *     auch wenn die Bewertung durch den Verfall kaum noch zählt. Bei wenigen Genres finden sich für sehr aktive Benutzer
+ *     daher irgendwann keine Entdeckungen mehr, und die Plätze werden normal besetzt.</li>
  * </ul>
  *
  * @author Niklas Prell
