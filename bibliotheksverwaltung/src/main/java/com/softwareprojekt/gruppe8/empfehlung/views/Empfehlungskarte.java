@@ -30,7 +30,6 @@ public class Empfehlungskarte extends Div {
 
     private final Consumer<Feedback> beiFeedback;
     private final Consumer<Boolean> beiSpeichern;
-    private final Consumer<Long> beiBuchOeffnen;
     private Feedback aktuellesFeedback;
     private boolean istGespeichert;
     private final Button daumenHoch;
@@ -51,7 +50,6 @@ public class Empfehlungskarte extends Div {
         addClassName("empfehlungskarte");
         this.beiFeedback = beiFeedback;
         this.beiSpeichern = beiSpeichern;
-        this.beiBuchOeffnen = beiBuchOeffnen;
         aktuellesFeedback = empfehlungsdaten.feedback();
 
         // Hinweis-Tag für Entdeckungsempfehlungen
@@ -97,6 +95,7 @@ public class Empfehlungskarte extends Div {
 
         // Autoren und Genres
         HorizontalLayout autorLeiste = new HorizontalLayout();
+        autorLeiste.addClassName("autor-leiste");
         for (String autor : empfehlungsdaten.autoren()) {
             Span autorSpan = new Span(autor);
             autorSpan.addClassName("buch-autor");

@@ -18,7 +18,7 @@ import java.util.Set;
  *     <li>Like: + {@code DAUMEN_HOCH_GENRE} für jedes Genre und + {@code DAUMEN_HOCH_AUTOR} für jeden Autor des Buches</li>
  *     <li>Dislike: − {@code DAUMEN_RUNTER_GENRE} für jedes Genre und − {@code DAUMEN_RUNTER_AUTOR} für jeden Autor des Buches</li>
  *     <li>Gefolgte Autoren: + {@code BONUS_GEFOLGTER_AUTOR}</li>
- *     <li>Ältere Bewertungen verlieren an Gewicht: Nach {@code HALBWERTSZEIT_BEWERTUNG} Karten seit der letzten Anzeige
+ *     <li>Ältere Bewertungen verlieren an Gewicht: Nach {@code HALBWERTSZEIT_BEWERTUNG} Karten seit der letzten Bewertung
  *     des Buches zählen sie nur noch halb so stark.</li>
  *     <li>Übersprungene Bücher haben keinen Einfluss.</li>
  * </ul>

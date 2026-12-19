@@ -150,10 +150,14 @@ public class EmpfehlungView extends VerticalLayout {
             add(seitenkopf, inhalt);
             setFlexGrow(1, inhalt);
 
-            if (lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get()).isEmpty()) {
-                oeffneLieblingsgenreOnboarding();
-            } else {
-                zeigeEmpfehlungen();
+            try {
+                if (lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get()).isEmpty()) {
+                    oeffneLieblingsgenreOnboarding();
+                } else {
+                    zeigeEmpfehlungen();
+                }
+            } catch (RuntimeException e) {
+                zeigeFehler("Deine Lieblingsgenres konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.", e);
             }
         } else {
             add(new Paragraph("Bitte melde dich an, um Empfehlungen zu sehen."));
@@ -165,7 +169,13 @@ public class EmpfehlungView extends VerticalLayout {
      * wird direkt eine neue Runde erzeugt.
      */
     private void zeigeEmpfehlungen() {
-        List<EmpfehlungDto> letzteEmpfehlungen = ladeGespeicherteEmpfehlungen();
+        List<EmpfehlungDto> letzteEmpfehlungen;
+        try {
+            letzteEmpfehlungen = ladeGespeicherteEmpfehlungen();
+        } catch (RuntimeException e) {
+            zeigeFehler("Deine Empfehlungen konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.", e);
+            return; // Abbruch der Methode
+        }
         if (letzteEmpfehlungen.isEmpty()) {
             ladeNaechsteRunde();
         } else {
@@ -182,7 +192,7 @@ public class EmpfehlungView extends VerticalLayout {
     private List<EmpfehlungDto> ladeGespeicherteEmpfehlungen() {
         UI ui = UI.getCurrent();
         Long geoeffneteId = (Long) ComponentUtil.getData(ui, GEOEFFNETE_EMPFEHLUNG);
-        ComponentUtil.setData(ui, GEOEFFNETE_EMPFEHLUNG, null); // Löscht die zwischengespeicherte UI
+        ComponentUtil.setData(ui, GEOEFFNETE_EMPFEHLUNG, null); // Löscht die zwischengespeicherte ID
         return geoeffneteId == null ? empfehlungService.ladeLetzteEmpfehlungen(benutzer.get())
                 : empfehlungService.ladeEmpfehlungenAb(benutzer.get(), geoeffneteId);
     }

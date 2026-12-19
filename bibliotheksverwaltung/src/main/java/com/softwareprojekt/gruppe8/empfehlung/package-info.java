@@ -36,7 +36,7 @@
  * </ul>
  * <h2>Bekannte Grenzen</h2>
  * <ul>
- *     <b>Bewertung aller Bücher:</b> Der Katalog wird im {@code BuchInfoCache} zwischengespeichert und höchstens
+ *     <li><b>Bewertung aller Bücher:</b> Der Katalog wird im {@code BuchInfoCache} zwischengespeichert und höchstens
  *     alle fünf Minuten neu geladen, sodass Katalogänderungen mit dieser Verzögerung sichtbar werden. Jede Runde bewertet
  *     aber weiterhin alle Bücher im Speicher. Bei sehr vielen Büchern müssten Kandidaten vorab in der Datenbank
  *     gefiltert werden.</li>

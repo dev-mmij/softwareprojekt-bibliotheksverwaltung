@@ -202,4 +202,16 @@ class EmpfehlungServiceTest {
         assertEquals(geoeffnet.empfehlungId(),
                 empfehlungService.ladeEmpfehlungenAb(benutzer, geoeffnet.empfehlungId()).getFirst().empfehlungId());
     }
+
+    @Test
+    void entferntesBuchWirdWiederAngezeigt() {
+        Long buchId = empfehlungService.erzeugeNaechsteEmpfehlungsrunde(benutzer).getFirst().buchId();
+        empfehlungService.speichereInBibliothek(benutzer, buchId);
+
+        empfehlungService.entferneAusBibliothek(benutzer, buchId);
+
+        // Das Buch steht nicht mehr in der Bibliothek und wird deshalb nicht mehr herausgefiltert
+        assertTrue(empfehlungService.ladeLetzteEmpfehlungen(benutzer).stream()
+                .anyMatch(e -> e.buchId().equals(buchId)));
+    }
 }

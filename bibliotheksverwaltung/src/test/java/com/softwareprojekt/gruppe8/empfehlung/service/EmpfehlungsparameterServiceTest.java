@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Testet den {@link EmpfehlungsparameterService} zusammen mit der Datenbank.
@@ -51,5 +52,22 @@ class EmpfehlungsparameterServiceTest {
         empfehlungsparameterService.fehlendeParameterAnlegen();
 
         assertEquals(0.4, empfehlungsparameterService.getAktuelleWerte().get(EmpfehlungsparameterDefinition.ZUFALL_MAX));
+    }
+
+    @Test
+    void zuruecksetzenStelltStandardwerteWiederHer() {
+        empfehlungsparameterService.speichern(Map.of(EmpfehlungsparameterDefinition.ZUFALL_MAX, 0.4));
+
+        empfehlungsparameterService.zuruecksetzen();
+
+        assertEquals(EmpfehlungsparameterDefinition.ZUFALL_MAX.getStandardwert(),
+                empfehlungsparameterService.getAktuelleWerte().get(EmpfehlungsparameterDefinition.ZUFALL_MAX));
+    }
+
+    @Test
+    void speichernLehntUngueltigenWertAb() {
+        // ZUFALL_MAX darf höchstens 0.5 sein
+        assertThrows(IllegalArgumentException.class,
+                () -> empfehlungsparameterService.speichern(Map.of(EmpfehlungsparameterDefinition.ZUFALL_MAX, 0.9)));
     }
 }
