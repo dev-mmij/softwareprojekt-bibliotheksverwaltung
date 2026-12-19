@@ -21,9 +21,12 @@ import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.RolesAllowed;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
@@ -44,9 +47,14 @@ import java.util.NoSuchElementException;
 public class EmpfehlungsparameterView extends VerticalLayout {
 
     /**
-     * Art der Statusmeldung, die das Icon die Farbe des Statusbalkens bestimmt.
+     * Art der Statusmeldung, die Icon und die Farbe des Statusbalkens bestimmt.
      */
     private enum Statusart {ERFOLG, FEHLER, HINWEIS}
+
+    /**
+     * Protokolliert Fehler, die beim Laden oder Speichern auftreten.
+     */
+    private static final Logger LOG = LoggerFactory.getLogger(EmpfehlungsparameterView.class);
 
     private final EmpfehlungsparameterService empfehlungsparameterService;
     private final Div parameterListe;
@@ -163,6 +171,13 @@ public class EmpfehlungsparameterView extends VerticalLayout {
      * Lädt alle Parameter neu aus der Datenbank und baut die Tabelle neu auf.
      */
     private void ladeParameter() {
+        List<EmpfehlungsparameterDto> alleParameter;
+        try {
+            alleParameter = empfehlungsparameterService.getEmpfehlungsparameter();
+        } catch (RuntimeException e) {
+            zeigeFehler("Die Parameter konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.", e);
+            return; // Abbruch der Methode
+        }
         parameterListe.removeAll();
         empfehlungsparameterFelder.clear();
 
@@ -176,7 +191,7 @@ public class EmpfehlungsparameterView extends VerticalLayout {
 
         // Parameterzeilen
         kopfzeile.addClassNames("parameter-zeile", "parameter-kopf");
-        for (EmpfehlungsparameterDto parameter : empfehlungsparameterService.getEmpfehlungsparameter()) {
+        for (EmpfehlungsparameterDto parameter : alleParameter) {
             Div zeile = new Div(parameterMitBeschreibung(parameter), wertEingabe(parameter));
             zeile.addClassName("parameter-zeile");
             parameterListe.add(zeile);
@@ -215,6 +230,17 @@ public class EmpfehlungsparameterView extends VerticalLayout {
     }
 
     /**
+     * Protokolliert einen unerwarteten Fehler und zeigt eine verständliche Meldung im Statusbalken an.
+     *
+     * @param text   Meldung für den Admin
+     * @param fehler aufgetretener Fehler
+     */
+    private void zeigeFehler(String text, RuntimeException fehler) {
+        LOG.warn(text, fehler);
+        zeigeStatus(Statusart.FEHLER, text);
+    }
+
+    /**
      * Speichert die eingestellten Werte aller Parameter. Bei Erfolg wird die Tabelle neu geladen,
      * bei einem Fehler wird die Meldung im Statusbalken angezeigt.
      */
@@ -228,6 +254,8 @@ public class EmpfehlungsparameterView extends VerticalLayout {
             ladeParameter();
         } catch (IllegalArgumentException | NoSuchElementException e) {
             zeigeStatus(Statusart.FEHLER, e.getMessage());
+        } catch (RuntimeException e) {
+            zeigeFehler("Die Änderungen konnten nicht gespeichert werden.", e);
         }
     }
 
@@ -241,6 +269,8 @@ public class EmpfehlungsparameterView extends VerticalLayout {
             ladeParameter();
         } catch (IllegalArgumentException e) {
             zeigeStatus(Statusart.FEHLER, e.getMessage());
+        } catch (RuntimeException e) {
+            zeigeFehler("Die Parameter konnten nicht zurückgesetzt werden.", e);
         }
     }
 

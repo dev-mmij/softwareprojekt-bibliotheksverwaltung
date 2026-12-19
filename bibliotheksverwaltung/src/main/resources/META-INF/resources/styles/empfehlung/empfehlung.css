@@ -347,12 +347,12 @@
     .empfehlung-view .empfehlungskarte {
         flex-direction: column; /* Cover und Text untereinander */
         height: auto; /* Karte wächst bei langen Titeln mit */
-        min-height: 560px;
-        max-height: none;
     }
 
     .empfehlung-view .empfehlungskarte .karten-inhalt {
         flex-direction: column; /* Cover und Text untereinander */
+        height: auto; /* Inhalt wächst bei langen Titeln mit */
+        min-height: 560px;
         max-height: none;
     }
 

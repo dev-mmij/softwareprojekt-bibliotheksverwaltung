@@ -16,7 +16,7 @@ import java.util.List;
  * @param buchGenres       Bezeichnungen der Genres
  * @param buchCoverUrl     URL des Buchcovers
  * @param empfehlungsgrund Begründung, warum das Buch empfohlen wird
- * @param feedback         bisheriges Feedback des Benutzers zu dieser Empfehlung
+ * @param feedback         bisheriges Feedback des Benutzers zum Buch
  * @param istExploration   {@code true}, wenn es sich um eine Entdeckungsempfehlung handelt
  * @author Niklas Prell
  */

@@ -13,5 +13,10 @@ import java.util.List;
  */
 
 public interface EmpfehlungsparameterRepository extends ListCrudRepository<Empfehlungsparameter, EmpfehlungsparameterDefinition> {
+    /**
+     * Lädt alle Empfehlungsparameter, alphabetisch sortiert nach ihrer Kennung.
+     *
+     * @return alle gespeicherten Parameter
+     */
     List<Empfehlungsparameter> findAllByOrderByDefinitionAsc();
 }

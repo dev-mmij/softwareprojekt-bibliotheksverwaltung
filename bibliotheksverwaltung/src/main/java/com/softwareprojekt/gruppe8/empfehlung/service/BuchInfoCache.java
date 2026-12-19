@@ -8,7 +8,6 @@ import com.softwareprojekt.gruppe8.katalog.service.BuchService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -32,18 +31,16 @@ public class BuchInfoCache {
     private static final Duration GUELTIGKEITSDAUER = Duration.ofMinutes(5);
 
     private final BuchService buchService;
-    private final Clock uhr;
     private List<BuchInfo> buecher; // null, solange noch nichts geladen wurde
     private Instant letzterLadeZeitpunkt;
 
     /**
-     * Erzeugt einen neuen Cache für die Empfehlungen mit der Systemzeit.
+     * Erzeugt einen neuen Cache für die Empfehlungen.
      *
      * @param buchService Service zum Laden aller Bücher
      */
     public BuchInfoCache(BuchService buchService) {
         this.buchService = buchService;
-        uhr = Clock.systemUTC();
     }
 
     /**
@@ -56,7 +53,7 @@ public class BuchInfoCache {
     public synchronized List<BuchInfo> ladeBuecher() {
         if (buecher == null || istAbgelaufen()) {
             buecher = buchService.findAllBuecher().stream().map(this::zuBuchInfo).toList();
-            letzterLadeZeitpunkt = uhr.instant();
+            letzterLadeZeitpunkt = Instant.now();
         }
         return buecher;
     }
@@ -74,7 +71,7 @@ public class BuchInfoCache {
      * @return {@code true}, wenn die Gültigkeitsdauer überschritten ist
      */
     private boolean istAbgelaufen() {
-        return !uhr.instant().isBefore(letzterLadeZeitpunkt.plus(GUELTIGKEITSDAUER));
+        return !Instant.now().isBefore(letzterLadeZeitpunkt.plus(GUELTIGKEITSDAUER));
     }
 
     /**
