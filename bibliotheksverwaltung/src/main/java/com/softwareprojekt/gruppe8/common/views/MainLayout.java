@@ -110,6 +110,11 @@ public class MainLayout extends AppLayout {
         benutzerAvatar.setImageHandler(imageHandler);
     }
 
+    /**
+     * Aktualisiert den Anzeigenamen im Benutzermenü. Ist kein Benutzer angemeldet, passiert nichts.
+     *
+     * @param anzeigename neuer Anzeigename
+     */
     public void aktualisiereAnzeigename(String anzeigename) {
         if (benutzerNameSpan != null) {
             benutzerNameSpan.setText(anzeigename);
@@ -206,10 +211,11 @@ public class MainLayout extends AppLayout {
             }
         });
 
-        nav.add(entdeckenNav, lesenNav, handelNav, kontoNav);
-
-        if (!adminNav.getItems().isEmpty()) {
-            nav.add(adminNav);
+        // Bereiche ohne Seiten werden nicht angezeigt
+        for (SideNav bereich : List.of(entdeckenNav, lesenNav, handelNav, kontoNav, adminNav)) {
+            if (!bereich.getItems().isEmpty()) {
+                nav.add(bereich);
+            }
         }
 
         return nav;
