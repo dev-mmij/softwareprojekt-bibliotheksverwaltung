@@ -9,11 +9,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.regex.Pattern;
+
 @Service
 public class RegistrierungService {
 
     /** Mindestlaenge eines Passworts, wie beim Zuruecksetzen. */
     public static final int MIN_PASSWORT_LAENGE = 8;
+
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
 
     private final UserRepository userRepository;
     private final RolleRepository rolleRepository;
@@ -35,15 +40,23 @@ public class RegistrierungService {
             String passwort,
             String passwortWiederholung
     ) {
+        String bereinigteEmail = email == null
+                ? ""
+                : email.trim().toLowerCase();
+
+        if (bereinigteEmail.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Bitte gib eine E-Mail-Adresse ein.");
+        }
+
+        if (!EMAIL_PATTERN.matcher(bereinigteEmail).matches()) {
+            throw new IllegalArgumentException(
+                    "Bitte gib eine gültige E-Mail-Adresse ein.");
+        }
+
         if (passwort == null || !passwort.equals(passwortWiederholung)) {
             throw new IllegalArgumentException(
                     "Die Passwörter stimmen nicht überein.");
-        }
-
-        String bereinigteEmail = email == null ? "" : email.trim().toLowerCase();
-
-        if (bereinigteEmail.isBlank()) {
-            throw new IllegalArgumentException("Bitte gib eine E-Mail-Adresse ein.");
         }
 
         if (passwort.length() < MIN_PASSWORT_LAENGE) {

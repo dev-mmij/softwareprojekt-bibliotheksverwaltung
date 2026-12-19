@@ -34,6 +34,9 @@ import org.springframework.security.web.context.SecurityContextRepository;
 @StyleSheet("context://styles/konto/registrieren.css")
 public class RegistrierenView extends VerticalLayout {
 
+    private static final String EMAIL_REGEX =
+            "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
+
     private final RegistrierungService registrierungService;
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
@@ -135,18 +138,25 @@ public class RegistrierenView extends VerticalLayout {
 
     private void configureEmailField() {
         emailField.setWidthFull();
+        emailField.setRequired(true);
+        emailField.setRequiredIndicatorVisible(true);
+        emailField.setErrorMessage("Bitte gib eine gültige E-Mail-Adresse ein.");
+        emailField.setPattern(EMAIL_REGEX);
         emailField.getElement().setAttribute("autocomplete", "email");
         emailField.getElement().setAttribute("autocapitalize", "off");
+        emailField.addValueChangeListener(event -> emailField.setInvalid(false));
     }
 
     private void configurePasswordField(PasswordField field, String hinweis) {
         field.setWidthFull();
         field.setRevealButtonVisible(true);
         field.getElement().setAttribute("autocomplete", "new-password");
+
         if (hinweis != null) {
             field.setHelperText(hinweis);
         }
-        // Fehlermarkierung zuruecksetzen, sobald wieder getippt wird
+
+        // Fehlermarkierung zurücksetzen, sobald wieder getippt wird.
         field.addValueChangeListener(event -> field.setInvalid(false));
     }
 
@@ -168,15 +178,30 @@ public class RegistrierenView extends VerticalLayout {
     }
 
     private void register() {
-        if (emailField.isEmpty()
-                || passwordField.isEmpty()
-                || repeatPasswordField.isEmpty()) {
+        String email = emailField.getValue() == null
+                ? ""
+                : emailField.getValue().trim().toLowerCase();
+
+        if (email.isBlank()) {
+            emailField.setInvalid(true);
+            emailField.setErrorMessage("Bitte gib eine E-Mail-Adresse ein.");
+            Notification.show("Bitte gib eine E-Mail-Adresse ein.");
+            return;
+        }
+
+        if (!email.matches(EMAIL_REGEX)) {
+            emailField.setInvalid(true);
+            emailField.setErrorMessage("Bitte gib eine gültige E-Mail-Adresse ein.");
+            Notification.show("Bitte gib eine gültige E-Mail-Adresse ein.");
+            return;
+        }
+
+        if (passwordField.isEmpty() || repeatPasswordField.isEmpty()) {
             Notification.show("Bitte fülle alle Felder aus.");
             return;
         }
 
         try {
-            String email = emailField.getValue().trim().toLowerCase();
             String passwort = passwordField.getValue();
 
             registrierungService.registrieren(
