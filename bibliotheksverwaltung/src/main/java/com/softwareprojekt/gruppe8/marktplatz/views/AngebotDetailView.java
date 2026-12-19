@@ -1,5 +1,7 @@
 package com.softwareprojekt.gruppe8.marktplatz.views;
 
+import java.time.format.DateTimeFormatter;
+
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.marktplatz.entity.Angebot;
@@ -23,7 +25,6 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
-
 import jakarta.annotation.security.PermitAll;
 
 
@@ -108,12 +109,18 @@ public class AngebotDetailView extends VerticalLayout implements BeforeEnterObse
             kaufenButton.setText("Bereits verkauft");
         }
 
+        String datum = "unbekannt";
+        if (angebot.getErstelltAm() != null) {
+            datum = angebot.getErstelltAm().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+        }
+
         VerticalLayout infos = new VerticalLayout(
             titel, preis,
             new Paragraph("Zustand: "+angebot.getZustand().toString().replace("WieNeu", "Wie neu").replace("SehrGut", "Sehr gut")),
             new Paragraph("Verkäufer: " + anzeigename(angebot.getVerkaeufer())),
             new Paragraph("Bewertung: " + bewertung),
             new Paragraph("Beschreibung: " + beschreibung),
+            new Paragraph("Eingestellt am: " + datum),
             kaufenButton);
         infos.setPadding(false);
 
@@ -151,9 +158,10 @@ public class AngebotDetailView extends VerticalLayout implements BeforeEnterObse
             Dialog dialog = new Dialog();
             dialog.setHeaderTitle("Kauf abschließen");
 
-            Paragraph text = new Paragraph("Möchten Sie das Buch '" + angebot.getBuch().getTitel() + "' für " + angebot.getPreis() + " € kaufen?");
+            Paragraph text = new Paragraph("Möchtest du das Buch '" + angebot.getBuch().getTitel() + "' für " + angebot.getPreis() + " € kaufen?");
 
             Select<Kauf.Zahlungsart> zahlungsartAuswahl = new Select<>();
+            zahlungsartAuswahl.setItems(Kauf.Zahlungsart.values());
             zahlungsartAuswahl.setLabel("Zahlungsart");
             zahlungsartAuswahl.setItemLabelGenerator(z -> z.toString().replace("BarzahlungBeiAbholung", "Barzahlung bei Abholung"));
 

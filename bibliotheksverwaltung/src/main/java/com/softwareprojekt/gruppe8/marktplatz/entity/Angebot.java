@@ -2,9 +2,9 @@ package com.softwareprojekt.gruppe8.marktplatz.entity;
 
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
-
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity 
 @Table(name = "angebot")
@@ -20,7 +20,7 @@ public class Angebot {
     }
 
     public enum Status{
-        Aktiv, Verkauft, Reserviert
+        Aktiv, Verkauft
     }
 
     @ManyToOne(optional = false)
@@ -44,6 +44,9 @@ public class Angebot {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private Status status = Status.Aktiv;
+
+    @Column(name = "erstellt_am")
+    private LocalDateTime erstelltAm = LocalDateTime.now();
 
     public Angebot() {}
     public Angebot(User verkaeufer, Buch buch, BigDecimal preis, String beschreibung, zustand zustand) {
@@ -100,6 +103,10 @@ public class Angebot {
 
     public void setStatus(Status status) {
         this.status = status;
+    }
+
+    public LocalDateTime getErstelltAm() {
+        return erstelltAm;
     }
 }
 

@@ -47,8 +47,7 @@ public class Kaufbewertung {
 
     public void setBewertung(int bewertung) {
         if (bewertung < 1 || bewertung > 5) {
-            System.out.println("Ungültige Bewertung. Bitte geben Sie eine Zahl zwischen 1 und 5 ein.");
-            return;
+            throw new IllegalArgumentException("Bewertung muss zwischen 1 und 5 liegen.");
         }
         this.bewertung = bewertung;
     }

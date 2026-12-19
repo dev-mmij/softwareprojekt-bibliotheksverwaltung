@@ -89,7 +89,7 @@ public class MeinMarktplatzView extends VerticalLayout {
 
     private Div erstelleAngebotKachel(Angebot angebot) {
         Div kachel = erstelleKachel(angebot.getBuch(), angebot.getPreis() + " €",
-                angebot.getZustand() + " - " + angebot.getStatus());
+                angebot.getZustand().toString().replace("WieNeu", "Wie neu").replace("SehrGut", "Sehr gut") + " - " + angebot.getStatus());
         Button loescheButton = new Button("Löschen", event -> {
             try {
                 marktplatzService.angebotLoeschen(user, angebot.getId());
@@ -125,6 +125,7 @@ public class MeinMarktplatzView extends VerticalLayout {
         zustandFeld.setValue(angebot.getZustand());
 
         TextArea beschreibungsFeld = new TextArea("Beschreibung");
+        beschreibungsFeld.setMaxLength(255);
         if (angebot.getBeschreibung() != null) {
             beschreibungsFeld.setValue(angebot.getBeschreibung());
         }
@@ -174,6 +175,8 @@ public class MeinMarktplatzView extends VerticalLayout {
         sterne.setItemLabelGenerator(zahl -> "★".repeat(zahl));
 
         TextArea kommentarFeld = new TextArea("Kommentar");
+        kommentarFeld.setMaxLength(255);
+
         dialog.add(new VerticalLayout(sterne, kommentarFeld));
 
         Button abbrechenButton = new Button(
