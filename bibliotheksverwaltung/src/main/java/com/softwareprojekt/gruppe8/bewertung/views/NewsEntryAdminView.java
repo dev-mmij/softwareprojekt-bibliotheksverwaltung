@@ -34,7 +34,7 @@ import java.util.Locale;
 
 /**
  * Zeigt Administratoren die Verwaltung der Ankündigungen: Sie können Ankündigungen
- * erstellen, bearbeiten, löschen und in einer seitenweisen Übersicht ansehen.
+ * erstellen, bearbeiten, löschen und in einer Übersicht ansehen.
  *
  * @author Moritz Rohla
  */
@@ -42,7 +42,7 @@ import java.util.Locale;
 @PageTitle("Ankündigungen verwalten | Readly")
 @Menu(title = "Ankündigungen", order = 910, icon = LineAwesomeIconUrl.NEWSPAPER)
 @RolesAllowed("ADMIN")
-@StyleSheet("styles/empfehlung/empfehlung.css")
+@StyleSheet("styles/bewertung/bewertung.css")
 public class NewsEntryAdminView extends VerticalLayout {
 
     private static final Logger LOG = LoggerFactory.getLogger(NewsEntryAdminView.class);
@@ -62,19 +62,10 @@ public class NewsEntryAdminView extends VerticalLayout {
 
     public NewsEntryAdminView(NewsEntryService newsEntryService) {
         this.newsEntryService = newsEntryService;
-        setWidthFull();
-        setPadding(true);
-        setSpacing(true);
-        setAlignItems(Alignment.START);
-        addClassName("empfehlung-view");
-        getStyle().set("box-sizing", "border-box").set("min-width", "0")
-                .set("max-width", "none").set("margin", "0");
+        addClassName("bewertung-view");
 
         VerticalLayout inhaltsbereich = new VerticalLayout(erstelleFormular(), erstelleUebersicht());
-        inhaltsbereich.getStyle().set("max-width", "1100px").set("margin", "0 auto")
-                .set("padding", "0 var(--lumo-space-m)")
-                .set("box-sizing", "border-box").set("min-width", "0");
-        inhaltsbereich.setWidthFull();
+        inhaltsbereich.addClassName("bewertung-admin-inhalt");
         inhaltsbereich.setPadding(false);
 
         add(new Seitenkopf("Ankündigungen verwalten",
@@ -84,37 +75,31 @@ public class NewsEntryAdminView extends VerticalLayout {
     }
 
     private Component erstelleFormular() {
-        titel.setWidthFull();
+        titel.addClassName("bewertung-feld");
         titel.setMaxLength(200);
         titel.setRequiredIndicatorVisible(true);
         titel.setHelperText("Maximal 200 Zeichen");
         titel.setErrorMessage("Bitte einen Titel mit höchstens 200 Zeichen eingeben.");
-        inhalt.setWidthFull();
-        inhalt.setMinHeight("180px");
+        inhalt.addClassName("bewertung-feld");
+        inhalt.addClassName("bewertung-textfeld");
         inhalt.setRequiredIndicatorVisible(true);
         inhalt.setErrorMessage("Bitte einen Ankündigungstext eingeben.");
         speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        speichern.getStyle().set("background", "#7A2E3A");
+        speichern.addClassName("bewertung-speichern");
         speichern.addClickListener(event -> speichereEintrag());
         abbrechen.setVisible(false);
         abbrechen.addClickListener(event -> formularZuruecksetzen());
         Div aktionen = new Div(speichern, abbrechen);
-        aktionen.getStyle().set("display", "flex").set("flex-wrap", "wrap").set("gap", "10px");
-        formularTitel.getStyle().set("margin", "0");
+        aktionen.addClassName("bewertung-formularaktionen");
+        formularTitel.addClassName("bewertung-formulartitel");
         VerticalLayout formular = new VerticalLayout(formularTitel, titel, inhalt, aktionen);
-        formular.setWidthFull();
-        formular.getStyle().set("background", "var(--readly-flaeche, #FFFFFF)")
-                .set("border", "1px solid var(--readly-rahmen, #D8D8D8)")
-                .set("border-radius", "12px").set("box-sizing", "border-box");
+        formular.addClassName("bewertung-formular");
         return formular;
     }
 
     private Component erstelleUebersicht() {
-        tabelle.setWidthFull();
         tabelle.setAllRowsVisible(true);
-        tabelle.getStyle().set("border", "1px solid var(--readly-rahmen, #D8D8D8)")
-                .set("border-radius", "12px").set("overflow", "hidden")
-                .set("background", "#FFFFFF").set("--lumo-base-color", "#FFFFFF");
+        tabelle.addClassName("bewertung-tabelle");
         tabelle.addColumn(NewsEntryDto::title).setHeader("Titel").setFlexGrow(1).setWidth("250px");
         tabelle.addColumn(NewsEntryDto::authorName).setHeader("Erstellt von").setAutoWidth(true);
         tabelle.addColumn(e -> ZEITFORMAT.format(e.updatedAt()))
@@ -126,15 +111,15 @@ public class NewsEntryAdminView extends VerticalLayout {
             loeschen.addThemeVariants(ButtonVariant.LUMO_ERROR);
             loeschen.getElement().setAttribute("aria-label", "Löschen: " + eintrag.title());
             Div aktionen = new Div(bearbeiten, loeschen);
-            aktionen.getStyle().set("display", "flex").set("gap", "8px");
+            aktionen.addClassName("bewertung-tabellenaktionen");
             return aktionen;
         }).setHeader("Aktionen").setAutoWidth(true).setFlexGrow(0);
         listenHinweis.getElement().setAttribute("role", "status");
-        listenHinweis.getStyle().set("color", "var(--readly-text-sekundaer)");
+        listenHinweis.addClassName("bewertung-listenhinweis");
         VerticalLayout uebersicht = new VerticalLayout(
                 new H3("Vorhandene Ankündigungen"), listenHinweis, tabelle);
         uebersicht.setPadding(false);
-        uebersicht.setWidthFull();
+        uebersicht.addClassName("bewertung-uebersicht");
         return uebersicht;
     }
 

@@ -4,11 +4,9 @@ import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto;
 import com.softwareprojekt.gruppe8.bewertung.service.FeedService;
 import com.softwareprojekt.gruppe8.common.views.MainLayout;
 import com.softwareprojekt.gruppe8.common.views.ReadlySeitennavigation;
-
 import com.vaadin.flow.component.dependency.StyleSheet;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
-
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Menu;
 import com.vaadin.flow.router.PageTitle;
@@ -21,10 +19,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
 import java.util.List;
 
-import static com.softwareprojekt.gruppe8.bewertung.views.FeedEintrag.FLAECHE;
-import static com.softwareprojekt.gruppe8.bewertung.views.FeedEintrag.RAHMEN;
-import static com.softwareprojekt.gruppe8.bewertung.views.FeedEintrag.SEKUNDAER;
-
 /**
  * Zeigt den Newsfeed des angemeldeten Nutzers: Bewertungen, Kommentare und Likes der
  * Freunde sowie Ankündigungen von Readly, seitenweise. Die Darstellung eines einzelnen
@@ -36,7 +30,7 @@ import static com.softwareprojekt.gruppe8.bewertung.views.FeedEintrag.SEKUNDAER;
 @PageTitle("Newsfeed | Readly")
 @Menu(title = "Newsfeed", order = 190, icon = LineAwesomeIconUrl.NEWSPAPER)
 @PermitAll
-@StyleSheet("styles/empfehlung/empfehlung.css")
+@StyleSheet("styles/bewertung/bewertung.css")
 public class NewsfeedView extends VerticalLayout {
 
     private static final Logger LOG = LoggerFactory.getLogger(NewsfeedView.class);
@@ -48,20 +42,10 @@ public class NewsfeedView extends VerticalLayout {
 
     public NewsfeedView(FeedService feedService) {
         this.feedService = feedService;
-        setWidthFull();
-        setPadding(true);
-        setSpacing(true);
-        setAlignItems(Alignment.START);
-        addClassName("empfehlung-view");
-        getStyle().set("box-sizing", "border-box").set("min-width", "0")
-                .set("max-width", "none").set("margin", "0");
+        addClassName("bewertung-view");
 
-        feed.setWidthFull();
-        feed.getStyle().set("max-width", "850px").set("margin", "0 auto")
-                .set("background", FLAECHE).set("border", "1px solid " + RAHMEN)
-                .set("border-radius", "12px").set("box-sizing", "border-box");
-        navigation.getStyle().set("max-width", "850px")
-                .set("margin-left", "auto").set("margin-right", "auto");
+        feed.addClassName("bewertung-feed");
+        navigation.addClassName("bewertung-navigation");
         add(new Seitenkopf("Newsfeed",
                         "Neuigkeiten aus deinem Freundeskreis und Ankündigungen von Readly."),
                 feed, navigation);
@@ -103,8 +87,7 @@ public class NewsfeedView extends VerticalLayout {
 
     private void zeigeHinweis(String nachricht) {
         Paragraph hinweis = new Paragraph(nachricht);
-        hinweis.getStyle().set("padding", "20px").set("margin", "0")
-                .set("color", SEKUNDAER).set("line-height", "1.6");
+        hinweis.addClassName("bewertung-hinweis");
         feed.add(hinweis);
     }
 
