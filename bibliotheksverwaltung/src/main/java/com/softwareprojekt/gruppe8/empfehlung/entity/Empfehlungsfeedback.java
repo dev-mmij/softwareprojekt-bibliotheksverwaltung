@@ -49,7 +49,7 @@ public class Empfehlungsfeedback {
     private int position;
 
     // Parameterloser Konstruktor für JPA
-    public  Empfehlungsfeedback() {
+    protected Empfehlungsfeedback() {
         super();
     }
 

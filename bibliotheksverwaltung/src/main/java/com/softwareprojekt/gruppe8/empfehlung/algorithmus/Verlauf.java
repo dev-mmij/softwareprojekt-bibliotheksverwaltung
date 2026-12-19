@@ -37,11 +37,11 @@ public class Verlauf {
     }
 
     /**
-     * Liefert das Feedback des neuesten Eintrags zu einem Buch.
-     * Wurde das Buch noch nie empfohlen, wird {@code Feedback.NICHT_BEWERTET} geliefert.
+     * Liefert das aktuelle Feedback des Benutzers zu einem Buch, unabhängig davon, wie oft es empfohlen wurde.
+     * Gibt es kein Feedback zu dem Buch, wird {@code Feedback.NICHT_BEWERTET} geliefert.
      *
      * @param buchId ID des Buches
-     * @return aktuelles Feedback des Buches
+     * @return aktuelles Feedback zum Buch
      */
     public Feedback aktuellesFeedback(Long buchId) {
         FeedbackEintrag eintrag = feedbackEintraege.get(buchId);
