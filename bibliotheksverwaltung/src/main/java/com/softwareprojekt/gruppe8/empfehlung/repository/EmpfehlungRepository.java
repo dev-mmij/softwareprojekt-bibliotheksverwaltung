@@ -19,10 +19,23 @@ public interface EmpfehlungRepository extends ListCrudRepository<Empfehlung, Lon
 
     List<Empfehlung> findAllByBenutzer(User benutzer);
 
+    /**
+     * Lädt die neueste Empfehlung eines Benutzers, also die mit der höchsten Position.
+     *
+     * @param benutzer Benutzer, dessen Empfehlung geladen wird
+     * @return neueste Empfehlung (leer, wenn es noch keine gibt)
+     */
     Optional<Empfehlung> findTopByBenutzerOrderByPositionDesc(User benutzer);
 
     List<Empfehlung> findTop10ByBenutzerOrderByPositionDesc(User benutzer);
 
+    /**
+     * Lädt eine Empfehlung und alle danach erzeugten Empfehlungen eines Benutzers.
+     *
+     * @param benutzer     Benutzer, dessen Empfehlungen geladen werden
+     * @param empfehlungId ID der Empfehlung, bei der begonnen wird
+     * @return Empfehlungen in aufsteigender Reihenfolge ihrer Position
+     */
     List<Empfehlung> findAllByBenutzerAndEmpfehlungIdGreaterThanEqualOrderByPosition(User benutzer, Long empfehlungId);
 
     /**

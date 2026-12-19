@@ -332,8 +332,15 @@ public class EmpfehlungView extends VerticalLayout {
      */
     private void oeffneLieblingsgenreAenderung() {
         Dialog genreDialog = new Dialog();
-        List<GenreAuswahlDto> alleGenres = lieblingsgenreService.alleGenres();
-        Set<Long> ausgewaehlteGenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get());
+        List<GenreAuswahlDto> alleGenres;
+        Set<Long> ausgewaehlteGenres;
+        try {
+            alleGenres = lieblingsgenreService.alleGenres();
+            ausgewaehlteGenres = lieblingsgenreService.ladeLieblingsgenreIds(benutzer.get());
+        } catch (RuntimeException e) {
+            zeigeFehler("Deine Lieblingsgenres konnten nicht geladen werden.", e);
+            return; // Fenster wird nicht geöffnet
+        }
         String kopfZeileText = "Lieblingsgenres ändern";
         String ueberschriftText = "Was liest du gerne?";
         String beschreibungText = "Wähle mindestens ein Genre. Daraus entstehen deine Empfehlungen. Mit jeder Bewertung"
@@ -461,6 +468,7 @@ public class EmpfehlungView extends VerticalLayout {
     private void scrolltBeiKlick(Button button, int richtung) {
         // "this" ist der Button, "$0" der Kartenbereich und "$1" die Richtung. Da jede Karte genau so hoch ist
         // wie der gesamte sichtbare Kartenbereich (clientHeight), wird pro Klick genau eine Karte weitergescrollt.
+        // Dies gilt nicht für Ansichten mit schmalen Bilschirmbreiten. Hier sind die Pfeil-Buttons ausgeblendet.
         String javaScriptMethode = "this.addEventListener('click', () => "
                 + "$0.scrollBy({top: $1 * $0.clientHeight, behavior: 'smooth'}))";
         button.getElement().executeJs(javaScriptMethode, kartenbereich.getElement(), richtung);

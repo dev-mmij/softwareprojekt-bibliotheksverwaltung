@@ -30,7 +30,7 @@
  *     <li><b>Nachvollziehbare Begründungen:</b> Jede Empfehlung erhält eine regelbasierte Begründung. Die Formulierung
  *     liegt hinter dem Interface {@code BegruendungsFormulierer} und ist damit austauschbar, z.B. für eine Weiterentwicklung
  *     mit Sprachmodell-gestützten Ansätzen.</li>
- *     <li><b>Einstellbare Parameter:</b> Alle Stellschrauben sind als Enum mit Grenzen und Schrittweite definiert und von
+ *     <li><b>Einstellbare Parameter:</b> Alle einstellbaren Parameter sind als Enum mit Grenzen und Schrittweite definiert und von
  *     Admins ohne Neustart änderbar. Fehlende Parameter werden beim Start automatisch angelegt. Bei neuen Enum-Werten ist
  *     eine Anpassung der von Hibernate erzeugten Check-Constraint nötig.</li>
  * </ul>

@@ -137,3 +137,12 @@ body {
         display: none;
     }
 }
+
+/* Einheitliche Seitenüberschriften in allen Bereichen */
+.readly-layout h1,
+.readly-layout .admin-view > h3 { /* Nutzerverwaltung nutzt eine H3 als Seitenüberschrift */
+    font-family: var(--readly-schrift-ueberschrift);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
