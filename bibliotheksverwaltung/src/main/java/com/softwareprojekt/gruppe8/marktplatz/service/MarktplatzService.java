@@ -13,14 +13,20 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.math.BigDecimal;
 
+//alle Regeln des Marktplatzes, Wer darf was kaufen, bearbeiten, löschen und Bewerten
+//Service erstellt automatisch ein Objekt dieser Klasse
+//Transactional speichert Jede Methode als Einheit, nichts wird halb gespeichert
+
 @Service
 @Transactional
 
 public class MarktplatzService {
+    //Repositories greifen über Service auf Datenbank zu
     private final KaufRepository kaufRepository;
     private final KaufbewertungRepository kaufbewertungRepository;
     private final AngebotRepository angebotRepository;
 
+    // Konstruktor Spring übergibt automatisch die Repositories
     public MarktplatzService(KaufRepository kaufRepository, KaufbewertungRepository kaufbewertungRepository,
             AngebotRepository angebotRepository) {
         this.kaufRepository = kaufRepository;
@@ -28,21 +34,27 @@ public class MarktplatzService {
         this.angebotRepository = angebotRepository;
     }
 
+    // readOnly = liest nur und verändert nichts
+    //gibt alle Aktiven Angebote zurück
     @Transactional(readOnly = true)
     public List<Angebot> getAktiveAngebote() {
         return angebotRepository.findByStatus(Angebot.Status.Aktiv);
     }
 
+    //gibt alle Amgebote eines Verkäufers zurück
     @Transactional(readOnly = true)
     public List<Angebot> getMeineAngebote(User verkaeufer) {
         return angebotRepository.findByVerkaeufer(verkaeufer);
     }
 
+    //sucht ein Angebot über ID, wenn keins vorhanden gibt null zurück
     @Transactional(readOnly = true)
     public Angebot getAngebotById(Long id) {
         return angebotRepository.findById(id).orElse(null);
     }
 
+    //durchschnitt der Sterne, die ein Verkäufer bekommen hat
+    //Keine Bewertun = null
     @Transactional(readOnly = true)
     public Double getVerkaeuferDurchschnittBewertung(User verkaeufer) {
         List<Kaufbewertung> bewertungen = kaufbewertungRepository.findByKaufAngebotVerkaeufer(verkaeufer);
@@ -56,11 +68,14 @@ public class MarktplatzService {
         return (double) summe / bewertungen.size();
     }
 
+    //Erstellt Angebot und speichert es
+    //gerpüft ob Buch und Zustand ausgewählt und preis Sinn macht
     public Angebot angebotErstellen(User verkaeufer, Buch buch, BigDecimal preis, String beschreibung,
             Angebot.zustand zustand) {
         if (buch == null) {
             throw new IllegalStateException("Bitte ein Buch auswählen, bevor Sie ein Angebot erstellen.");
         }
+        //BigDecimal.Zero = Zahl 0 in BegDecimal
         if (preis == null || preis.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalStateException("Bitte einen gültigen Preis eingeben, bevor Sie ein Angebot erstellen.");
         }
@@ -72,6 +87,8 @@ public class MarktplatzService {
         return angebotRepository.save(angebot);
     }
 
+    //Löscht ein Angebot
+    //Man kann es nur löschen, wenn es existiert, dem Benutzer gehört und nicht verkauft ist
     public void angebotLoeschen(User verkaeufer, Long angebotId) {
         Angebot angebot = getAngebotById(angebotId);
         if (angebot == null) {
@@ -86,6 +103,8 @@ public class MarktplatzService {
         angebotRepository.delete(angebot);
     }
 
+    //Ändert Preis, Zustand und Beschreibung von Angeboten
+    //muss existieren, der gleiche User sein einen Zustand auswählen und einen gültigen Preis haben
     public Angebot angebotBearbeiten(User verkaeufer, Long angebotId, BigDecimal preis, String beschreibung, Angebot.zustand zustand) {
         Angebot angebot = getAngebotById(angebotId);
         if (angebot == null) {
@@ -110,6 +129,8 @@ public class MarktplatzService {
 
     }
 
+    //Kauft ein Angebot
+    //Prüfung, ob es das Angebot gibt, noch Verfügbar ist, ob es sein eigenes Buch ist oder Keine Zahlungsart ausgewählt ist
     public Kauf kaufen(User kaeufer, Long angebotId, Kauf.Zahlungsart zahlungsart) {
         Angebot angebot = getAngebotById(angebotId);
         if (angebot == null) {
@@ -134,21 +155,26 @@ public class MarktplatzService {
         return kauf;
     }
 
+    //alle Käufe eines Benutzers
     @Transactional(readOnly = true)
     public List<Kauf> getMeineKaeufe(User kaeufer) {
         return kaufRepository.findByKaeufer(kaeufer);
     }
 
+    //alle Verkäufe eines Benutzers
     @Transactional(readOnly = true)
     public List<Kauf> getMeineVerkaeufe(User verkaeufer) {
         return kaufRepository.findByAngebotVerkaeufer(verkaeufer);
     }
 
+    //prüfung ob ein Kauf bewertet wurde
     @Transactional(readOnly = true)
     public boolean hatBewertet(Kauf kauf) {
         return !kaufbewertungRepository.findByKauf(kauf).isEmpty();
     }
 
+    //speichert eine Bewertung für den Kauf
+    //prüft ob es den Verkauf gibt, der Benutzer der Käufer ist, mehr als 5 oder weniger als 1 Sternen gegeben wurden oder schon bewertet wurde
     public Kaufbewertung bewertungErstellen(User kaeufer, long kaufId, int sterne, String kommentar) {
         Kauf kauf = kaufRepository.findById(kaufId).orElse(null);
         if (kauf == null) {
