@@ -50,6 +50,7 @@ public class BuchVerkaufenView extends VerticalLayout {
         buchAuswahl.setItems(buchService.findAllBuecher());
         buchAuswahl.setItemLabelGenerator(buch -> buch.getTitel());
 
+        zustandAuswahl.setItems(Angebot.zustand.values());
         zustandAuswahl.setLabel("Zustand");
         zustandAuswahl.setItemLabelGenerator(z -> z.toString().replace("WieNeu", "Wie neu").replace("SehrGut", "Sehr gut"));
 
@@ -73,6 +74,7 @@ public class BuchVerkaufenView extends VerticalLayout {
         formular.addClassName("marktplatz-karte");
 
         beschreibungFeld.setMinHeight("150px");
+        beschreibungFeld.setMaxLength(255);
 
         Div kopf = new Div(titel, untertitel);
         kopf.addClassName("marktplatz-kopf");

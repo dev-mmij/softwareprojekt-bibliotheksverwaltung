@@ -2,6 +2,7 @@ package com.softwareprojekt.gruppe8.marktplatz.entity;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity 
 @Table(name = "kauf")
@@ -30,6 +31,9 @@ public class Kauf {
     @Enumerated (EnumType.STRING)
     @Column (name = "zahlungsart", nullable = false)
     private Zahlungsart zahlungsart;
+
+    @Column (name = "kaufdatum")
+    private LocalDateTime kaufdatum = LocalDateTime.now();
 
     public Kauf() {}
 
@@ -62,6 +66,10 @@ public class Kauf {
 
     public void setZahlungsart(Zahlungsart zahlungsart) {
         this.zahlungsart = zahlungsart;
+    }
+
+    public LocalDateTime getKaufdatum(){
+        return kaufdatum;
     }
 
 
