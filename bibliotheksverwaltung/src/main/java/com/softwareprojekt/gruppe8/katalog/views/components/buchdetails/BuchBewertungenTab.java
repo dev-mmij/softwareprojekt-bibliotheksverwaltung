@@ -10,6 +10,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -47,13 +48,21 @@ public class BuchBewertungenTab extends VerticalLayout {
      * Lädt die aktuellen Bewertungsdaten neu, benachrichtigt die übergeordnete View
      * und baut den Inhalt des Tabs vollständig neu auf.
      */
-    public void refresh() {
+        public void refresh() {
         removeAll();
         onRatingChanged.run();
 
         Optional<Double> avgOpt = ratingService.getAverageRating(buchId);
         long count = ratingService.getRatingCount(buchId);
-        Optional<Integer> ownStarsOpt = ratingService.getOwnStars(buchId);
+
+        // Prüfen, ob ein angemeldeter Nutzer eine eigene Bewertung hat (für Gäste abfangen)
+        boolean angemeldet = true;
+        Optional<Integer> ownStarsOpt = Optional.empty();
+        try {
+            ownStarsOpt = ratingService.getOwnStars(buchId);
+        } catch (AccessDeniedException e) {
+            angemeldet = false;
+        }
 
         H3 headline = new H3("Bewertungen");
         headline.addClassName("buch-bewertungen-tab__headline");
@@ -67,6 +76,16 @@ public class BuchBewertungenTab extends VerticalLayout {
             String avgFormatted = String.format(Locale.GERMAN, "%.1f", avgOpt.get());
             statsInfo.setText("Durchschnitt: ★ " + avgFormatted + " von 5 (" + count
                     + (count == 1 ? " Bewertung)" : " Bewertungen)"));
+        }
+
+        add(headline, statsInfo);
+
+        // Nicht angemeldete Gäste sehen nur den Hinweis statt der Bewertungs-Buttons
+        if (!angemeldet) {
+            Paragraph loginHinweis = new Paragraph("Melde dich an, um dieses Buch zu bewerten.");
+            loginHinweis.addClassName("buch-bewertungen-tab__label");
+            add(loginHinweis);
+            return;
         }
 
         Span eigeneLabel = new Span(
@@ -105,7 +124,7 @@ public class BuchBewertungenTab extends VerticalLayout {
             sterneRow.add(sternBtn);
         }
 
-        add(headline, statsInfo, eigeneLabel, sterneRow);
+        add(eigeneLabel, sterneRow);
 
         // Löschen-Button nur anzeigen, wenn bereits eine eigene Bewertung vorhanden ist
         if (ownStarsOpt.isPresent()) {
