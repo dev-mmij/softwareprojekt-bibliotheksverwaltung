@@ -3,8 +3,8 @@ package com.softwareprojekt.gruppe8.bewertung.dto;
 import java.time.Instant;
 
 /**
- * Überträgt Kommentardaten einschließlich Autor, Erstellungszeitpunkt,
- * Likes und Informationen zum Bezug des angemeldeten Nutzers zum Kommentar.
+ * Enthält die Daten für die Anzeige eines Kommentars sowie die Information,
+ * ob der angemeldete Nutzer ihn verfasst oder geliked hat.
  *
  * @author Moritz Rohla
  */

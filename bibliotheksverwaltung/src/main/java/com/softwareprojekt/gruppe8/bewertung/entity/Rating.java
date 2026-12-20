@@ -1,14 +1,15 @@
 package com.softwareprojekt.gruppe8.bewertung.entity;
 
 import com.softwareprojekt.gruppe8.data.AbstractEntity;
-import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
+import com.softwareprojekt.gruppe8.konto.entity.User;
 import jakarta.persistence.*;
+
 import java.time.Instant;
 
 /**
- * Speichert die Sternebewertung eines Nutzers für ein Buch. Pro Nutzer und Buch ist
- * nur eine Bewertung von 1 bis 5 Sternen möglich.
+ * Speichert die Bewertung eines Buches mit 1 bis 5 Sternen.
+ * Pro Nutzer und Buch ist nur eine Bewertung möglich.
  *
  * @author Moritz Rohla
  */
@@ -36,9 +37,6 @@ public class Rating extends AbstractEntity {
 
     @Column(name = "erstellt_am", nullable = false, updatable = false)
     private Instant createdAt;
-
-    public Rating() {
-    }
 
     @PrePersist
     private void onCreate() {
@@ -80,9 +78,9 @@ public class Rating extends AbstractEntity {
         return createdAt;
     }
 
-    private void validateStars(int stars) {
+    private static void validateStars(int stars) {
         if (stars < 1 || stars > 5) {
-            throw new IllegalArgumentException("Sterne muessen zwischen 1 und 5 liegen.");
+            throw new IllegalArgumentException("Sterne müssen zwischen 1 und 5 liegen.");
         }
     }
 }

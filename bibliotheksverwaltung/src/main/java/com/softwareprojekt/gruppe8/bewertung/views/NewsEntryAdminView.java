@@ -27,17 +27,18 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
+
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Zeigt Administratoren die Verwaltung der Ankündigungen: Sie können Ankündigungen
- * erstellen, bearbeiten, löschen und in einer Übersicht ansehen.
+ * Ermöglicht Administratoren, Ankündigungen zu erstellen, zu bearbeiten und zu löschen.
  *
  * @author Moritz Rohla
  */
+
 @Route(value = "admin/ankuendigungen", layout = MainLayout.class)
 @PageTitle("Ankündigungen verwalten | Readly")
 @Menu(title = "Ankündigungen", order = 910, icon = LineAwesomeIconUrl.NEWSPAPER)
@@ -46,6 +47,7 @@ import java.util.Locale;
 public class NewsEntryAdminView extends VerticalLayout {
 
     private static final Logger LOG = LoggerFactory.getLogger(NewsEntryAdminView.class);
+    private static final int MAX_TITELLAENGE = 200;
     private static final int MAXIMALE_ANZEIGE = 50;
     private static final DateTimeFormatter ZEITFORMAT = DateTimeFormatter
             .ofPattern("dd.MM.yyyy, HH:mm", Locale.GERMAN).withZone(ZoneId.of("Europe/Berlin"));
@@ -76,21 +78,26 @@ public class NewsEntryAdminView extends VerticalLayout {
 
     private Component erstelleFormular() {
         titel.addClassName("bewertung-feld");
-        titel.setMaxLength(200);
+        titel.setMaxLength(MAX_TITELLAENGE);
         titel.setRequiredIndicatorVisible(true);
-        titel.setHelperText("Maximal 200 Zeichen");
-        titel.setErrorMessage("Bitte einen Titel mit höchstens 200 Zeichen eingeben.");
+        titel.setHelperText("Maximal " + MAX_TITELLAENGE + " Zeichen");
+        titel.setErrorMessage("Bitte einen Titel mit höchstens " + MAX_TITELLAENGE + " Zeichen eingeben.");
+
         inhalt.addClassName("bewertung-feld");
         inhalt.addClassName("bewertung-textfeld");
         inhalt.setRequiredIndicatorVisible(true);
         inhalt.setErrorMessage("Bitte einen Ankündigungstext eingeben.");
+
         speichern.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         speichern.addClassName("bewertung-speichern");
         speichern.addClickListener(event -> speichereEintrag());
+
         abbrechen.setVisible(false);
         abbrechen.addClickListener(event -> formularZuruecksetzen());
+
         Div aktionen = new Div(speichern, abbrechen);
         aktionen.addClassName("bewertung-formularaktionen");
+
         formularTitel.addClassName("bewertung-formulartitel");
         VerticalLayout formular = new VerticalLayout(formularTitel, titel, inhalt, aktionen);
         formular.addClassName("bewertung-formular");
@@ -104,18 +111,12 @@ public class NewsEntryAdminView extends VerticalLayout {
         tabelle.addColumn(NewsEntryDto::authorName).setHeader("Erstellt von").setAutoWidth(true);
         tabelle.addColumn(e -> ZEITFORMAT.format(e.updatedAt()))
                 .setHeader("Zuletzt geändert").setAutoWidth(true);
-        tabelle.addComponentColumn(eintrag -> {
-            Button bearbeiten = new Button("Bearbeiten", event -> starteBearbeitung(eintrag));
-            bearbeiten.getElement().setAttribute("aria-label", "Bearbeiten: " + eintrag.title());
-            Button loeschen = new Button("Löschen", event -> bestaetigeLoeschen(eintrag));
-            loeschen.addThemeVariants(ButtonVariant.LUMO_ERROR);
-            loeschen.getElement().setAttribute("aria-label", "Löschen: " + eintrag.title());
-            Div aktionen = new Div(bearbeiten, loeschen);
-            aktionen.addClassName("bewertung-tabellenaktionen");
-            return aktionen;
-        }).setHeader("Aktionen").setAutoWidth(true).setFlexGrow(0);
+        tabelle.addComponentColumn(this::erstelleTabellenaktionen)
+                .setHeader("Aktionen").setAutoWidth(true).setFlexGrow(0);
+
         listenHinweis.getElement().setAttribute("role", "status");
         listenHinweis.addClassName("bewertung-listenhinweis");
+
         VerticalLayout uebersicht = new VerticalLayout(
                 new H3("Vorhandene Ankündigungen"), listenHinweis, tabelle);
         uebersicht.setPadding(false);
@@ -123,8 +124,21 @@ public class NewsEntryAdminView extends VerticalLayout {
         return uebersicht;
     }
 
+    private Div erstelleTabellenaktionen(NewsEntryDto eintrag) {
+        Button bearbeiten = new Button("Bearbeiten", event -> starteBearbeitung(eintrag));
+        bearbeiten.getElement().setAttribute("aria-label", "Bearbeiten: " + eintrag.title());
+
+        Button loeschen = new Button("Löschen", event -> bestaetigeLoeschen(eintrag));
+        loeschen.addThemeVariants(ButtonVariant.LUMO_ERROR);
+        loeschen.getElement().setAttribute("aria-label", "Löschen: " + eintrag.title());
+
+        Div aktionen = new Div(bearbeiten, loeschen);
+        aktionen.addClassName("bewertung-tabellenaktionen");
+        return aktionen;
+    }
+
     private void speichereEintrag() {
-        boolean titelUngueltig = titel.getValue().isBlank() || titel.getValue().length() > 200;
+        boolean titelUngueltig = titel.getValue().isBlank() || titel.getValue().length() > MAX_TITELLAENGE;
         boolean textUngueltig = inhalt.getValue().isBlank();
         titel.setInvalid(titelUngueltig);
         inhalt.setInvalid(textUngueltig);
@@ -153,18 +167,19 @@ public class NewsEntryAdminView extends VerticalLayout {
     }
 
     private void starteBearbeitung(NewsEntryDto eintrag) {
-        if (hatUngespeicherteEingaben()) {
-            ConfirmDialog dialog = new ConfirmDialog();
-            dialog.setHeader("Ungespeicherte Eingaben verwerfen?");
-            dialog.setText("Beim Öffnen der Ankündigung werden deine aktuellen Formulareingaben ersetzt.");
-            dialog.setCancelable(true);
-            dialog.setCancelText("Abbrechen");
-            dialog.setConfirmText("Verwerfen und öffnen");
-            dialog.addConfirmListener(event -> ladeFormular(eintrag));
-            dialog.open();
-        } else {
+        if (!hatUngespeicherteEingaben()) {
             ladeFormular(eintrag);
+            return;
         }
+
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader("Ungespeicherte Eingaben verwerfen?");
+        dialog.setText("Beim Öffnen der Ankündigung werden deine aktuellen Formulareingaben ersetzt.");
+        dialog.setCancelable(true);
+        dialog.setCancelText("Abbrechen");
+        dialog.setConfirmText("Verwerfen und öffnen");
+        dialog.addConfirmListener(event -> ladeFormular(eintrag));
+        dialog.open();
     }
 
     private boolean hatUngespeicherteEingaben() {
@@ -207,20 +222,22 @@ public class NewsEntryAdminView extends VerticalLayout {
         dialog.setCancelText("Abbrechen");
         dialog.setConfirmText("Löschen");
         dialog.setConfirmButtonTheme("error primary");
-        dialog.addConfirmListener(event -> {
-            try {
-                newsEntryService.deleteNewsEntry(eintrag.id(), eintrag.version());
-            } catch (RuntimeException exception) {
-                zeigeFehler(exception);
-                return;
-            }
-            if (bearbeiteterEintrag != null && bearbeiteterEintrag.id().equals(eintrag.id())) {
-                formularZuruecksetzen();
-            }
-            Notification.show("Ankündigung gelöscht.");
-            ladeEintraege();
-        });
+        dialog.addConfirmListener(event -> loescheEintrag(eintrag));
         dialog.open();
+    }
+
+    private void loescheEintrag(NewsEntryDto eintrag) {
+        try {
+            newsEntryService.deleteNewsEntry(eintrag.id(), eintrag.version());
+        } catch (RuntimeException exception) {
+            zeigeFehler(exception);
+            return;
+        }
+        if (bearbeiteterEintrag != null && bearbeiteterEintrag.id().equals(eintrag.id())) {
+            formularZuruecksetzen();
+        }
+        Notification.show("Ankündigung gelöscht.");
+        ladeEintraege();
     }
 
     private void ladeEintraege() {

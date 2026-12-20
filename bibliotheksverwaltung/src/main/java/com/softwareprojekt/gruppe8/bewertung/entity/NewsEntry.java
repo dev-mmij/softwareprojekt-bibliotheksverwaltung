@@ -3,11 +3,12 @@ package com.softwareprojekt.gruppe8.bewertung.entity;
 import com.softwareprojekt.gruppe8.data.AbstractEntity;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import jakarta.persistence.*;
+
 import java.time.Instant;
 
 /**
- * Speichert eine Ankündigung der Administration mit Titel, Text, Autor sowie
- * Erstellungs- und Änderungszeitpunkt.
+ * Speichert eine Ankündigung für den Newsfeed. Der ursprüngliche Autor
+ * und der Erstellungszeitpunkt bleiben bei Änderungen erhalten.
  *
  * @author Moritz Rohla
  */
@@ -16,7 +17,9 @@ import java.time.Instant;
 @Table(name = "ankuendigung")
 public class NewsEntry extends AbstractEntity {
 
-    @Column(name = "titel", nullable = false, length = 200)
+    private static final int MAX_TITLE_LENGTH = 200;
+
+    @Column(name = "titel", nullable = false, length = MAX_TITLE_LENGTH)
     private String title;
 
     @Column(name = "inhalt", nullable = false, columnDefinition = "TEXT")
@@ -31,9 +34,6 @@ public class NewsEntry extends AbstractEntity {
 
     @Column(name = "geaendert_am", nullable = false)
     private Instant updatedAt;
-
-    public NewsEntry() {
-    }
 
     @PrePersist
     private void onCreate() {
@@ -84,13 +84,14 @@ public class NewsEntry extends AbstractEntity {
         return updatedAt;
     }
 
-    private void validateTitle(String title) {
-        if (title == null || title.isBlank() || title.length() > 200) {
-            throw new IllegalArgumentException("Der Titel darf nicht leer sein und höchstens 200 Zeichen haben.");
+    private static void validateTitle(String title) {
+        if (title == null || title.isBlank() || title.length() > MAX_TITLE_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Der Titel darf nicht leer sein und höchstens " + MAX_TITLE_LENGTH + " Zeichen haben.");
         }
     }
 
-    private void validateText(String text) {
+    private static void validateText(String text) {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("Der Ankündigungstext darf nicht leer sein.");
         }

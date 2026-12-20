@@ -17,15 +17,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.vaadin.lineawesome.LineAwesomeIconUrl;
+
 import java.util.List;
 
 /**
- * Zeigt den Newsfeed des angemeldeten Nutzers: Bewertungen, Kommentare und Likes der
- * Freunde sowie Ankündigungen von Readly, seitenweise. Die Darstellung eines einzelnen
- * Eintrags übernimmt {@link FeedEintrag}.
+ * Lädt die Aktivitäten der Freunde und die Ankündigungen von Readly seitenweise.
  *
  * @author Moritz Rohla
  */
+
 @Route(value = "newsfeed", layout = MainLayout.class)
 @PageTitle("Newsfeed | Readly")
 @Menu(title = "Newsfeed", order = 190, icon = LineAwesomeIconUrl.NEWSPAPER)
@@ -55,33 +55,38 @@ public class NewsfeedView extends VerticalLayout {
     private void ladeSeite(int seite) {
         try {
             Page<FeedEntryDto> ergebnis = feedService.getFeed(seite, SEITENGROESSE);
-            // Falls durch Löschungen die angeforderte Seite nicht mehr existiert.
+
+            // Nach einer Löschung kann die letzte Seite weggefallen sein.
             if (ergebnis.getTotalPages() > 0 && seite >= ergebnis.getTotalPages()) {
                 ergebnis = feedService.getFeed(ergebnis.getTotalPages() - 1, SEITENGROESSE);
             }
 
-            feed.removeAll();
-            List<FeedEntryDto> eintraege = ergebnis.getContent();
-            if (eintraege.isEmpty()) {
-                zeigeHinweis("Noch keine Einträge auf dieser Seite. Hier erscheinen Aktivitäten "
-                        + "deiner bestätigten Freunde und Ankündigungen von Readly.");
-            } else {
-                for (int i = 0; i < eintraege.size(); i++) {
-                    feed.add(new FeedEintrag(eintraege.get(i), i == eintraege.size() - 1));
-                }
-            }
-
-            if (ergebnis.getTotalPages() == 0) {
-                navigation.zeigeHinweis("Keine Einträge");
-            } else {
-                navigation.aktualisiere(ergebnis.getNumber(), ergebnis.getTotalPages());
-            }
+            zeigeSeite(ergebnis);
         } catch (AccessDeniedException exception) {
             zeigeLadefehler("Bitte melde dich erneut an, um deinen Newsfeed zu sehen.");
         } catch (RuntimeException exception) {
             LOG.error("Newsfeed konnte nicht geladen werden", exception);
             zeigeLadefehler("Der Newsfeed konnte nicht geladen werden. Bitte lade "
                     + "die Seite neu und versuche es erneut.");
+        }
+    }
+
+    private void zeigeSeite(Page<FeedEntryDto> ergebnis) {
+        feed.removeAll();
+        List<FeedEntryDto> eintraege = ergebnis.getContent();
+        if (eintraege.isEmpty()) {
+            zeigeHinweis("Noch keine Einträge auf dieser Seite. Hier erscheinen Aktivitäten "
+                    + "deiner bestätigten Freunde und Ankündigungen von Readly.");
+        } else {
+            for (int i = 0; i < eintraege.size(); i++) {
+                feed.add(new FeedEintrag(eintraege.get(i), i == eintraege.size() - 1));
+            }
+        }
+
+        if (ergebnis.getTotalPages() == 0) {
+            navigation.zeigeHinweis("Keine Einträge");
+        } else {
+            navigation.aktualisiere(ergebnis.getNumber(), ergebnis.getTotalPages());
         }
     }
 

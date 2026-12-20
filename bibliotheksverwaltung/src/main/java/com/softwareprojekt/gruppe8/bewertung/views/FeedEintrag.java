@@ -18,17 +18,18 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.server.streams.DownloadHandler;
 import com.vaadin.flow.server.streams.DownloadResponse;
+
 import java.io.ByteArrayInputStream;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * Stellt einen einzelnen Eintrag des Newsfeeds dar: Bewertung, Kommentar, Like oder
- * Ankündigung.
+ * Zeigt eine Aktivität aus dem Freundeskreis oder eine anonyme Ankündigung im Newsfeed an.
  *
  * @author Moritz Rohla
  */
+
 public class FeedEintrag extends Div {
 
     private static final DateTimeFormatter ZEITFORMAT = DateTimeFormatter
@@ -81,6 +82,7 @@ public class FeedEintrag extends Div {
     }
 
     private Avatar erstelleAvatar(Actor actor) {
+        // Ohne Profilbild zeigt der Avatar die Initialen des Nutzers.
         Avatar avatar = new Avatar(actor.name());
         byte[] profilbild = actor.profilbild();
         if (profilbild != null && profilbild.length > 0) {
@@ -102,20 +104,20 @@ public class FeedEintrag extends Div {
     }
 
     private Div erstelleBuchbereich(BookInfo buch, Component details) {
-        Div beschreibung = new Div(erstelleBuchtitel(buch.titel(), buch.isbn()), details);
+        Div beschreibung = new Div(erstelleBuchtitel(buch), details);
         beschreibung.addClassName("bewertung-buchinfo");
         Div bereich = new Div(erstelleVerlinktesCover(buch), beschreibung);
         bereich.addClassName("bewertung-buchbereich");
         return bereich;
     }
 
-    private H2 erstelleBuchtitel(String buchtitel, String isbn) {
+    private H2 erstelleBuchtitel(BookInfo buch) {
         H2 titel = new H2();
         titel.addClassName("bewertung-buchtitel");
-        if (isbn == null || isbn.isBlank()) {
-            titel.setText(buchtitel);
+        if (!hatIsbn(buch)) {
+            titel.setText(buch.titel());
         } else {
-            RouterLink link = new RouterLink(buchtitel, BuchDetailsView.class, isbn);
+            RouterLink link = new RouterLink(buch.titel(), BuchDetailsView.class, buch.isbn());
             link.addClassName("bewertung-buchtitel-link");
             titel.add(link);
         }
@@ -124,7 +126,7 @@ public class FeedEintrag extends Div {
 
     private Component erstelleVerlinktesCover(BookInfo buch) {
         Div cover = erstelleCover(buch.coverUrl(), buch.titel());
-        if (buch.isbn() == null || buch.isbn().isBlank()) {
+        if (!hatIsbn(buch)) {
             return cover;
         }
         RouterLink link = new RouterLink();
@@ -133,6 +135,10 @@ public class FeedEintrag extends Div {
         link.addClassName("bewertung-cover-link");
         link.getElement().setAttribute("aria-label", "Buchdetails zu " + buch.titel());
         return link;
+    }
+
+    private static boolean hatIsbn(BookInfo buch) {
+        return buch.isbn() != null && !buch.isbn().isBlank();
     }
 
     private Div erstelleCover(String coverUrl, String buchtitel) {
@@ -167,9 +173,10 @@ public class FeedEintrag extends Div {
         sterne.getElement().setAttribute("aria-label", anzahl + " von 5 Sternen");
         sterne.addClassName("bewertung-sterne");
         for (int position = 1; position <= 5; position++) {
-            Span stern = new Span(position <= anzahl ? "★" : "☆");
+            boolean gefuellt = position <= anzahl;
+            Span stern = new Span(gefuellt ? "★" : "☆");
             stern.getElement().setAttribute("aria-hidden", "true");
-            stern.addClassName(position <= anzahl ? "bewertung-stern-voll" : "bewertung-stern-leer");
+            stern.addClassName(gefuellt ? "bewertung-stern-voll" : "bewertung-stern-leer");
             sterne.add(stern);
         }
         return sterne;
@@ -184,7 +191,7 @@ public class FeedEintrag extends Div {
     private Div erstelleLikeInhalt(CommentLikeEntry like) {
         Paragraph auszug = erstelleKommentar("„" + like.commentText() + "“");
         auszug.addClassName("bewertung-like-auszug");
-        Div bereich = new Div(erstelleBuchtitel(like.book().titel(), like.book().isbn()), auszug);
+        Div bereich = new Div(erstelleBuchtitel(like.book()), auszug);
         bereich.addClassName("bewertung-like-inhalt");
         return bereich;
     }

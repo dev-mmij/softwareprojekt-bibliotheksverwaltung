@@ -1,14 +1,15 @@
 package com.softwareprojekt.gruppe8.bewertung.entity;
 
 import com.softwareprojekt.gruppe8.data.AbstractEntity;
-import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
+import com.softwareprojekt.gruppe8.konto.entity.User;
 import jakarta.persistence.*;
+
 import java.time.Instant;
 
 /**
- * Speichert einen Kommentar eines Nutzers zu einem Buch mit Text, Sichtbarkeitsstatus
- * und Erstellungszeitpunkt.
+ * Speichert den Kommentar eines Nutzers zu einem Buch.
+ * Neue Kommentare sind standardmäßig sichtbar.
  *
  * @author Moritz Rohla
  */
@@ -39,9 +40,6 @@ public class Comment extends AbstractEntity {
 
     @Column(name = "erstellt_am", nullable = false, updatable = false)
     private Instant createdAt;
-
-    public Comment() {
-    }
 
     @PrePersist
     private void onCreate() {
@@ -94,7 +92,7 @@ public class Comment extends AbstractEntity {
         return createdAt;
     }
 
-    private void validateText(String text) {
+    private static void validateText(String text) {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("Der Kommentar darf nicht leer sein.");
         }
