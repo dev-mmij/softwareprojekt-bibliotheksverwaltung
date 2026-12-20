@@ -3,6 +3,7 @@ package com.softwareprojekt.gruppe8.katalog.service;
 import com.softwareprojekt.gruppe8.katalog.entity.Autor;
 import com.softwareprojekt.gruppe8.katalog.repository.AutorRepository;
 import com.softwareprojekt.gruppe8.konto.entity.AutorVerifizierungStatus;
+import com.softwareprojekt.gruppe8.konto.entity.Profil;
 import com.softwareprojekt.gruppe8.konto.entity.RoleType;
 import com.softwareprojekt.gruppe8.konto.entity.Rolle;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -41,9 +42,16 @@ class AutorVerifizierungServiceTest {
     @InjectMocks
     private AutorVerifizierungService verifizierungService;
 
+    // Autorenanträge setzen ein vollständiges Profil voraus
+    private User erstelleUserMitProfil() {
+        User user = new User();
+        user.setProfil(new Profil(null, "Testname", "Vorname", "Nachname", null, null));
+        return user;
+    }
+
     @Test
     void antragStellenSetztStatusAufPendingUndSpeichertDaten() {
-        User user = new User();
+        User user = erstelleUserMitProfil();
         when(authenticatedUser.get()).thenReturn(Optional.of(user));
         when(userRepository.findById(any())).thenReturn(Optional.of(user));
 
@@ -57,7 +65,7 @@ class AutorVerifizierungServiceTest {
 
     @Test
     void antragStellenVerhindertDoppeltenAntragWennBereitsPending() {
-        User user = new User();
+        User user = erstelleUserMitProfil();
         user.setAutorVerifizierungStatus(AutorVerifizierungStatus.PENDING);
         when(authenticatedUser.get()).thenReturn(Optional.of(user));
         when(userRepository.findById(any())).thenReturn(Optional.of(user));
@@ -111,7 +119,7 @@ class AutorVerifizierungServiceTest {
 
     @Test
     void antragStellenWirftExceptionWennBereitsVerifiziert() {
-        User user = new User();
+        User user = erstelleUserMitProfil();
         user.setAutorVerifizierungStatus(AutorVerifizierungStatus.VERIFIED);
         when(authenticatedUser.get()).thenReturn(Optional.of(user));
         when(userRepository.findById(any())).thenReturn(Optional.of(user));
@@ -123,7 +131,7 @@ class AutorVerifizierungServiceTest {
 
     @Test
     void antragStellenWirftExceptionBeiLeeremKuenstlernamen() {
-        User user = new User();
+        User user = erstelleUserMitProfil();
         when(authenticatedUser.get()).thenReturn(Optional.of(user));
         when(userRepository.findById(any())).thenReturn(Optional.of(user));
 
