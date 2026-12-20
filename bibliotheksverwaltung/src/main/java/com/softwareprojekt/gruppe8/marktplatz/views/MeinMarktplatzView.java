@@ -32,6 +32,7 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
+//Zeigt dem angemeldeten Ntuzer die drei Seiten
 @PageTitle("Mein Marktplatz")
 @Route(value = "marktplatz/mein-marktplatz", layout = MainLayout.class)
 @Menu(title = "Mein Marktplatz", order = 320, icon = LineAwesomeIconUrl.SHOPPING_BAG_SOLID)
@@ -41,12 +42,14 @@ import jakarta.annotation.security.PermitAll;
 public class MeinMarktplatzView extends VerticalLayout {
 
     private final MarktplatzService marktplatzService;
+    //angemeldeter Nutzer beim öffnen geholt
     private final User user;
 
     private final Div angeboteListe = new Div();
     private final Div kaeufeListe = new Div();
     private final Div verkaeufeListe = new Div();
 
+    //baut die Seite mit drei Reitern auf und lädt sie
     public MeinMarktplatzView(MarktplatzService marktplatzService, AuthenticatedUser authenticatedUser) {
 
         this.marktplatzService = marktplatzService;
@@ -56,6 +59,7 @@ public class MeinMarktplatzView extends VerticalLayout {
         kaeufeListe.addClassName("marktplatz-raster");
         verkaeufeListe.addClassName("marktplatz-raster");
 
+        //Tabsheet Reiter oben und man kann zwischen den 3 Bereichen wechseln
         TabSheet reiter = new TabSheet();
         reiter.add("Meine Angebote", angeboteListe);
         reiter.add("Meine Käufe", kaeufeListe);
@@ -87,10 +91,12 @@ public class MeinMarktplatzView extends VerticalLayout {
         return container;
     }
 
+    //Kachel für eigenes Angebot, zeigt zustand und Status und hat zwei buttons zum löschen und bearbeiten
     private Div erstelleAngebotKachel(Angebot angebot) {
         Div kachel = erstelleKachel(angebot.getBuch(), angebot.getPreis() + " €",
                 angebot.getZustand().toString().replace("WieNeu", "Wie neu").replace("SehrGut", "Sehr gut") + " - " + angebot.getStatus());
-        Button loescheButton = new Button("Löschen", event -> {
+            //Löschen button zeigt meldung und lädt kachel neu
+            Button loescheButton = new Button("Löschen", event -> {
             try {
                 marktplatzService.angebotLoeschen(user, angebot.getId());
                 Notification.show("Angebot gelöscht").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
@@ -99,10 +105,12 @@ public class MeinMarktplatzView extends VerticalLayout {
                 Notification.show(fehler.getMessage()).addThemeVariants(NotificationVariant.LUMO_ERROR);
             }
         });
+        //kleiner roter button beim verkauf gesperrt
         loescheButton.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
         if (angebot.getStatus() == Angebot.Status.Verkauft) {
             loescheButton.setEnabled(false);
         }
+        //bearbeiten button öffnet bearbeiten dialog
         Button bearbeitenButton = new Button("Bearbeiten", event -> oeffneBearbeitenDialog(angebot));
         bearbeitenButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
         bearbeitenButton.setEnabled(angebot.getStatus() != Angebot.Status.Verkauft);
@@ -110,6 +118,7 @@ public class MeinMarktplatzView extends VerticalLayout {
         return kachel;
     }
 
+    //öffnet Fenster in dem Preis, Zustand und Beschreibung geändert werden können, mit aktuellen werten
     private void oeffneBearbeitenDialog(Angebot angebot) {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Angebot bearbeiten");
@@ -124,6 +133,7 @@ public class MeinMarktplatzView extends VerticalLayout {
                 .setItemLabelGenerator(z -> z.toString().replace("WieNeu", "Wie neu").replace("SehrGut", "Sehr gut"));
         zustandFeld.setValue(angebot.getZustand());
 
+        //value von Beschreibun darf nicht null bekommen
         TextArea beschreibungsFeld = new TextArea("Beschreibung");
         beschreibungsFeld.setMaxLength(255);
         if (angebot.getBeschreibung() != null) {
@@ -132,6 +142,8 @@ public class MeinMarktplatzView extends VerticalLayout {
 
         dialog.add(new VerticalLayout(preisFeld, zustandFeld, beschreibungsFeld));
 
+        //abbrechen schließt fenster
+        //Speichern gibt neue Werte an Service mit grüner Rückmeldung
         Button abbrechenButton = new Button("Abbrechen", event -> dialog.close());
         Button speichernButton = new Button("Speichern", event -> {
             try {
@@ -151,10 +163,12 @@ public class MeinMarktplatzView extends VerticalLayout {
 
     }
 
+    //Kachel für gekauftes Buch und von wem Gekauft mit Bewerten button
     private Div erstelleKaufKachel(Kauf kauf) {
         Div kachel = erstelleKachel(kauf.getAngebot().getBuch(), kauf.getEndpreis() + " €",
                 "von " + profilAnzeigename(kauf.getAngebot().getVerkaeufer()));
 
+        //wurde schon bewertet, steht dort schon bewertet und Button gesperrt
         Button bewertenButton = new Button("Bewerten", event -> oeffneBewertungDialog(kauf));
         bewertenButton.addThemeVariants(ButtonVariant.LUMO_SMALL);
         if (marktplatzService.hatBewertet(kauf)) {
@@ -165,10 +179,12 @@ public class MeinMarktplatzView extends VerticalLayout {
         return kachel;
     }
 
+    //öffnet Fenster zur Bewertung + optional Kommentar
     private void oeffneBewertungDialog(Kauf kauf) {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Bewertung abgeben");
 
+        //Auswahl Bewertung 1-5 werden zu Sternen
         Select<Integer> sterne = new Select<>();
         sterne.setLabel("Bewertung (1-5 Sterne)");
         sterne.setItems(1, 2, 3, 4, 5);
@@ -182,6 +198,7 @@ public class MeinMarktplatzView extends VerticalLayout {
         Button abbrechenButton = new Button(
                 "Abbrechen",
                 event -> dialog.close());
+        //Prüfung ob Sterne ausgewählt sind und dann an Service geben
         Button speichernButton = new Button("Speichern", event -> {
             if (sterne.getValue() == null) {
                 Notification.show("Bitte eine Bewertung auswählen.").addThemeVariants(NotificationVariant.LUMO_ERROR);
@@ -207,12 +224,14 @@ public class MeinMarktplatzView extends VerticalLayout {
         dialog.open();
     }
 
+    //Kachel für verkauftes Buch und an wen und mit welcher Zahlungsart verkauft wurde
     private Div erstelleVerkaufKachel(Kauf kauf) {
         return erstelleKachel(kauf.getAngebot().getBuch(), kauf.getEndpreis() + " €",
                 "an " + profilAnzeigename(kauf.getKaeufer()) + " - "
                         + kauf.getZahlungsart().toString().replace("BarzahlungBeiAbholung", "Barzahlung bei Abholung"));
     }
 
+    //Grundkachel für alle Reiter
     private Div erstelleKachel(Buch buch, String preisText, String infoText) {
         Image cover = new Image(buch.getCoverUrl(), "Cover");
         cover.addClassName("angebot-cover");
@@ -234,6 +253,7 @@ public class MeinMarktplatzView extends VerticalLayout {
 
     }
 
+    //gibt anzeigename zurück oder "Unbekannter Nutzer", wenn Profil oder nutzer fehlern
     private String profilAnzeigename(User user) {
         if (user == null || user.getProfil() == null) {
             return "Unbekannter Nutzer";
@@ -241,11 +261,15 @@ public class MeinMarktplatzView extends VerticalLayout {
 
         String anzeigename = user.getProfil().getAnzeigename();
 
-        return anzeigename == null || anzeigename.isBlank()
-                ? "Unbekannter Nutzer"
-                : anzeigename;
+        if (anzeigename == null || anzeigename.isBlank()) {
+            return "Unbekannter Nutzer";
+        }
+        else {
+            return anzeigename;
+        }
     }
 
+    //lädt alle drei Listen neu und baut die Kacheln
     private void ladeDaten() {
         if (user == null) {
             Notification.show("Dein Benutzerkonto wurde nicht gefunden.")
@@ -253,6 +277,7 @@ public class MeinMarktplatzView extends VerticalLayout {
             return;
         }
 
+        //Kachel Meine Angebote = alte weg, neue Rein
         angeboteListe.removeAll();
         List<Angebot> angebote = marktplatzService.getMeineAngebote(user);
         for (Angebot angebot : angebote) {
@@ -262,6 +287,7 @@ public class MeinMarktplatzView extends VerticalLayout {
             angeboteListe.add(new Paragraph("Du hast noch keine Bücher angeboten."));
         }
 
+        //reiter Meine Käufe
         kaeufeListe.removeAll();
         List<Kauf> kaeufe = marktplatzService.getMeineKaeufe(user);
         for (Kauf kauf : kaeufe) {
@@ -271,6 +297,7 @@ public class MeinMarktplatzView extends VerticalLayout {
             kaeufeListe.add(new Paragraph("Du hast noch nichts gekauft."));
         }
 
+        //Reiter Meine Verkäufe
         verkaeufeListe.removeAll();
         List<Kauf> verkaeufe = marktplatzService.getMeineVerkaeufe(user);
         for (Kauf kauf : verkaeufe) {

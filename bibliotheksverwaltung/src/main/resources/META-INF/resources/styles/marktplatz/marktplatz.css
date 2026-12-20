@@ -1,9 +1,14 @@
+/*Gestaltung des Marktplatzes
+Farben und Schrift aus styles.css*/
+
+/*ganze Seite: Volle breite*/
 .marktplatz-seite{
     min-width: 0;
     box-sizing: border-box;
 
 }
 
+/*Kopf mit Überschrift oben links*/
 .marktplatz-kopf{
     width: 100%;
     box-sizing: border-box;
@@ -12,6 +17,7 @@
 
 }
 
+/*Container für Inhalt zentriert*/
 .marktplatz-container{
     width: 100%;
     max-width: 1100px;
@@ -29,11 +35,13 @@
     overflow-wrap: anywhere;
 }
 
+/*Grauer satz unter Überschrift*/
 .marktplatz-untertitel{
     margin: 0 0 var(--lumo-space-m) 0;
     color: var(--readly-text-sekundaer);
 }
 
+/*weisse Karte mit Rahmen */
 .marktplatz-karte{
     width: 100%;
     box-sizing: border-box;
@@ -43,12 +51,14 @@
     padding: var(--lumo-space-l);
 }
 
+/*Detailseite für das Cover*/
 .marktplatz-detail{
     flex-wrap: wrap;
     gap: var(--lumo-space-l);
     align-items: flex-start;
 }
 
+/*Container für das Cover */
 .marktplatz-cover-container{
     aspect-ratio: 2/3;
     flex-shrink: 0;
@@ -58,18 +68,20 @@
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 }
 
+/*Bild füllt Container aus*/
 .marktplatz-cover-container img{
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
-
+/*infos neben dem Cover*/
 .marktplatz-infos{
     flex: 1 1 250px;
     min-width: 0;
 }
 
+/*preis groß und in Hauptfarbe*/
 .marktplatz-preis{
     font-family: var(--readly-schrift-ueberschrift);
     font-size: 1.6rem;
@@ -78,6 +90,7 @@
     margin: 0;
 }
 
+/*kleinere Bildschirme weniger Rand, kleinere Überschrift, Cover mittig*/
 @media (max-width: 600px) {
     .marktplatz-container,
     .marktplatz-kopf {
@@ -103,6 +116,7 @@
     }
 }
 
+    /*so viele Raster wie reinpassen*/
     .marktplatz-raster {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
@@ -118,6 +132,7 @@
     min-width: 0;
     }
 
+    /*Cover in Kachel mit voller breite und transition für weiches Drüberfahren */
     .angebot-cover {
     width: 100%;
     aspect-ratio: 2 / 3;
@@ -128,10 +143,12 @@
     margin-bottom: var(--lumo-space-s);
     }
 
+    /*Cover rutscht leicht hoch beim drüber hovern*/
     .angebot:hover .angebot-cover {
     transform: translateY(-6px);
     }
 
+    /*Buchtitel in kachel nur eine zeile sonst "..." durch elipsis*/
     .angebot-titel {
     font-family: var(--readly-schrift-ueberschrift);
     font-size: 1.1rem;
@@ -143,25 +160,30 @@
     overflow: hidden;
     }
 
+    /*Preis in kachel Fett und in Hauptfarbe*/
     .angebot-preis {
     font-size: 1.3rem;
     font-weight: 700;
     color: var(--readly-primaer);
     }
 
+    /*kleiner Infotext in grau*/
     .angebot-text{
         font-size: var(--lumo-font-size-s);
         color: var(--readly-text-sekundaer);
     }
 
+    /*Leiste mit Suche, Button und Sortierung bricht zeilen um*/
     .marktplatz-leiste {
         flex-wrap: wrap;
     }
 
+    /*Button automatisch unten links*/
     .marktplatz-leiste-button {
         margin-left: auto;
     }
 
+    /*Kachel in Mein Marktplatz nicht anklickbar*/
     .angebot.ohne-klick{
         cursor: default;
     }
