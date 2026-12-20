@@ -31,9 +31,9 @@ public class AutorVerifizierungService {
     private final AuthenticatedUser authenticatedUser;
 
     public AutorVerifizierungService(UserRepository userRepository,
-                                    AutorRepository autorRepository,
-                                    RolleRepository rolleRepository,
-                                    AuthenticatedUser authenticatedUser) {
+                                     AutorRepository autorRepository,
+                                     RolleRepository rolleRepository,
+                                     AuthenticatedUser authenticatedUser) {
         this.userRepository = userRepository;
         this.autorRepository = autorRepository;
         this.rolleRepository = rolleRepository;
@@ -63,6 +63,12 @@ public class AutorVerifizierungService {
     public void antragStellen(String kuenstlerName, String begruendung) {
         User current = getCurrentUser()
                 .orElseThrow(() -> new AccessDeniedException("Bitte melde dich zuerst an."));
+
+        if (!profilIstVollstaendig(current)) {
+            throw new IllegalStateException(
+                    "Bitte speichere zuerst dein Profil mit Vorname, Nachname und Anzeigename."
+            );
+        }
 
         if (current.getAutorVerifizierungStatus() == AutorVerifizierungStatus.VERIFIED) {
             throw new IllegalStateException("Du bist bereits als Autor/in verifiziert.");
@@ -140,5 +146,21 @@ public class AutorVerifizierungService {
 
         user.setAutorVerifizierungStatus(AutorVerifizierungStatus.REJECTED);
         userRepository.save(user);
+    }
+
+    //Prüft vollständigkeit des Profils
+    private boolean profilIstVollstaendig(User user) {
+        if (user.getProfil() == null) {
+            return false;
+        }
+
+        var profil = user.getProfil();
+        return istGefuellt(profil.getVorname())
+                && istGefuellt(profil.getNachname())
+                && istGefuellt(profil.getAnzeigename());
+    }
+
+    private boolean istGefuellt(String wert) {
+        return wert != null && !wert.isBlank();
     }
 }
