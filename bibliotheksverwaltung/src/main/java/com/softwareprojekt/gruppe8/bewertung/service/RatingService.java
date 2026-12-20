@@ -1,22 +1,22 @@
 package com.softwareprojekt.gruppe8.bewertung.service;
 
-import java.util.Optional;
-import java.util.List;
 import com.softwareprojekt.gruppe8.bewertung.dto.RatingSummaryDto;
 import com.softwareprojekt.gruppe8.bewertung.entity.Rating;
 import com.softwareprojekt.gruppe8.bewertung.repository.RatingRepository;
-import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
+import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Optional;
+
 /**
- * Verwaltet die Sternebewertungen von Büchern: Angemeldete Nutzer können ihre Bewertung
- * speichern, abrufen und löschen. Außerdem liefert sie Durchschnitt und Anzahl der
- * Bewertungen für einzelne Bücher oder den Katalog.
+ * Verwaltet die Sternebewertungen der Nutzer und liefert die Bewertungsübersicht
+ * für einzelne Bücher und den Katalog.
  *
  * @author Moritz Rohla
  */
@@ -40,27 +40,18 @@ public class RatingService {
     public Rating saveRating(Long buchId, int stars) {
         User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
-        if (buchId == null) {
-            throw new IllegalArgumentException("Buch-ID fehlt.");
-        }
-
-        // Buch laden und bis zum Ende der Transaktion fuer Schreibzugriffe sperren.
-        Buch buch = entityManager.find(Buch.class, buchId, LockModeType.PESSIMISTIC_WRITE);
+        Buch buch = ladeBuchMitSperre(buchId);
         if (buch == null) {
             throw new IllegalArgumentException("Buch nicht gefunden.");
         }
 
-        Optional<Rating> existingRating =
-                ratingRepository.findRating(currentUser.getId(), buch.getId());
-
-        Rating rating;
-        if (existingRating.isPresent()) {
-            rating = existingRating.get();
-        } else {
-            rating = new Rating();
-            rating.setUser(currentUser);
-            rating.setBuch(buch);
-        }
+        Rating rating = ratingRepository.findRating(currentUser.getId(), buch.getId())
+                .orElseGet(() -> {
+                    Rating neu = new Rating();
+                    neu.setUser(currentUser);
+                    neu.setBuch(buch);
+                    return neu;
+                });
 
         rating.setStars(stars);
         return ratingRepository.save(rating);
@@ -68,22 +59,15 @@ public class RatingService {
 
     @Transactional(readOnly = true)
     public Optional<Double> getAverageRating(Long buchId) {
-        if (buchId == null) {
-            throw new IllegalArgumentException("Buch-ID fehlt.");
-        }
+        pruefeBuchId(buchId);
         return ratingRepository.findAverageStarsByBuchId(buchId);
     }
 
     @Transactional(readOnly = true)
     public long getRatingCount(Long buchId) {
-        if (buchId == null) {
-            throw new IllegalArgumentException("Buch-ID fehlt.");
-        }
+        pruefeBuchId(buchId);
         return ratingRepository.countRatingsByBuchId(buchId);
     }
-
-    // Lädt Bewertungsanzahl und Durchschnitt für alle Bücher mit einer SQL-Abfrage.
-    // Für den Katalog einmal laden und anhand der Buch-ID zuordnen,
 
     @Transactional(readOnly = true)
     public List<RatingSummaryDto> getAllRatingSummaries() {
@@ -100,9 +84,7 @@ public class RatingService {
     public Optional<Integer> getOwnStars(Long buchId) {
         User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
-        if (buchId == null) {
-            throw new IllegalArgumentException("Buch-ID fehlt.");
-        }
+        pruefeBuchId(buchId);
 
         return ratingRepository.findRating(currentUser.getId(), buchId)
                 .map(Rating::getStars);
@@ -111,15 +93,23 @@ public class RatingService {
     @Transactional
     public void deleteOwnRating(Long buchId) {
         User currentUser = Anmeldung.erforderlich(authenticatedUser);
-        if (buchId == null) {
-            throw new IllegalArgumentException("Buch-ID fehlt.");
-        }
-
-        Buch buch = entityManager.find(Buch.class, buchId, LockModeType.PESSIMISTIC_WRITE);
+        Buch buch = ladeBuchMitSperre(buchId);
         if (buch == null) {
             return;
         }
         ratingRepository.findRating(currentUser.getId(), buchId)
                 .ifPresent(ratingRepository::delete);
+    }
+
+    // Speichern und Löschen sperren dasselbe Buch bis zum Ende der Transaktion.
+    private Buch ladeBuchMitSperre(Long buchId) {
+        pruefeBuchId(buchId);
+        return entityManager.find(Buch.class, buchId, LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    private static void pruefeBuchId(Long buchId) {
+        if (buchId == null) {
+            throw new IllegalArgumentException("Buch-ID fehlt.");
+        }
     }
 }

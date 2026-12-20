@@ -1,32 +1,34 @@
 package com.softwareprojekt.gruppe8.bewertung.service;
 
-import com.softwareprojekt.gruppe8.bewertung.entity.Comment;
 import com.softwareprojekt.gruppe8.bewertung.dto.CommentDto;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
-import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository.CommentDisplayRow;
+import com.softwareprojekt.gruppe8.bewertung.entity.Comment;
 import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
-import com.softwareprojekt.gruppe8.konto.entity.User;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository.CommentDisplayRow;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
+import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.Map;
 
 /**
- * Verwaltet die Kommentare zu Büchern: Angemeldete Nutzer können Kommentare erstellen,
- * eigene Kommentare bearbeiten und löschen. Außerdem liefert sie sichtbare Kommentare
- * für die Anzeige.
+ * Lädt sichtbare Buchkommentare und ermöglicht angemeldeten Nutzern,
+ * eigene Kommentare zu erstellen, zu bearbeiten und zu löschen.
  *
  * @author Moritz Rohla
  */
+
 @Service
 public class CommentService {
+
     private final CommentRepository commentRepository;
     private final CommentLikeRepository commentLikeRepository;
     private final AuthenticatedUser authenticatedUser;
@@ -48,9 +50,7 @@ public class CommentService {
     @Transactional
     public Comment createComment(Long buchId, String text) {
         User currentUser = Anmeldung.erforderlich(authenticatedUser);
-        if (buchId == null) {
-            throw new IllegalArgumentException("Buch-ID fehlt");
-        }
+        pruefeBuchId(buchId);
 
         Buch buch = buchRepository.findById(buchId)
                 .orElseThrow(() -> new IllegalArgumentException("Buch nicht gefunden."));
@@ -65,18 +65,15 @@ public class CommentService {
 
     @Transactional(readOnly = true)
     public List<Comment> getVisibleCommentsForBook(Long buchId) {
-        if (buchId == null) {
-            throw new IllegalArgumentException("Buch-ID fehlt");
-        }
+        pruefeBuchId(buchId);
         return commentRepository.findVisibleByBuchId(buchId);
     }
 
     @Transactional(readOnly = true)
     public Page<CommentDto> getCommentsForDisplay(Long buchId, int page, int pageSize) {
-        if (buchId == null) {
-            throw new IllegalArgumentException("Buch-ID fehlt");
-        }
+        pruefeBuchId(buchId);
 
+        // Kommentare können auch ohne Anmeldung gelesen werden.
         Long currentUserId = authenticatedUser.get().map(User::getId).orElse(null);
 
         Page<CommentDisplayRow> seite = commentRepository.findVisibleForDisplay(
@@ -97,39 +94,35 @@ public class CommentService {
 
     @Transactional
     public Comment editComment(Long commentId, String text) {
-        User currentUser = Anmeldung.erforderlich(authenticatedUser);
-
-        if (commentId == null) {
-            throw new IllegalArgumentException("Kommentar-ID fehlt");
-        }
-
-        Comment comment = commentRepository.findByIdForUpdate(commentId)
-                .orElseThrow(() -> new IllegalArgumentException("Kommentar nicht gefunden."));
-
-        if (!currentUser.getId().equals(comment.getUser().getId())) {
-            throw new AccessDeniedException("Du darfst nur eigene Kommentare bearbeiten.");
-        }
-
+        Comment comment = ladeEigenenKommentar(commentId, "bearbeiten");
         comment.setText(text);
         return commentRepository.save(comment);
     }
 
     @Transactional
     public void deleteComment(Long commentId) {
-        User currentUser = Anmeldung.erforderlich(authenticatedUser);
+        Comment comment = ladeEigenenKommentar(commentId, "löschen");
+        commentLikeRepository.deleteLikesByCommentId(commentId);
+        commentRepository.delete(comment);
+    }
 
+    private Comment ladeEigenenKommentar(Long commentId, String aktion) {
+        User currentUser = Anmeldung.erforderlich(authenticatedUser);
         if (commentId == null) {
             throw new IllegalArgumentException("Kommentar-ID fehlt");
         }
 
         Comment comment = commentRepository.findByIdForUpdate(commentId)
                 .orElseThrow(() -> new IllegalArgumentException("Kommentar nicht gefunden."));
-
         if (!currentUser.getId().equals(comment.getUser().getId())) {
-            throw new AccessDeniedException("Du darfst nur eigene Kommentare löschen.");
+            throw new AccessDeniedException("Du darfst nur eigene Kommentare " + aktion + ".");
         }
+        return comment;
+    }
 
-        commentLikeRepository.deleteLikesByCommentId(commentId);
-        commentRepository.delete(comment);
+    private static void pruefeBuchId(Long buchId) {
+        if (buchId == null) {
+            throw new IllegalArgumentException("Buch-ID fehlt");
+        }
     }
 }

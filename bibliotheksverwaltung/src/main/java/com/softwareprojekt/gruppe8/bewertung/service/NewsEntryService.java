@@ -2,6 +2,7 @@ package com.softwareprojekt.gruppe8.bewertung.service;
 
 import com.softwareprojekt.gruppe8.bewertung.dto.NewsEntryDto;
 import com.softwareprojekt.gruppe8.bewertung.entity.NewsEntry;
+import com.softwareprojekt.gruppe8.bewertung.repository.NewsEntryRepository.NewsEntryRow;
 import com.softwareprojekt.gruppe8.bewertung.repository.NewsEntryRepository;
 import com.softwareprojekt.gruppe8.konto.entity.RoleType;
 import com.softwareprojekt.gruppe8.konto.entity.User;
@@ -13,14 +14,16 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.util.Map;
 
 /**
- * Verwaltet die Ankündigungen: Administratoren können Ankündigungen erstellen, ändern,
- * löschen und seitenweise abrufen. Änderungen werden über eine Versionsprüfung abgesichert.
+ * Verwaltet Ankündigungen für Administratoren. Vor dem Ändern oder Löschen
+ * wird die Version der Ankündigung geprüft.
  *
  * @author Moritz Rohla
  */
+
 @Service
 public class NewsEntryService {
 
@@ -49,8 +52,7 @@ public class NewsEntryService {
     @Transactional
     public NewsEntryDto updateNewsEntry(Long id, int expectedVersion, String title, String text) {
         requireAdmin();
-        NewsEntry entry = findEntry(id);
-        checkVersion(entry, expectedVersion);
+        NewsEntry entry = findEntry(id, expectedVersion);
         entry.setTitle(title);
         entry.setText(text);
         return toDto(newsEntryRepository.saveAndFlush(entry));
@@ -59,8 +61,7 @@ public class NewsEntryService {
     @Transactional
     public void deleteNewsEntry(Long id, int expectedVersion) {
         requireAdmin();
-        NewsEntry entry = findEntry(id);
-        checkVersion(entry, expectedVersion);
+        NewsEntry entry = findEntry(id, expectedVersion);
         newsEntryRepository.delete(entry);
         newsEntryRepository.flush();
     }
@@ -68,10 +69,10 @@ public class NewsEntryService {
     @Transactional(readOnly = true)
     public Page<NewsEntryDto> getNewsEntries(int page, int pageSize) {
         requireAdmin();
-        Page<NewsEntryRepository.NewsEntryRow> seite =
+        Page<NewsEntryRow> seite =
                 newsEntryRepository.findForAdministration(PageRequest.of(page, pageSize));
         Map<Long, String> namen = Anzeigename.fuerIds(userRepository,
-                seite.getContent().stream().map(NewsEntryRepository.NewsEntryRow::getAuthorId).toList());
+                seite.getContent().stream().map(NewsEntryRow::getAuthorId).toList());
         return seite.map(row -> new NewsEntryDto(
                 row.getId(), row.getVersion(), row.getTitle(), row.getText(),
                 namen.getOrDefault(row.getAuthorId(), Anzeigename.UNBEKANNT),
@@ -87,20 +88,19 @@ public class NewsEntryService {
         return user;
     }
 
-    private NewsEntry findEntry(Long id) {
+    private NewsEntry findEntry(Long id, int expectedVersion) {
         if (id == null) {
             throw new IllegalArgumentException("Ankündigungs-ID fehlt.");
         }
-        return newsEntryRepository.findById(id)
+        NewsEntry entry = newsEntryRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Ankündigung nicht gefunden."));
-    }
 
-    private void checkVersion(NewsEntry entry, int expectedVersion) {
         if (entry.getVersion() != expectedVersion) {
             throw new OptimisticLockingFailureException(
                     "Die Ankündigung wurde inzwischen geändert. Bitte neu laden."
             );
         }
+        return entry;
     }
 
     private NewsEntryDto toDto(NewsEntry entry) {

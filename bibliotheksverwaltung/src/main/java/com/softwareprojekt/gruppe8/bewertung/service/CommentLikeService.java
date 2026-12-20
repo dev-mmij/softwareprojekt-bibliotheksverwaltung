@@ -1,18 +1,19 @@
 package com.softwareprojekt.gruppe8.bewertung.service;
 
-import org.springframework.stereotype.Service;
-import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
-import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
 import com.softwareprojekt.gruppe8.bewertung.entity.Comment;
 import com.softwareprojekt.gruppe8.bewertung.entity.CommentLike;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentLikeRepository;
+import com.softwareprojekt.gruppe8.bewertung.repository.CommentRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.util.Optional;
 
 /**
- * Verwaltet die Likes von Kommentaren: Angemeldete Nutzer können einen sichtbaren
- * Kommentar liken, den Like wieder entfernen und die Anzahl der Likes abfragen.
+ * Verwaltet Likes auf Kommentare. Ein erneuter Like desselben Nutzers
+ * gibt den vorhandenen Eintrag zurück.
  *
  * @author Moritz Rohla
  */
@@ -36,13 +37,7 @@ public class CommentLikeService {
     public CommentLike likeComment(Long commentId) {
         User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
-        if (commentId == null) {
-            throw new IllegalArgumentException("Kommentar-ID ungültig");
-        }
-
-        Comment comment = commentRepository.findByIdForUpdate(commentId)
-                .orElseThrow(() -> new IllegalArgumentException("Kommentar nicht gefunden."));
-
+        Comment comment = ladeKommentarFuerAenderung(commentId);
         if (comment.getStatus() != Comment.Status.VISIBLE) {
             throw new IllegalArgumentException("Nur sichtbare Kommentare können geliked werden");
         }
@@ -65,17 +60,9 @@ public class CommentLikeService {
     public void unlikeComment(Long commentId) {
         User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
-        if (commentId == null) {
-            throw new IllegalArgumentException("Kommentar-ID ungültig");
-        }
-
-        commentRepository.findByIdForUpdate(commentId)
-                .orElseThrow(() -> new IllegalArgumentException("Kommentar nicht gefunden."));
-
-        Optional<CommentLike> existingLike =
-                commentLikeRepository.findLike(currentUser.getId(), commentId);
-
-        existingLike.ifPresent(commentLikeRepository::delete);
+        ladeKommentarFuerAenderung(commentId);
+        commentLikeRepository.findLike(currentUser.getId(), commentId)
+                .ifPresent(commentLikeRepository::delete);
     }
 
     @Transactional(readOnly = true)
@@ -84,5 +71,14 @@ public class CommentLikeService {
             throw new IllegalArgumentException("Kommentar-ID fehlt");
         }
         return commentLikeRepository.countLikesByCommentId(commentId);
+    }
+
+    // Die Sperre gilt für das Hinzufügen und das Entfernen eines Likes.
+    private Comment ladeKommentarFuerAenderung(Long commentId) {
+        if (commentId == null) {
+            throw new IllegalArgumentException("Kommentar-ID ungültig");
+        }
+        return commentRepository.findByIdForUpdate(commentId)
+                .orElseThrow(() -> new IllegalArgumentException("Kommentar nicht gefunden."));
     }
 }

@@ -2,16 +2,17 @@ package com.softwareprojekt.gruppe8.bewertung.repository;
 
 import com.softwareprojekt.gruppe8.bewertung.entity.Rating;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import java.util.Optional;
-import java.util.List;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Optional;
+
 /**
- * Greift auf die Sternebewertungen zu: Sie sucht die Bewertung eines Nutzers für ein Buch,
- * berechnet Durchschnitt und Anzahl und liefert die Bewertungsübersicht aller Bücher.
+ * Lädt einzelne Bewertungen und ermittelt die Anzahl und den Durchschnitt
+ * der Sternebewertungen pro Buch.
  *
  * @author Moritz Rohla
  */
@@ -36,14 +37,13 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
     )
     long countRatingsByBuchId(@Param("buchId") Long buchId);
 
-    // Eine Ergebniszeile enthält die Bewertungsübersicht für ein Buch.
     interface RatingSummaryRow {
         Long getBuchId();
         Long getRatingCount();
         Double getAverageRating();
     }
 
-    // Alle Bücher mit einer einzigen Abfrage auswerten.
+    // Durch den LEFT JOIN erscheinen auch Bücher ohne Bewertungen im Katalog.
     @Query(
             value = """
                     SELECT b.buch_id AS "buchId",

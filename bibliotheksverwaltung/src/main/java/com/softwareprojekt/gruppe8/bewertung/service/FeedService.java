@@ -1,27 +1,28 @@
 package com.softwareprojekt.gruppe8.bewertung.service;
 
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedActivityType;
-import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto;
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.Actor;
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.AnnouncementEntry;
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.BookInfo;
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.CommentEntry;
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.CommentLikeEntry;
 import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto.RatingEntry;
+import com.softwareprojekt.gruppe8.bewertung.dto.FeedEntryDto;
+import com.softwareprojekt.gruppe8.bewertung.repository.FeedRepository.FeedActivityRow;
 import com.softwareprojekt.gruppe8.bewertung.repository.FeedRepository;
 import com.softwareprojekt.gruppe8.katalog.entity.Buch;
 import com.softwareprojekt.gruppe8.katalog.repository.BuchRepository;
 import com.softwareprojekt.gruppe8.konto.entity.User;
-import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.konto.entity.records.FreundAnzeige;
+import com.softwareprojekt.gruppe8.konto.repository.UserRepository;
 import com.softwareprojekt.gruppe8.konto.service.FreundschaftService;
 import com.softwareprojekt.gruppe8.security.AuthenticatedUser;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,12 +32,11 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Stellt den Newsfeed des angemeldeten Nutzers seitenweise zusammen: Aktivitäten der
- * Freunde und Ankündigungen werden mit Namen, Profilbildern, Buchdaten und Zeitangaben
- * aufbereitet.
+ * Stellt den Newsfeed aus Aktivitäten der Freunde und anonymen Ankündigungen zusammen.
  *
  * @author Moritz Rohla
  */
+
 @Service
 public class FeedService {
 
@@ -63,24 +63,30 @@ public class FeedService {
         User currentUser = Anmeldung.erforderlich(authenticatedUser);
 
         PageRequest pageable = PageRequest.of(page, pageSize);
+        Map<Long, FreundAnzeige> freundeNachId = ladeFreunde(currentUser);
+        Page<FeedActivityRow> aktivitaeten = freundeNachId.isEmpty()
+                ? feedRepository.findAnnouncementsForFeed(pageable)
+                : feedRepository.findFeedForFriends(freundeNachId.keySet(), pageable);
+
+        List<FeedActivityRow> zeilen = aktivitaeten.getContent();
+        Map<Long, Buch> buecherNachId = ladeBuecher(zeilen);
+        Map<Long, String> namenNachId = ladeFehlendeNamen(zeilen, freundeNachId);
+        return aktivitaeten.map(zeile -> erstelleDto(zeile, freundeNachId, buecherNachId, namenNachId));
+    }
+
+    private Map<Long, FreundAnzeige> ladeFreunde(User currentUser) {
         Map<Long, FreundAnzeige> freundeNachId = new HashMap<>();
         for (FreundAnzeige freund : freundschaftService.findeFreundeFuerAnzeige(currentUser)) {
             if (!currentUser.getId().equals(freund.userId())) {
                 freundeNachId.put(freund.userId(), freund);
             }
         }
-        Page<FeedRepository.FeedActivityRow> aktivitaeten;
-        if (freundeNachId.isEmpty()) {
-            aktivitaeten = feedRepository.findAnnouncementsForFeed(pageable);
-        } else {
-            aktivitaeten = feedRepository.findFeedForFriends(freundeNachId.keySet(), pageable);
-        }
-        if (aktivitaeten.isEmpty()) {
-            return new PageImpl<>(List.of(), pageable, aktivitaeten.getTotalElements());
-        }
+        return freundeNachId;
+    }
 
-        List<Long> buchIds = aktivitaeten.getContent().stream()
-                .map(FeedRepository.FeedActivityRow::getBuchId)
+    private Map<Long, Buch> ladeBuecher(List<FeedActivityRow> zeilen) {
+        List<Long> buchIds = zeilen.stream()
+                .map(FeedActivityRow::getBuchId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList();
@@ -91,9 +97,17 @@ public class FeedService {
             }
         }
 
-        // Namen nachladen: Autoren von Kommentaren und Freunde ohne Anzeigenamen (dann E-Mail)
+        return buecherNachId;
+    }
+
+    private Map<Long, String> ladeFehlendeNamen(List<FeedActivityRow> zeilen,
+                                                Map<Long, FreundAnzeige> freundeNachId) {
+        // Der Autor eines gelikten Kommentars muss nicht zum Freundeskreis gehören.
         Set<Long> gesuchteNamen = new HashSet<>();
-        for (FeedRepository.FeedActivityRow zeile : aktivitaeten.getContent()) {
+        for (FeedActivityRow zeile : zeilen) {
+            if (FeedActivityType.ANNOUNCEMENT.name().equals(zeile.getActivityType())) {
+                continue;
+            }
             if (zeile.getCommentAuthorId() != null) {
                 gesuchteNamen.add(zeile.getCommentAuthorId());
             }
@@ -102,12 +116,10 @@ public class FeedService {
                 gesuchteNamen.add(freund.userId());
             }
         }
-        Map<Long, String> namenNachId = Anzeigename.fuerIds(userRepository, gesuchteNamen);
-
-        return aktivitaeten.map(zeile -> erstelleDto(zeile, freundeNachId, buecherNachId, namenNachId));
+        return Anzeigename.fuerIds(userRepository, gesuchteNamen);
     }
 
-    private FeedEntryDto erstelleDto(FeedRepository.FeedActivityRow zeile,
+    private FeedEntryDto erstelleDto(FeedActivityRow zeile,
                                      Map<Long, FreundAnzeige> freundeNachId,
                                      Map<Long, Buch> buecherNachId,
                                      Map<Long, String> namenNachId) {
@@ -119,24 +131,27 @@ public class FeedService {
             case ANNOUNCEMENT -> new AnnouncementEntry(id,
                     zeile.getAnnouncementTitle(), zeile.getAnnouncementText(), zeit);
             case RATING -> new RatingEntry(id,
-                    erstelleActor(zeile, freundeNachId, namenNachId), erstelleBook(zeile, buecherNachId),
+                    erstelleAkteur(zeile, freundeNachId, namenNachId),
+                    erstelleBuchinfo(zeile, buecherNachId),
                     zeile.getStars(), zeit);
             case COMMENT -> new CommentEntry(id,
-                    erstelleActor(zeile, freundeNachId, namenNachId), erstelleBook(zeile, buecherNachId),
+                    erstelleAkteur(zeile, freundeNachId, namenNachId),
+                    erstelleBuchinfo(zeile, buecherNachId),
                     zeile.getCommentText(), zeit);
             case COMMENT_LIKE -> new CommentLikeEntry(id,
-                    erstelleActor(zeile, freundeNachId, namenNachId), erstelleBook(zeile, buecherNachId),
+                    erstelleAkteur(zeile, freundeNachId, namenNachId),
+                    erstelleBuchinfo(zeile, buecherNachId),
                     zeile.getCommentText(),
                     namenNachId.getOrDefault(zeile.getCommentAuthorId(), Anzeigename.UNBEKANNT), zeit);
         };
     }
 
-    private Actor erstelleActor(FeedRepository.FeedActivityRow zeile,
-                                Map<Long, FreundAnzeige> freundeNachId,
-                                Map<Long, String> namenNachId) {
+    private Actor erstelleAkteur(FeedActivityRow zeile,
+                                 Map<Long, FreundAnzeige> freundeNachId,
+                                 Map<Long, String> namenNachId) {
         FreundAnzeige freund = freundeNachId.get(zeile.getActorId());
         if (freund == null) {
-            throw new IllegalStateException("Die Feed-Daten konnten nicht vollstaendig zugeordnet werden.");
+            throw new IllegalStateException("Die Feed-Daten konnten nicht vollständig zugeordnet werden.");
         }
         String name = freund.anzeigename();
         if (name == null || name.isBlank()) {
@@ -145,11 +160,11 @@ public class FeedService {
         return new Actor(freund.userId(), name, freund.profilbild());
     }
 
-    private BookInfo erstelleBook(FeedRepository.FeedActivityRow zeile,
-                                  Map<Long, Buch> buecherNachId) {
+    private BookInfo erstelleBuchinfo(FeedActivityRow zeile,
+                                      Map<Long, Buch> buecherNachId) {
         Buch buch = buecherNachId.get(zeile.getBuchId());
         if (buch == null) {
-            throw new IllegalStateException("Die Feed-Daten konnten nicht vollstaendig zugeordnet werden.");
+            throw new IllegalStateException("Die Feed-Daten konnten nicht vollständig zugeordnet werden.");
         }
         return new BookInfo(buch.getId(), buch.getTitel(), buch.getIsbn(), buch.getCoverUrl());
     }

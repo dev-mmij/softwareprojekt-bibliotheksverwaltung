@@ -3,8 +3,8 @@ package com.softwareprojekt.gruppe8.bewertung.dto;
 import java.time.Instant;
 
 /**
- * Überträgt die Daten einer Ankündigung für die Verwaltungsoberfläche, etwa Titel,
- * Text, Autor, Version sowie Erstellungs- und Änderungszeitpunkt.
+ * Enthält die Daten einer Ankündigung für die Verwaltungsoberfläche.
+ * Die Version dient dazu, beim Bearbeiten oder Löschen zwischenzeitliche Änderungen zu erkennen.
  *
  * @author Moritz Rohla
  */

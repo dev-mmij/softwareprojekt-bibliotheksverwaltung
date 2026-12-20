@@ -3,11 +3,12 @@ package com.softwareprojekt.gruppe8.bewertung.entity;
 import com.softwareprojekt.gruppe8.data.AbstractEntity;
 import com.softwareprojekt.gruppe8.konto.entity.User;
 import jakarta.persistence.*;
+
 import java.time.Instant;
 
 /**
- * Speichert, dass ein Nutzer einen Kommentar mit „Gefällt mir“ markiert hat. Pro Nutzer
- * und Kommentar ist nur ein Like möglich.
+ * Speichert, wer einen Kommentar wann mit „Gefällt mir“ markiert hat.
+ * Jeder Nutzer kann denselben Kommentar nur einmal liken.
  *
  * @author Moritz Rohla
  */
@@ -32,9 +33,6 @@ public class CommentLike extends AbstractEntity {
 
     @Column(name = "erstellt_am", nullable = false, updatable = false)
     private Instant createdAt;
-
-    public CommentLike() {
-    }
 
     @PrePersist
     private void onCreate() {

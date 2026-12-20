@@ -6,29 +6,19 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
+
 import java.time.Instant;
 import java.util.Collection;
 
 /**
- * Lädt die Newsfeed-Aktivitäten seitenweise: Bewertungen, Kommentare und Likes der
- * Freunde sowie Ankündigungen. Ohne Freunde werden nur Ankündigungen geladen.
+ * Lädt Ankündigungen und Aktivitäten aus dem Freundeskreis seitenweise für den Newsfeed.
  *
  * @author Moritz Rohla
  */
 
 public interface FeedRepository extends Repository<Rating, Long> {
 
-    /*
-     * Eine Zeile des Feeds. Je nach activityType sind nicht alle Felder gefüllt,
-     * der Rest ist null:
-     *   RATING        -> stars
-     *   COMMENT       -> commentId, commentText
-     *   COMMENT_LIKE  -> commentId, commentText, commentAuthorId
-     *   ANNOUNCEMENT  -> announcementTitle, announcementText
-     * activityId ist nur zusammen mit activityType eindeutig, weil jede Tabelle ihre
-     * eigenen IDs hat.
-     */
-
+    // Erst die Kombination aus Aktivitätstyp und ID identifiziert einen Eintrag eindeutig.
     interface FeedActivityRow {
         Long getActivityId();
         String getActivityType();
@@ -43,23 +33,10 @@ public interface FeedRepository extends Repository<Rating, Long> {
     }
 
     /*
-     * Feed für Nutzer, die Freunde haben.
-     *
-     * Die Abfrage klebt vier SELECTs mit UNION ALL aneinander, damit am Ende eine
-     * gemeinsame Liste herauskommt, die nach Zeit sortiert ist:
-     *   1. Bewertungen der Freunde
-     *   2. Kommentare der Freunde
-     *   3. Likes der Freunde auf Kommentare, mit der ID des Kommentarautors
-     *   4. Ankündigungen
-     *
-     * Wichtig bei UNION ALL: Alle vier SELECTs brauchen gleich viele Spalten in
-     * derselben Reihenfolge. Was ein Eintrag nicht hat, wird mit CAST(NULL AS ...)
-     * aufgefüllt. Eine Bewertung hat zum Beispiel keinen Kommentartext, also steht dort
-     * NULL. Der CAST ist nötig, damit die Datenbank den Typ der Spalte kennt.
-     *
-     * Die countQuery zählt dieselben vier Quellen einzeln und addiert sie, damit Spring
-     * "Seite x von y" berechnen kann. Wenn oben eine Bedingung geändert wird, muss sie
-     * dort auch geändert werden.
+     * UNION ALL verbindet Bewertungen, Kommentare, Likes und Ankündigungen vor dem Blättern.
+     * Die Platzhalter sorgen dafür, dass die Spalten in allen vier Abfragen zusammenpassen.
+     * Bei gleicher Uhrzeit bestimmen Typ und ID die Reihenfolge.
+     * Die Zählabfrage muss dieselben Filter verwenden, damit die Seitenzahl stimmt.
      */
     @Query(
             value = """
@@ -68,7 +45,6 @@ public interface FeedRepository extends Repository<Rating, Long> {
                            a.actor_id AS "actorId",
                            a.buch_id AS "buchId",
                            a.stars AS "stars",
-                           a.comment_id AS "commentId",
                            a.comment_text AS "commentText",
                            a.comment_author_id AS "commentAuthorId",
                            a.created_at AS "createdAt",
@@ -77,7 +53,6 @@ public interface FeedRepository extends Repository<Rating, Long> {
                     FROM (
                         SELECT r.id AS activity_id, 'RATING' AS activity_type,
                                r.benutzer_id AS actor_id, r.buch_id, r.sterne AS stars,
-                               CAST(NULL AS BIGINT) AS comment_id,
                                CAST(NULL AS TEXT) AS comment_text,
                                CAST(NULL AS BIGINT) AS comment_author_id,
                                r.erstellt_am AS created_at,
@@ -89,26 +64,26 @@ public interface FeedRepository extends Repository<Rating, Long> {
                         UNION ALL
 
                         SELECT c.id, 'COMMENT', c.benutzer_id, c.buch_id,
-                               CAST(NULL AS INTEGER), c.id, c.text,
+                               CAST(NULL AS INTEGER), c.text,
                                CAST(NULL AS BIGINT), c.erstellt_am,
                                CAST(NULL AS TEXT), CAST(NULL AS TEXT)
                         FROM buchkommentar c
-                        WHERE c.benutzer_id IN (:friendIds)
+                        WHERE c.benutzer_id IN (:friendIds) AND c.status = 'VISIBLE'
 
                         UNION ALL
 
                         SELECT l.id, 'COMMENT_LIKE', l.benutzer_id, c.buch_id,
-                               CAST(NULL AS INTEGER), c.id, c.text,
+                               CAST(NULL AS INTEGER), c.text,
                                c.benutzer_id, l.erstellt_am,
                                CAST(NULL AS TEXT), CAST(NULL AS TEXT)
                         FROM kommentar_gefaellt_mir l
                         JOIN buchkommentar c ON c.id = l.kommentar_id
-                        WHERE l.benutzer_id IN (:friendIds)
+                        WHERE l.benutzer_id IN (:friendIds) AND c.status = 'VISIBLE'
 
                         UNION ALL
 
                         SELECT n.id, 'ANNOUNCEMENT', n.erstellt_von_id,
-                               CAST(NULL AS BIGINT), CAST(NULL AS INTEGER), CAST(NULL AS BIGINT),
+                               CAST(NULL AS BIGINT), CAST(NULL AS INTEGER),
                                CAST(NULL AS TEXT), CAST(NULL AS BIGINT), n.erstellt_am,
                                n.titel, n.inhalt
                         FROM ankuendigung n
@@ -121,11 +96,11 @@ public interface FeedRepository extends Repository<Rating, Long> {
                          WHERE r.benutzer_id IN (:friendIds))
                         +
                         (SELECT COUNT(*) FROM buchkommentar c
-                         WHERE c.benutzer_id IN (:friendIds))
+                         WHERE c.benutzer_id IN (:friendIds) AND c.status = 'VISIBLE')
                         +
                         (SELECT COUNT(*) FROM kommentar_gefaellt_mir l
                          JOIN buchkommentar c ON c.id = l.kommentar_id
-                         WHERE l.benutzer_id IN (:friendIds))
+                         WHERE l.benutzer_id IN (:friendIds) AND c.status = 'VISIBLE')
                         +
                         (SELECT COUNT(*) FROM ankuendigung)
                     """,
@@ -136,10 +111,7 @@ public interface FeedRepository extends Repository<Rating, Long> {
             Pageable pageable
     );
 
-    /*
-     * Feed für Nutzer ohne Freunde: Es gibt nur Ankündigungen.
-     * Eigene Abfrage, weil eine leere IN-Liste je nach Datenbank einen Fehler verursacht.
-     */
+    // Ohne Freunde laden wir nur Ankündigungen und vermeiden eine leere IN-Liste.
     @Query(
             value = """
                     SELECT n.id AS "activityId",

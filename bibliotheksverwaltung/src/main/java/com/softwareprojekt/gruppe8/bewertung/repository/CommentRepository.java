@@ -9,36 +9,36 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.time.Instant;
 
 /**
- * Greift auf die Kommentare von Büchern zu: Sie lädt sichtbare Kommentare, sperrt einen
- * Kommentar für Änderungen und liefert die Anzeigedaten mit Likes und Nutzerbezug.
+ * Lädt sichtbare Buchkommentare und die zugehörigen Angaben zu Likes und Autor.
  *
  * @author Moritz Rohla
  */
+
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
-    // Lädt alle sichtbaren Kommentare eines Buches, die neuesten zuerst.
     @Query(
-            value = "SELECT * FROM buchkommentar WHERE buch_id = :buchId AND status = 'VISIBLE' ORDER BY erstellt_am DESC, id DESC",
+            value = """
+                    SELECT * FROM buchkommentar
+                    WHERE buch_id = :buchId AND status = 'VISIBLE'
+                    ORDER BY erstellt_am DESC, id DESC
+                    """,
             nativeQuery = true
     )
     List<Comment> findVisibleByBuchId(@Param("buchId") Long buchId);
 
-    // Lädt einen Kommentar und sperrt die Zeile in der Datenbank bis zum Ende der Transaktion.
-    // Andere Transaktionen, die denselben Kommentar ändern oder ebenfalls sperren wollen,
-    // müssen warten, bis diese Transaktion abgeschlossen ist.
+    // Sperrt den Kommentar bis zum Ende der Transaktion für konkurrierende Änderungen.
     @Query(
             value = "SELECT * FROM buchkommentar WHERE id = :commentId FOR UPDATE",
             nativeQuery = true
     )
     Optional<Comment> findByIdForUpdate(@Param("commentId") Long commentId);
 
-    // Beschreibt die Werte, die die SQL-Abfrage pro Kommentar zurückliefert.
-    // Der Name des Autors wird nicht in SQL gelesen, der Service löst ihn über die ID auf.
+    // Den Anzeigenamen ermittelt der Service anhand der Autor-ID.
     interface CommentDisplayRow {
         Long getCommentId();
         String getText();
@@ -49,6 +49,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
         Boolean getOwnComment();
     }
 
+    // Der LEFT JOIN berücksichtigt auch Kommentare ohne Likes.
     @Query(
             value = """
                     SELECT c.id AS "commentId",
@@ -74,9 +75,9 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             @Param("currentUserId") Long currentUserId,
             Pageable pageable
     );
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Transactional
     @Query("DELETE FROM Comment c WHERE c.user.id = :userId")
     int loescheAlleVonNutzer(@Param("userId") Long userId);
-
 }

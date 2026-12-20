@@ -3,15 +3,13 @@ package com.softwareprojekt.gruppe8.bewertung.dto;
 import java.time.Instant;
 
 /**
- * Enthält die fertig aufbereiteten Daten eines Newsfeed-Eintrags. Jeder Aktivitätstyp
- * (Bewertung, Kommentar, Like, Ankündigung) hat einen eigenen Record mit genau den
- * Feldern, die er braucht.
+ * Beschreibt einen Newsfeed-Eintrag. Für Bewertungen, Kommentare, Likes und
+ * Ankündigungen gibt es jeweils einen eigenen Record.
  *
  * @author Moritz Rohla
  */
-public sealed interface FeedEntryDto {
 
-    Long activityId();
+public sealed interface FeedEntryDto {
 
     Instant createdAt();
 
