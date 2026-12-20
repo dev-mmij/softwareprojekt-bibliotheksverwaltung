@@ -27,6 +27,7 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
+//Formular um ein neues Angebot zu erstellen
 @PageTitle ("Buch verkaufen")
 @Route(value = "marktplatz/buch-verkaufen", layout = MainLayout.class)
 @Menu(title = "Buch verkaufen", order = 310, icon = LineAwesomeIconUrl.HAND_HOLDING_USD_SOLID)
@@ -38,18 +39,23 @@ public class BuchVerkaufenView extends VerticalLayout {
     private final MarktplatzService marktplatzService;
     private final AuthenticatedUser authenticatedUser;
 
+    //Eingabefelder für das Formular
     private final ComboBox<Buch> buchAuswahl = new ComboBox<>("Buch");
     private final BigDecimalField preisFeld = new BigDecimalField("Preis in €");
+    //einfache Auswahlliste für die Zustände
     private final Select<Angebot.zustand> zustandAuswahl = new Select<>();
     private final TextArea beschreibungFeld = new TextArea("Beschreibung");
 
+    //Konstruktor baut die Seite auf
     public BuchVerkaufenView(BuchService buchService, MarktplatzService marktplatzService, AuthenticatedUser authenticatedUser) {
         this.marktplatzService = marktplatzService;
         this.authenticatedUser = authenticatedUser;
 
+        //Buchauswahl mit allen Büchern aus Katalog und nur Titel wwird angezeigt   
         buchAuswahl.setItems(buchService.findAllBuecher());
         buchAuswahl.setItemLabelGenerator(buch -> buch.getTitel());
 
+        //Buch auswahl mit allen Werten aus dem Enum füllen
         zustandAuswahl.setItems(Angebot.zustand.values());
         zustandAuswahl.setLabel("Zustand");
         zustandAuswahl.setItemLabelGenerator(z -> z.toString().replace("WieNeu", "Wie neu").replace("SehrGut", "Sehr gut"));
@@ -64,6 +70,7 @@ public class BuchVerkaufenView extends VerticalLayout {
         Paragraph untertitel = new Paragraph("Stelle ein Buch ein.");
         untertitel.addClassName("marktplatz-untertitel");
 
+        //Formlayout ordnen die felder an 
         FormLayout formular = new FormLayout();
         formular.setResponsiveSteps(
                 new FormLayout.ResponsiveStep("0",1),
@@ -73,6 +80,7 @@ public class BuchVerkaufenView extends VerticalLayout {
         formular.add(beschreibungFeld,2);
         formular.addClassName("marktplatz-karte");
 
+        //midestens 150pixel hoch und maximal 255 zeichen wegen der Datenbank
         beschreibungFeld.setMinHeight("150px");
         beschreibungFeld.setMaxLength(255);
 
@@ -93,6 +101,7 @@ public class BuchVerkaufenView extends VerticalLayout {
         return container;
     }
 
+    //wird beim klick auf Angebot erstellen aufgerufen
     private void speichern() {
         User verkaeufer = authenticatedUser.get().orElse(null);
         if (verkaeufer == null) {
@@ -101,6 +110,7 @@ public class BuchVerkaufenView extends VerticalLayout {
         }
         
 
+        //Wenn fehler aus Service Regeln Rote Meldung als Text
         try {
             marktplatzService.angebotErstellen(verkaeufer, buchAuswahl.getValue(), preisFeld.getValue(), beschreibungFeld.getValue(), zustandAuswahl.getValue());
             Notification.show("Angebot erfolgreich erstellt.").addThemeVariants(NotificationVariant.LUMO_SUCCESS);
